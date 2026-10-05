@@ -1,0 +1,41 @@
+import { useEffect } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { MaintenanceCatalogManager } from "@/components/admin/MaintenanceCatalogManager";
+import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
+import { ProfileCard } from "@/components/admin/settings/ProfileCard";
+import { AboutServiceCard } from "@/components/admin/settings/AboutServiceCard";
+export const Route = createFileRoute("/settings")({
+  head: () => ({
+    meta: [
+      { title: "Tənzimləmələr — HyperServis" },
+      { name: "description", content: "Servis hesabı, əlaqə və saat qurşağı tənzimləmələri." },
+      { property: "og:title", content: "Tənzimləmələr — HyperServis" },
+      { property: "og:description", content: "Servis hesabı və iş rejimi tənzimləmələri." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: SettingsPage,
+});
+function SettingsBody() {
+  const { reload } = useStaffProfile();
+  useEffect(() => {
+    reload().catch(() => {});
+  }, [reload]);
+  return (
+    <div className="max-w-[980px] space-y-6">
+      <ProfileCard />
+      <AboutServiceCard />
+      <MaintenanceCatalogManager />
+    </div>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <AdminLayout>
+      <SettingsBody />
+    </AdminLayout>
+  );
+}

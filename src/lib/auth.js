@@ -1,0 +1,239 @@
+// Staff auth against carland_auth (login, forgot password, own password).
+// Same API calls and session keys as the tested partner-ui login; only the
+// helpers Lovable's layout uses (isAuthed, signOut) sit on top of it.
+import { authBaseUrl } from "@/config";
+
+const TOKEN = "staffAccess";
+const MUST_CHANGE = "staffMustChange";
+const CURRENT = "staffCurrentPassword";
+const NAME = "staffName";
+const ROLE = "staffRole";
+
+function storage() {
+  return typeof window === "undefined" ? null : window.sessionStorage;
+}
+
+function readLang() {
+  if (typeof window === "undefined") return "az";
+  try {
+    return localStorage.getItem("lang") || "az";
+  } catch {
+    return "az";
+  }
+}
+
+export function readSession() {
+  const s = storage();
+  return {
+    token: s?.getItem(TOKEN) || "",
+    mustChange: s?.getItem(MUST_CHANGE) === "1",
+    currentPassword: s?.getItem(CURRENT) || "",
+    name: s?.getItem(NAME) || "",
+    role: s?.getItem(ROLE) || "",
+  };
+}
+
+/** Signed in and no pending first-login password change. */
+export function isAuthed() {
+  const session = readSession();
+  return Boolean(session.token) && !session.mustChange;
+}
+
+export function needsPasswordChange() {
+  const session = readSession();
+  return Boolean(session.token) && session.mustChange;
+}
+
+export function saveLogin(data, password) {
+  const s = storage();
+  s.setItem(TOKEN, data.accessToken || "");
+  s.setItem(MUST_CHANGE, data.mustChangePassword ? "1" : "0");
+  if (data.mustChangePassword) {
+    s.setItem(CURRENT, password);
+  } else {
+    s.removeItem(CURRENT);
+  }
+  const name = [data.name, data.surname].filter(Boolean).join(" ");
+  if (name) s.setItem(NAME, name);
+  if (data.role) s.setItem(ROLE, data.role);
+}
+
+export function savePasswordChanged(data) {
+  const s = storage();
+  s.setItem(TOKEN, data.accessToken || "");
+  s.setItem(MUST_CHANGE, "0");
+  s.removeItem(CURRENT);
+}
+
+export function clearSession() {
+  const s = storage();
+  if (!s) return;
+  s.removeItem(TOKEN);
+  s.removeItem(MUST_CHANGE);
+  s.removeItem(CURRENT);
+  s.removeItem(NAME);
+  s.removeItem(ROLE);
+}
+
+export function signOut() {
+  clearSession();
+}
+
+function decodeJwtPayload(token) {
+  const part = String(token || "").split(".")[1];
+  if (!part) return null;
+  try {
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/");
+    const base64 = padded.padEnd(padded.length + ((4 - (padded.length % 4)) % 4), "=");
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+/** Milliseconds since epoch, or null when the token has no exp claim. */
+export function accessTokenExpiryMs(token) {
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== "number") return null;
+  return payload.exp * 1000;
+}
+
+export function accessTokenExpired(token) {
+  const expMs = accessTokenExpiryMs(token);
+  if (!expMs) return false;
+  return expMs <= Date.now();
+}
+
+export function redirectToLogin() {
+  clearSession();
+  if (typeof window === "undefined") return;
+  if (window.location.pathname === "/login") return;
+  window.location.href = "/login";
+}
+
+/** Clears a dead access token and leaves the panel. Returns true when it redirected. */
+export function redirectIfAccessExpired() {
+  const token = readSession().token;
+  if (!token || !accessTokenExpired(token)) return false;
+  redirectToLogin();
+  return true;
+}
+
+/** Sends the user to login when the current access token reaches exp. */
+export function watchAccessExpiry() {
+  if (redirectIfAccessExpired()) return () => {};
+  const expMs = accessTokenExpiryMs(readSession().token);
+  if (!expMs) return () => {};
+  const remaining = expMs - Date.now();
+  const timer = window.setTimeout(
+    () => redirectToLogin(),
+    Math.max(0, Math.min(remaining, 2147483647)),
+  );
+  return () => window.clearTimeout(timer);
+}
+
+function identityFields(login) {
+  const value = login.trim();
+  if (value.includes("@")) {
+    return { email: value };
+  }
+  return { phoneNumber: value.replace(/[\s-]/g, "") };
+}
+
+function identityBody(login, password) {
+  return { ...identityFields(login), password };
+}
+
+async function readError(res) {
+  try {
+    const data = await res.json();
+    return data.message || "";
+  } catch {
+    return "";
+  }
+}
+
+export async function login(loginValue, password) {
+  const res = await fetch(`${authBaseUrl}/api/v1/staff/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": readLang(),
+    },
+    body: JSON.stringify(identityBody(loginValue, password)),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res));
+  }
+  return res.json();
+}
+
+export async function forgotPassword(loginValue) {
+  const fields = identityFields(loginValue);
+  const res = await fetch(`${authBaseUrl}/api/v1/staff/password/forgot`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": readLang(),
+    },
+    body: JSON.stringify({
+      ...fields,
+      channel: fields.email ? "EMAIL" : "SMS",
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res));
+  }
+  return res.json();
+}
+
+export async function verifyResetOtp(loginValue, otp) {
+  const res = await fetch(`${authBaseUrl}/api/v1/staff/password/verify-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": readLang(),
+    },
+    body: JSON.stringify({ ...identityFields(loginValue), otp: otp.trim() }),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res));
+  }
+  return res.json();
+}
+
+export async function resetPassword(resetToken, newPassword) {
+  const res = await fetch(`${authBaseUrl}/api/v1/staff/password/reset`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": readLang(),
+    },
+    body: JSON.stringify({ resetToken, newPassword }),
+  });
+  if (!res.ok) {
+    throw new Error(await readError(res));
+  }
+  return res.json();
+}
+
+export async function changePassword(token, currentPassword, newPassword) {
+  const res = await fetch(`${authBaseUrl}/api/v1/staff/me/own-password`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept-Language": readLang(),
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+  if (res.status === 401) {
+    redirectToLogin();
+    return new Promise(() => {});
+  }
+  if (!res.ok) {
+    throw new Error(await readError(res));
+  }
+  return res.json();
+}

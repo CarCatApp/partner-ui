@@ -1,0 +1,54 @@
+/** Shared input shell used across the completion form. */
+export const inputClass =
+  "w-full h-11 rounded-xl bg-background border border-border px-3.5 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+export function Field({ label, required, children }) {
+  return (
+    <div>
+      <div className="text-[12.5px] font-medium mb-1.5">
+        {label} {required && <span className="text-destructive">*</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+export function PresetBtn({ children, onClick, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="h-12 rounded-lg border border-border bg-background text-[11.5px] font-semibold leading-tight text-center hover:border-primary/40 hover:bg-accent/40 transition-colors tabular-nums disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-background disabled:hover:border-border"
+    >
+      {children}
+    </button>
+  );
+}
+export function MileageInput({ value, onChange, placeholder, disabled }) {
+  return (
+    <div className="relative">
+      <input
+        type="number"
+        inputMode="numeric"
+        placeholder={placeholder}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed`}
+      />
+      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground font-medium pointer-events-none">
+        km
+      </span>
+    </div>
+  );
+}
+export function MenuItem({ onClick, icon, label }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-foreground hover:bg-accent transition-colors"
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}

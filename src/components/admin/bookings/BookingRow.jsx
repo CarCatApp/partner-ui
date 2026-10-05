@@ -1,0 +1,217 @@
+import { useState } from "react";
+import { Info, MessageSquare, Phone } from "lucide-react";
+import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { BookingActions } from "../BookingActions";
+import { ConfirmedActions } from "../ConfirmedActions";
+import { BrandBadge, CopyBtn, PlateBadge, ResCode, VinBadge } from "./badges";
+import { CustomerPopover } from "./CustomerPopover";
+import { ServiceKindBadge, ServicePopover } from "./ServicePopover";
+import { VehiclePopover } from "./VehiclePopover";
+import { formatPhone, phoneLink } from "@/lib/phone";
+function ModeBadge({ mode, t }) {
+  if (!mode) return null;
+  const instant = mode === "instant";
+  return (
+    <span
+      className={cn(
+        "text-[10px] font-semibold inline-flex items-center gap-1.5",
+        instant ? "text-blue-600" : "text-pink-600",
+      )}
+    >
+      <span className={cn("w-1.5 h-1.5 rounded-full", instant ? "bg-blue-500" : "bg-pink-500")} />
+      {instant ? t("mode.instant") : t("mode.approval")}
+    </span>
+  );
+}
+/** Status cell: pending/confirmed action menus, cancel reason, or a spacer. */
+function StatusCell({ booking, t, onStatusChange }) {
+  if (booking.status === "pending") {
+    return <BookingActions booking={booking} onStatusChange={onStatusChange} />;
+  }
+  if (booking.status === "confirmed") {
+    return <ConfirmedActions booking={booking} onStatusChange={onStatusChange} />;
+  }
+  if (booking.status === "canceled" && booking.cancelReason) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("cancel.reason")}
+            className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 transition-colors"
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-destructive mb-1">
+            {t("cancel.reason")}
+          </div>
+          <div className="text-[13px] text-foreground leading-snug">{booking.cancelReason}</div>
+        </PopoverContent>
+      </Popover>
+    );
+  }
+  return <div className="shrink-0 h-9 w-9" aria-hidden />;
+}
+export function BookingRow(props) {
+  const { booking: b, t } = props;
+  const [chatOpen, setChatOpen] = useState(false);
+  const status = <StatusCell {...props} />;
+  const isApproval =
+    b.status === "pending" || (b.status === "confirmed" && b.bookingMode === "approval");
+  const chatBtn = isApproval ? (
+    <button
+      type="button"
+      onClick={() => setChatOpen(true)}
+      aria-label="Müştəri ilə yazışma"
+      className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+    >
+      <MessageSquare className="h-4 w-4" />
+    </button>
+  ) : null;
+  const avatar = (size) => (
+    <CustomerPopover booking={b} t={t}>
+      <button
+        aria-label={b.customerName}
+        className="shrink-0 rounded-full ring-offset-2 ring-offset-background hover:ring-2 hover:ring-primary/40 transition-all"
+      >
+        <img
+          src={b.avatarUrl}
+          alt={b.customerName}
+          width={size}
+          height={size}
+          loading="lazy"
+          style={{ width: size, height: size }}
+          className="rounded-full object-cover border border-border bg-muted"
+        />
+      </button>
+    </CustomerPopover>
+  );
+  const vehicle = (
+    <VehiclePopover booking={b}>
+      <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-accent/40 transition-colors">
+        <BrandBadge brand={b.brand} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-semibold truncate leading-tight">{b.brand}</div>
+          <div className="text-[11px] text-muted-foreground truncate leading-tight">{b.model}</div>
+        </div>
+      </button>
+    </VehiclePopover>
+  );
+  return (
+    <div>
+      {/* MOBILE CARD */}
+      <div className="sm:hidden px-4 py-4 hover:bg-accent/20 transition-colors space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex flex-col gap-1">
+              <ServicePopover booking={b}>
+                <ResCode booking={b} />
+              </ServicePopover>
+              {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
+              {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+            </div>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20">
+              <span className="text-[12.5px] font-bold tabular-nums text-primary">{b.time}</span>
+            </div>
+          </div>
+          <div className="shrink-0 flex items-center gap-2">
+            {chatBtn}
+            {status}
+          </div>
+        </div>
+
+        <ServiceKindBadge booking={b} />
+
+        <div className="flex items-center gap-3">
+          {avatar(38)}
+          <div className="min-w-0 flex-1">
+            <CustomerPopover booking={b} t={t}>
+              <button className="block max-w-full text-left text-[14px] font-semibold truncate hover:text-primary transition-colors">
+                {b.customerName}
+              </button>
+            </CustomerPopover>
+            <a
+              href={`tel:${phoneLink(b.phone)}`}
+              className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-primary transition-colors tabular-nums"
+            >
+              <Phone className="h-3 w-3" /> {formatPhone(b.phone)}
+            </a>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border bg-background/40 p-2.5 space-y-2">
+          <div className="flex items-center gap-2.5">
+            {vehicle}
+            <PlateBadge value={b.plate} />
+            <CopyBtn value={b.plate} />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <div className="text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
+              VIN
+            </div>
+            <VinBadge value={b.vin} className="min-w-0 flex-1 py-1" />
+            <CopyBtn value={b.vin} />
+          </div>
+        </div>
+      </div>
+
+      {/* DESKTOP ROW */}
+      <div className="hidden sm:flex w-full px-5 py-4 items-center gap-4 hover:bg-accent/20 transition-colors">
+        <div className="w-[112px] shrink-0 flex flex-col gap-1">
+          <ServicePopover booking={b}>
+            <ResCode booking={b} />
+          </ServicePopover>
+          {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
+          {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+        </div>
+        <div className="w-[96px] shrink-0">
+          <span className="text-[13.5px] font-semibold tabular-nums">{b.time}</span>
+        </div>
+        <div className="w-[210px] shrink-0">
+          <ServiceKindBadge booking={b} />
+        </div>
+
+        {avatar(40)}
+
+        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_215px] gap-3 items-center">
+          <div className="min-w-0">
+            <CustomerPopover booking={b} t={t}>
+              <button className="text-left text-[13.5px] font-medium truncate hover:text-primary transition-colors max-w-full">
+                {b.customerName}
+              </button>
+            </CustomerPopover>
+          </div>
+
+          <div className="min-w-0 hidden md:flex">{vehicle}</div>
+
+          <div className="min-w-0 hidden md:flex flex-col gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <VinBadge value={b.vin} />
+              <CopyBtn value={b.vin} />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <PlateBadge value={b.plate} />
+              <CopyBtn value={b.plate} />
+            </div>
+          </div>
+        </div>
+
+        <div className="w-[150px] shrink-0 flex items-center justify-end gap-2">
+          {chatBtn}
+          {status}
+        </div>
+      </div>
+
+      <BookingChatDialog
+        bookingRef={chatOpen ? b.id : null}
+        customerName={b.customerName}
+        subtitle={`${b.date} · ${b.time}`}
+        onOpenChange={(open) => !open && setChatOpen(false)}
+      />
+    </div>
+  );
+}

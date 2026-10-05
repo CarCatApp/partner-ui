@@ -1,0 +1,73 @@
+name: Deploy partner panel
+
+on:
+  push:
+    branches: ["main"]
+
+concurrency:
+  group: partner-ui-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_AUTH_BASE_URL: /auth/server
+          VITE_API_BASE_URL: /carland/server-carland
+
+      - name: Pack site
+        run: |
+          test -f dist/client/index.html
+          cd dist/client
+          for route in dashboard slots catalog settings login forgot-password change-password; do
+            mkdir -p "$route"
+            cp index.html "$route/index.html"
+          done
+          tar -czf "$GITHUB_WORKSPACE/partner-ui.tgz" .
+
+      - name: Upload archive
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.HOST }}
+          username: root
+          key: ${{ secrets.SSH_KEY }}
+          source: partner-ui.tgz
+          target: /tmp
+          overwrite: true
+
+      - name: Publish on server
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: root
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -e
+            mkdir -p /root/digital-innovation/web/partner
+            find /root/digital-innovation/web/partner -mindepth 1 -delete
+            tar -xzf /tmp/partner-ui.tgz -C /root/digital-innovation/web/partner
+            rm -f /tmp/partner-ui.tgz
+            chmod -R a+rX /root/digital-innovation/web/partner
+            if ! grep -q 'location /partner/' /root/nginx.conf; then
+              echo "Files are on disk, but nginx has no location /partner/."
+              echo "Paste deploy/nginx-partner.location.conf into the server block, before the general site location."
+              echo "Then: docker exec nginx nginx -t && docker exec nginx nginx -s reload"
+              exit 1
+            fi
+            docker exec nginx nginx -t
+            docker exec nginx nginx -s reload

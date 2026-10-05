@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { AdminLayout } from "@/components/admin/AdminLayout";
+import { useLang } from "@/components/admin/LanguageProvider";
+import { ServiceCategoryCard } from "@/components/admin/catalog/ServiceCategoryCard";
+import { RoutineCategoryDetail } from "@/components/admin/catalog/RoutineCategoryDetail";
+import { catalogText, categoryLook, uiText } from "@/lib/service-categories";
+import { fetchCatalogCategories, fetchCategoryIcon, toggleCatalogCategory } from "@/lib/staff-catalog";
+
+const UI = {
+  on: { az: "Aktiv", en: "Active", ru: "Активно" },
+  off: { az: "Deaktiv", en: "Inactive", ru: "Неактивно" },
+  open: { az: "Aç", en: "Open", ru: "Открыть" },
+};
+
+function ui(lang, pack) {
+  return pack[lang] || pack.az;
+}
+
+export const Route = createFileRoute("/catalog")({
+  head: () => ({
+    meta: [
+      { title: "Xidmətlər — HyperServis" },
+      {
+        name: "description",
+        content: "Dövri qulluq paketləri və təmir xidmətlərini idarə edin.",
+      },
+      { property: "og:title", content: "Xidmətlər — HyperServis" },
+      {
+        property: "og:description",
+        content: "Servis istiqamətləri, paketlər və fərdi xidmətlərin idarəetməsi.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: CatalogPage,
+});
+
+function CatalogPage() {
+  const { lang } = useLang();
+  const az = lang === "az";
+  const [items, setItems] = useState([]);
+  const [icons, setIcons] = useState({});
+  const [error, setError] = useState("");
+  const [openId, setOpenId] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+  const current = items.find((row) => row.id === openId) ?? null;
+  const iconKey = items.map((row) => `${row.id}:${row.iconUrl ?? ""}`).join("|");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchCatalogCategories()
+      .then((body) => {
+        if (!cancelled) setItems(body?.items ?? []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const created = [];
+    let cancelled = false;
+    (async () => {
+      const next = {};
+      for (const row of items) {
+        if (!row.iconUrl) continue;
+        const url = await fetchCategoryIcon(row.iconUrl);
+        if (!url) continue;
+        created.push(url);
+        next[row.id] = url;
+      }
+      if (cancelled) {
+        created.forEach((url) => URL.revokeObjectURL(url));
+        return;
+      }
+      setIcons(next);
+    })();
+    return () => {
+      cancelled = true;
+      created.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [iconKey]);
+
+  const go = (next) => {
+    if (next === openId) return;
+    setLeaving(true);
+    window.setTimeout(() => {
+      setOpenId(next);
+      setLeaving(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 160);
+  };
+
+  const onToggle = async (row, next) => {
+    setError("");
+    try {
+      const updated = await toggleCatalogCategory(row.id, next);
+      setItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+    } catch (err) {
+      setError(err.message || "");
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <div className="w-full overflow-hidden">
+        <div
+          key={openId ?? "root"}
+          className={leaving ? "space-y-5 animate-fade-out" : "space-y-5 animate-fade-in"}
+        >
+          {current?.openable ? (
+            <RoutineCategoryDetail
+              category={current}
+              az={az}
+              title={catalogText(current.title, lang)}
+              description={catalogText(current.description, lang)}
+              onBack={() => go(null)}
+            />
+          ) : (
+            <>
+              <header className="space-y-1.5">
+                <h1 className="text-[22px] font-extrabold tracking-tight sm:text-[28px]">
+                  {uiText(
+                    lang,
+                    "Xidmətlər",
+                    "Services",
+                    "Услуги",
+                  )}
+                </h1>
+                <p className="text-[13px] text-muted-foreground">
+                  {uiText(
+                    lang,
+                    "Servis istiqamətlərini aktivləşdirin və dövri qulluq paketlərini idarə edin.",
+                    "Activate service lines and manage routine care packages.",
+                    "Включайте направления сервиса и управляйте пакетами планового обслуживания.",
+                  )}
+                </p>
+              </header>
+              {error ? <p className="text-[13px] font-medium text-destructive">{error}</p> : null}
+
+              <div className="grid items-stretch gap-5 sm:grid-cols-2">
+                {items.map((row) => {
+                  const look = categoryLook(row.code);
+                  return (
+                    <ServiceCategoryCard
+                      key={row.id}
+                      title={catalogText(row.title, lang)}
+                      description={catalogText(row.description, lang)}
+                      active={Boolean(row.active)}
+                      openable={Boolean(row.openable)}
+                      iconSrc={icons[row.id]}
+                      Icon={look.Icon}
+                      chip={look.chip}
+                      cardBg={look.cardBg}
+                      ring={look.ring}
+                      statusOn={ui(lang, UI.on)}
+                      statusOff={ui(lang, UI.off)}
+                      openLabel={ui(lang, UI.open)}
+                      onOpen={() => go(row.id)}
+                      onToggle={(next) => onToggle(row, next)}
+                    />
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </AdminLayout>
+  );
+}

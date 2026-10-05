@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Lock, LockOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { addDays, isoDate } from "@/lib/slots/store";
+import { formatDayLabel } from "./slot-meta";
+export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDay }) {
+  const [pickerMonth, setPickerMonth] = useState(() => new Date(`${date}T00:00:00`));
+  useEffect(() => {
+    setPickerMonth(new Date(`${date}T00:00:00`));
+  }, [date]);
+  const today = isoDate(new Date());
+  const presets = [
+    { label: "Bugün", value: today },
+    { label: "Sabah", value: addDays(today, 1) },
+  ];
+  return (
+    <div className="glass flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center overflow-hidden rounded-xl border bg-background">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-10 w-9 rounded-none"
+            aria-label="Əvvəlki gün"
+            onClick={() => onDateChange(addDays(date, -1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="flex h-10 min-w-[120px] items-center justify-center border-x px-3 transition-colors hover:bg-muted/50"
+              >
+                <span className="text-[14px] font-medium leading-tight">
+                  {formatDayLabel(date)}
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={new Date(`${date}T00:00:00`)}
+                onSelect={(d) => d && onDateChange(isoDate(d))}
+                month={pickerMonth}
+                onMonthChange={setPickerMonth}
+                initialFocus
+                className="pointer-events-auto p-3"
+              />
+            </PopoverContent>
+          </Popover>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-10 w-9 rounded-none"
+            aria-label="Növbəti gün"
+            onClick={() => onDateChange(addDays(date, 1))}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+          {presets.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => onDateChange(p.value)}
+              className={`rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors ${
+                date === p.value
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <span className="text-[12.5px] text-muted-foreground">{summary}</span>
+      </div>
+
+      <Button variant={dayClosed ? "default" : "outline"} size="sm" onClick={onToggleDay}>
+        {dayClosed ? (
+          <LockOpen className="mr-1.5 h-3.5 w-3.5" />
+        ) : (
+          <Lock className="mr-1.5 h-3.5 w-3.5" />
+        )}
+        {dayClosed ? "Günü aç" : "Günlük tam bağla"}
+      </Button>
+    </div>
+  );
+}

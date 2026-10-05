@@ -1,0 +1,293 @@
+import { apiBaseUrl } from "@/config";
+import { readSession, redirectIfAccessExpired, redirectToLogin } from "@/lib/auth";
+
+function readLang() {
+  if (typeof window === "undefined") return "az";
+  try {
+    return localStorage.getItem("lang") || "az";
+  } catch {
+    return "az";
+  }
+}
+
+function authHeaders() {
+  const token = readSession().token;
+  const headers = { "Accept-Language": readLang() };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+async function apiMessage(res) {
+  const text = await res.text();
+  if (!text) return `${res.status}`;
+  try {
+    const data = JSON.parse(text);
+    return data?.message || data?.error || text.slice(0, 180);
+  } catch {
+    return text.slice(0, 180);
+  }
+}
+
+async function staffFetch(url, options) {
+  if (redirectIfAccessExpired()) return new Promise(() => {});
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    redirectToLogin();
+    return new Promise(() => {});
+  }
+  if (res.status === 403) {
+    const message = await apiMessage(res.clone());
+    if (message === "Staff token required") {
+      redirectToLogin();
+      return new Promise(() => {});
+    }
+  }
+  return res;
+}
+
+export async function fetchCatalogCategories() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/categories`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function toggleCatalogCategory(categoryId, active) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/catalog/categories/${categoryId}`,
+    {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ active }),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchOfferedServices() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/offered-services`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchCarePackages() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function createCarePackage(body) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function updateCarePackage(packageId, body) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages/${packageId}`,
+    {
+      method: "PUT",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function setCarePackageActive(packageId, active) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages/${packageId}/active`,
+    {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ active }),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+export async function fetchIndividualServices() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/individual-services`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function setIndividualServiceActive(serviceId, active) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/catalog/individual-services/${serviceId}/active`,
+    {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ active }),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function updateIndividualServicePrices(serviceId, prices) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/catalog/individual-services/${serviceId}/prices`,
+    {
+      method: "PUT",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(prices),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchStaffBranches() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branches`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchBranchProfile() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branch/profile`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+async function sendProfile(path, method, body) {
+  const res = await staffFetch(`${apiBaseUrl}${path}`, {
+    method,
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: body == null ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export function patchBranchProfile(body) {
+  return sendProfile("/api/v1/booking/staff/branch/profile", "PATCH", body);
+}
+
+export function patchBranchEmail(contactEmail) {
+  return sendProfile("/api/v1/booking/staff/branch/profile/email", "PATCH", { contactEmail });
+}
+
+export function patchStaffName(body) {
+  return sendProfile("/api/v1/booking/staff/me", "PATCH", body);
+}
+
+export function addBranchGood(name) {
+  return sendProfile("/api/v1/booking/staff/branch/goods", "POST", { name });
+}
+
+export function deleteBranchGood(id) {
+  return sendProfile(`/api/v1/booking/staff/branch/goods/${id}`, "DELETE");
+}
+
+export function addBrandModelService(body) {
+  return sendProfile("/api/v1/booking/staff/branch/brand-model-services", "POST", body);
+}
+
+export function deleteBrandModelService(id) {
+  return sendProfile(`/api/v1/booking/staff/branch/brand-model-services/${id}`, "DELETE");
+}
+
+export function addBrandModel(serviceId, body) {
+  return sendProfile(
+    `/api/v1/booking/staff/branch/brand-model-services/${serviceId}/models`,
+    "POST",
+    body,
+  );
+}
+
+export function updateBrandModel(serviceId, modelId, body) {
+  return sendProfile(
+    `/api/v1/booking/staff/branch/brand-model-services/${serviceId}/models/${modelId}`,
+    "PATCH",
+    body,
+  );
+}
+
+export function deleteBrandModel(serviceId, modelId) {
+  return sendProfile(
+    `/api/v1/booking/staff/branch/brand-model-services/${serviceId}/models/${modelId}`,
+    "DELETE",
+  );
+}
+
+async function uploadPhoto(path, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await staffFetch(`${apiBaseUrl}${path}`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: form,
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export function uploadBranchPhoto(file) {
+  return uploadPhoto("/api/v1/photo/for/branch/upload", file);
+}
+
+export function uploadStaffPhoto(file) {
+  return uploadPhoto("/api/v1/photo/for/staff/upload", file);
+}
+
+export async function fetchAuthedBlob(path) {
+  const res = await staffFetch(`${apiBaseUrl}${path}`, { headers: authHeaders() });
+  if (!res.ok) return null;
+  return URL.createObjectURL(await res.blob());
+}
+
+export async function fetchCategoryIcon(iconUrl) {
+  if (!iconUrl) return null;
+  const path = iconUrl.startsWith("http") ? iconUrl : `${apiBaseUrl}${iconUrl}`;
+  const res = await staffFetch(path, { headers: authHeaders() });
+  if (!res.ok) return null;
+  return URL.createObjectURL(await res.blob());
+}
+
+export async function generateStaffSlots(body) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/generate`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchStaffSlots(day, branchId) {
+  const query = new URLSearchParams({ day });
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchStaffSlotCoverage(branchId) {
+  const query = new URLSearchParams();
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/coverage?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
