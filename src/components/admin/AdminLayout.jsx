@@ -15,6 +15,7 @@ import {
 import { useTheme } from "./ThemeProvider";
 import { useLang } from "./LanguageProvider";
 import { useEffect, useState } from "react";
+import { appHref } from "@/config";
 import {
   isAuthed,
   needsPasswordChange,
@@ -40,7 +41,7 @@ export function AdminLayout({ children }) {
   useEffect(() => {
     if (redirectIfAccessExpired()) return;
     if (!isAuthed()) {
-      window.location.href = needsPasswordChange() ? "/change-password" : "/login";
+      window.location.href = appHref(needsPasswordChange() ? "/change-password" : "/login");
       return;
     }
     setReady(true);
@@ -183,7 +184,7 @@ export function AdminLayout({ children }) {
                     onClick={() => {
                       import("@/lib/auth").then((m) => {
                         m.signOut();
-                        window.location.href = "/login";
+                        window.location.href = appHref("/login");
                       });
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] hover:bg-accent transition-colors"

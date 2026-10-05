@@ -3,6 +3,7 @@ import hyperLogo from "@/assets/hyper-logo.png";
 import hyperLogoLight from "@/assets/hyper-logo-light.png";
 import { LayoutDashboard, Settings, LogOut, CalendarClock, SlidersHorizontal } from "lucide-react";
 import { useLang } from "./LanguageProvider";
+import { appHref } from "@/config";
 import { StaffIdentity } from "./StaffIdentity";
 const items = [
   { to: "/dashboard", labelKey: "sidebar.dashboard", icon: LayoutDashboard },
@@ -68,7 +69,7 @@ export function SidebarContent({ onNavigate } = {}) {
             onClick={() => {
               import("@/lib/auth").then((m) => {
                 m.signOut();
-                window.location.href = "/login";
+                window.location.href = appHref("/login");
               });
             }}
             className="p-1.5 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"

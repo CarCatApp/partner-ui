@@ -1,7 +1,7 @@
 // Staff auth against carland_auth (login, forgot password, own password).
 // Same API calls and session keys as the tested partner-ui login; only the
 // helpers Lovable's layout uses (isAuthed, signOut) sit on top of it.
-import { authBaseUrl } from "@/config";
+import { appHref, authBaseUrl } from "@/config";
 
 const TOKEN = "staffAccess";
 const MUST_CHANGE = "staffMustChange";
@@ -108,8 +108,10 @@ export function accessTokenExpired(token) {
 export function redirectToLogin() {
   clearSession();
   if (typeof window === "undefined") return;
-  if (window.location.pathname === "/login") return;
-  window.location.href = "/login";
+  const loginPath = appHref("/login").replace(/\/$/, "");
+  const here = window.location.pathname.replace(/\/$/, "") || "/";
+  if (here === loginPath) return;
+  window.location.href = appHref("/login");
 }
 
 /** Clears a dead access token and leaves the panel. Returns true when it redirected. */

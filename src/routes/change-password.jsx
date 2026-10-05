@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
+import { appHref } from "@/config";
 import {
   AuthError,
   AuthField,
@@ -32,7 +33,7 @@ function ChangePasswordPage() {
     if (redirectIfAccessExpired()) return;
     const current = readSession();
     if (!current.token) {
-      window.location.href = "/login";
+      window.location.href = appHref("/login");
       return;
     }
     setSession(current);
