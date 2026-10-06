@@ -3,6 +3,7 @@ import { Check, Copy, MessageCircle, Phone } from "lucide-react";
 import { PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { HoverPopover } from "./HoverPopover";
+import { CustomerPhoto } from "./CustomerPhoto";
 /** Customer contact popover: phone (copyable) + WhatsApp shortcut. */
 export function CustomerPopover({ booking, t, children }) {
   const waNumber = phoneLink(booking.phone);
@@ -25,9 +26,9 @@ export function CustomerPopover({ booking, t, children }) {
       <PopoverContent align="start" className="w-72 p-0 overflow-hidden">
         <div className="p-4 bg-muted border-b border-border">
           <div className="flex items-center gap-3">
-            <img
-              src={booking.avatarUrl}
-              alt={booking.customerName}
+            <CustomerPhoto
+              userId={booking.customerUserId}
+              name={booking.customerName}
               className="h-12 w-12 rounded-full object-cover border border-border"
             />
             <div className="min-w-0">

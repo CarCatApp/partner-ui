@@ -7,6 +7,7 @@ import { BookingActions } from "../BookingActions";
 import { ConfirmedActions } from "../ConfirmedActions";
 import { BrandBadge, CopyBtn, PlateBadge, ResCode, VinBadge } from "./badges";
 import { CustomerPopover } from "./CustomerPopover";
+import { CustomerPhoto } from "./CustomerPhoto";
 import { ServiceKindBadge, ServicePopover } from "./ServicePopover";
 import { VehiclePopover } from "./VehiclePopover";
 import { formatPhone, phoneLink } from "@/lib/phone";
@@ -92,13 +93,10 @@ export function BookingRow(props) {
         aria-label={b.customerName}
         className="shrink-0 rounded-full ring-offset-2 ring-offset-background hover:ring-2 hover:ring-primary/40 transition-all"
       >
-        <img
-          src={b.avatarUrl}
-          alt={b.customerName}
-          width={size}
-          height={size}
-          loading="lazy"
-          style={{ width: size, height: size }}
+        <CustomerPhoto
+          userId={b.customerUserId}
+          name={b.customerName}
+          size={size}
           className="rounded-full object-cover border border-border bg-muted"
         />
       </button>

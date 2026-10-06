@@ -24,23 +24,10 @@ function durationOf(start, end) {
   return `${mins > 0 ? mins : 30}m`;
 }
 
-function avatar(initials) {
-  const text = initials || "—";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="#e5e7eb"/><text x="50%" y="54%" text-anchor="middle" font-size="28" font-family="sans-serif" fill="#111827">${text}</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}
-
 function mapBooking(row) {
   const status =
     row.status === "auto_accepted" ? "confirmed" : row.status === "cancelled" ? "canceled" : row.status;
   const customerName = row.customerName || "—";
-  const initials = customerName
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   return {
     id: String(row.bookingId),
     date: row.day,
@@ -56,11 +43,11 @@ function mapBooking(row) {
     model: row.carModel || "",
     plate: row.plateNumber || "",
     customerName,
+    customerUserId: row.customerUserId,
     phone: row.phone || "",
     status,
     bookingMode: row.bookingMode,
     cancelReason: row.cancelNote || "",
-    avatarUrl: avatar(initials),
   };
 }
 
