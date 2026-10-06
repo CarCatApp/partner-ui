@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -7,8 +7,14 @@ import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
 import { subscribeCarePackages } from "@/lib/care-packages";
 import { subscribeIndividualServices } from "@/lib/individual-services";
-import { fetchStaffSlotCoverage, fetchStaffSlots } from "@/lib/staff-catalog";
-import { subscribeSlotRefresh } from "@/lib/slots/refresh";
+import {
+  changeStaffSlotCapacity,
+  fetchStaffSlotCoverage,
+  fetchStaffSlots,
+  setStaffSlotDayHidden,
+  setStaffSlotHidden,
+} from "@/lib/staff-catalog";
+import { notifySlotsChanged, subscribeSlotRefresh } from "@/lib/slots/refresh";
 import { isoDate } from "@/lib/slots/store";
 import { slotCoverage } from "./coverage";
 import { SERVICE_IDS, SERVICE_LABELS, isRoutineId, serviceLabel } from "./labels";
@@ -47,8 +53,22 @@ function mapSlot(row) {
     bookedCount: row.bookedCount ?? 0,
     bookings: [],
     state: open ? "open" : "closed",
+    dayHidden: row.dayHidden === true,
     booking_mode: row.bookingMode,
   };
+}
+
+function dayTarget(serviceItemId) {
+  if (serviceItemId.startsWith("pkg:")) {
+    const packageId = Number(serviceItemId.slice(4));
+    return Number.isFinite(packageId) ? { packageId } : null;
+  }
+  if (serviceItemId.startsWith("svc:")) {
+    const individualServiceId = Number(serviceItemId.slice(4));
+    return Number.isFinite(individualServiceId) ? { individualServiceId } : null;
+  }
+  if (serviceItemId === "repair") return { repairInspection: true };
+  return null;
 }
 
 const ROUTINE_PACKAGE_ORDER = ["pkg:hyper"];
@@ -74,6 +94,22 @@ export function SlotsBoard() {
   const [date, setDate] = useState(() => isoDate(new Date()));
   const [bookingSlotId, setBookingSlotId] = useState(null);
   const [detailSlotId, setDetailSlotId] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
+  async function change(action) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      await action();
+      notifySlotsChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "");
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
   useEffect(() => {
     let cancel = false;
     const load = () => {
@@ -139,7 +175,7 @@ export function SlotsBoard() {
         .sort((a, b) => a.start_time.localeCompare(b.start_time)),
     [slots, date, activeService],
   );
-  const dayClosed = daySlots.length > 0 && daySlots.every((s) => s.state === "closed");
+  const dayClosed = daySlots.length > 0 && daySlots.every((s) => s.dayHidden);
   const findSlot = (id) => (id ? (slots.find((s) => s.id === id) ?? null) : null);
   return (
     <TooltipProvider delayDuration={150}>
@@ -170,7 +206,19 @@ export function SlotsBoard() {
           onDateChange={setDate}
           summary={`${serviceLabel(activeService)} · ${daySlots.length} vaxt intervalı`}
           dayClosed={dayClosed}
-          onToggleDay={() => {}}
+          dayToggleDisabled={busy || daySlots.length === 0}
+          onToggleDay={() => {
+            const target = dayTarget(activeService);
+            if (!target || daySlots.length === 0) return;
+            change(() =>
+              setStaffSlotDayHidden({
+                day: date,
+                branchId: profile?.branchId,
+                hidden: !dayClosed,
+                ...target,
+              }),
+            );
+          }}
         />
 
         {daySlots.length === 0 ? (
@@ -213,9 +261,9 @@ export function SlotsBoard() {
                       slot={s}
                       onOpenDetails={() => setDetailSlotId(s.id)}
                       onBook={() => setBookingSlotId(s.id)}
-                      onIncrease={() => {}}
-                      onDecrease={() => {}}
-                      onToggle={() => {}}
+                      onIncrease={() => change(() => changeStaffSlotCapacity(s.id, 1))}
+                      onDecrease={() => change(() => changeStaffSlotCapacity(s.id, -1))}
+                      onToggle={() => change(() => setStaffSlotHidden(s.id, s.state === "open"))}
                     />
                   ))}
                 </TableBody>

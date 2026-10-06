@@ -4,6 +4,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 /** Fixed-width action cluster so button sizes never shift with status changes. */
 export function SlotRowActions({ slot: s, free, onBook, onIncrease, onDecrease, onToggle }) {
+  const taken = Number.isInteger(s.bookedCount) ? s.bookedCount : s.bookings.length;
+  const floor = Math.max(1, taken);
   const stop = (fn) => (e) => {
     e.stopPropagation();
     fn();
@@ -54,7 +56,7 @@ export function SlotRowActions({ slot: s, free, onBook, onIncrease, onDecrease, 
               size="sm"
               variant="ghost"
               className="h-8 w-8 flex-1 rounded-none px-0 hover:bg-muted"
-              disabled={s.capacity <= s.bookings.length}
+              disabled={s.capacity <= floor}
               onClick={stop(onDecrease)}
               aria-label="Tutumu azalt"
             >
@@ -63,7 +65,7 @@ export function SlotRowActions({ slot: s, free, onBook, onIncrease, onDecrease, 
           </TooltipTrigger>
           <TooltipContent side="top">
             <p>
-              Slot tutumunu azalt ({s.capacity} → {Math.max(s.capacity - 1, s.bookings.length)})
+              Slot tutumunu azalt ({s.capacity} → {Math.max(s.capacity - 1, floor)})
             </p>
           </TooltipContent>
         </Tooltip>

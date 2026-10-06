@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { appHref } from "@/config";
 import { Mail, Lock, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
@@ -24,7 +25,6 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 function LoginPage() {
-  const navigate = useNavigate();
   const { t } = useLang();
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +38,7 @@ function LoginPage() {
     try {
       const data = await login(loginValue, password);
       saveLogin(data, password);
-      navigate({ to: data.mustChangePassword ? "/change-password" : "/" });
+      window.location.replace(appHref(data.mustChangePassword ? "/change-password" : "/dashboard"));
     } catch (err) {
       setError(err.message || "");
     } finally {

@@ -7,7 +7,7 @@ export const FILTER_DEFS = [
 const CLOSED = new Set(["completed", "canceled", "cancelled", "rejected", "no_show"]);
 export const matchesStatus = (b, f) =>
   f === "closed" ? CLOSED.has(b.status) : f === "all" || b.status === f;
-const norm = (s) => s.toLowerCase().replace(/[\s-]/g, "");
+const norm = (s) => (s || "").toLowerCase().replace(/[\s-]/g, "");
 /** Text/date query state for the bookings list. */
 export function useBookingFilters() {
   const [vin, setVin] = useState("");
@@ -32,7 +32,7 @@ export function useBookingFilters() {
       if (plate.trim() && !norm(b.plate).includes(norm(plate))) return false;
       if (phone.trim() && !norm(b.phone).includes(norm(phone))) return false;
       if (firstName.trim() || lastName.trim()) {
-        const [first = "", ...rest] = b.customerName.split(" ");
+        const [first = "", ...rest] = (b.customerName || "").split(" ");
         const last = rest.join(" ");
         if (firstName.trim() && !first.toLowerCase().includes(firstName.toLowerCase().trim()))
           return false;

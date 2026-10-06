@@ -34,10 +34,6 @@ jobs:
         run: |
           test -f dist/client/index.html
           cd dist/client
-          for route in dashboard slots catalog settings login forgot-password change-password; do
-            mkdir -p "$route"
-            cp index.html "$route/index.html"
-          done
           tar -czf "$GITHUB_WORKSPACE/partner-ui.tgz" .
 
       - name: Upload archive
@@ -63,6 +59,31 @@ jobs:
             tar -xzf /tmp/partner-ui.tgz -C /root/digital-innovation/web/partner
             rm -f /tmp/partner-ui.tgz
             chmod -R a+rX /root/digital-innovation/web/partner
+            python3 - <<'PY'
+            import re
+            from pathlib import Path
+            path = Path("/root/nginx.conf")
+            text = path.read_text()
+            if "location /partner/assets/" in text:
+                raise SystemExit(0)
+            pattern = re.compile(
+                r"location /partner/ \{\s*try_files \$uri \$uri/ /partner/index\.html;\s*\}"
+            )
+            new = """location /partner/assets/ {
+                add_header Cache-Control \"public, max-age=31536000, immutable\" always;
+                try_files $uri =404;
+            }
+
+            location /partner/ {
+                add_header Cache-Control \"no-cache\" always;
+                try_files $uri /partner/index.html;
+            }"""
+            updated, count = pattern.subn(new, text, count=1)
+            if count != 1:
+                print("nginx location /partner/ left as-is. Paste deploy/nginx-partner.location.conf when you can.")
+                raise SystemExit(0)
+            path.write_text(updated)
+            PY
             if ! grep -q 'location /partner/' /root/nginx.conf; then
               echo "Files are on disk, but nginx has no location /partner/."
               echo "Paste deploy/nginx-partner.location.conf into the server block, before the general site location."

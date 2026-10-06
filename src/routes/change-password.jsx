@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
@@ -22,7 +22,6 @@ export const Route = createFileRoute("/change-password")({
   component: ChangePasswordPage,
 });
 function ChangePasswordPage() {
-  const navigate = useNavigate();
   const { t } = useLang();
   const [session, setSession] = useState(null);
   const [newPassword, setNewPassword] = useState("");
@@ -47,7 +46,7 @@ function ChangePasswordPage() {
     try {
       const data = await changePassword(session.token, session.currentPassword, newPassword);
       savePasswordChanged(data);
-      navigate({ to: "/" });
+      window.location.replace(appHref("/dashboard"));
     } catch (err) {
       setError(err.message || "");
     } finally {

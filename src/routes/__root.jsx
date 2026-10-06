@@ -11,6 +11,7 @@ import appCss from "../styles.css?url";
 import { ThemeProvider } from "@/components/admin/ThemeProvider";
 import { LanguageProvider } from "@/components/admin/LanguageProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { appHref } from "@/config";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -55,7 +56,7 @@ function ErrorComponent({ error, reset }) {
             Try again
           </button>
           <a
-            href={import.meta.env.BASE_URL}
+            href={appHref("/dashboard")}
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
             Go home

@@ -5,7 +5,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { addDays, isoDate } from "@/lib/slots/store";
 import { formatDayLabel } from "./slot-meta";
-export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDay }) {
+export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDay, dayToggleDisabled }) {
   const [pickerMonth, setPickerMonth] = useState(() => new Date(`${date}T00:00:00`));
   useEffect(() => {
     setPickerMonth(new Date(`${date}T00:00:00`));
@@ -82,7 +82,7 @@ export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDa
         <span className="text-[12.5px] text-muted-foreground">{summary}</span>
       </div>
 
-      <Button variant={dayClosed ? "default" : "outline"} size="sm" onClick={onToggleDay}>
+      <Button variant={dayClosed ? "default" : "outline"} size="sm" onClick={onToggleDay} disabled={dayToggleDisabled}>
         {dayClosed ? (
           <LockOpen className="mr-1.5 h-3.5 w-3.5" />
         ) : (

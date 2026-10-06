@@ -327,6 +327,33 @@ export function noShowStaffBooking(bookingId, body) {
   return postBookingAction(bookingId, "no-show", body);
 }
 
+export async function changeStaffSlotCapacity(slotId, delta) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/${slotId}/capacity`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ delta }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+}
+
+export async function setStaffSlotHidden(slotId, hidden) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/${slotId}/hidden`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ hidden }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+}
+
+export async function setStaffSlotDayHidden(body) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/day-hidden`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+}
+
 export async function fetchStaffSlotCoverage(branchId) {
   const query = new URLSearchParams();
   if (branchId != null) query.set("branchId", String(branchId));

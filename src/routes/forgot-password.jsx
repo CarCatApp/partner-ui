@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { appHref } from "@/config";
 import { Mail, KeyRound, Lock } from "lucide-react";
 import { useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
@@ -15,7 +16,6 @@ export const Route = createFileRoute("/forgot-password")({
   component: ForgotPasswordPage,
 });
 function ForgotPasswordPage() {
-  const navigate = useNavigate();
   const { t } = useLang();
   const [step, setStep] = useState("ask");
   const [loginValue, setLoginValue] = useState("");
@@ -62,7 +62,7 @@ function ForgotPasswordPage() {
     run(async () => {
       const data = await resetPassword(resetToken, newPassword);
       savePasswordChanged(data);
-      navigate({ to: "/" });
+      window.location.replace(appHref("/dashboard"));
     });
   }
 
