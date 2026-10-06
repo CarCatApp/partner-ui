@@ -12,7 +12,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, X, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
-export function BookingActions({ booking, onStatusChange }) {
+export function BookingActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
@@ -58,9 +58,9 @@ export function BookingActions({ booking, onStatusChange }) {
       )}
       {mode === "reject" && (
         <RejectDialog
-          booking={booking}
+          notes={notes}
           onClose={close}
-          onDone={(reason) => onStatusChange?.("canceled", reason)}
+          onDone={(payload) => onStatusChange?.("canceled", payload)}
         />
       )}
     </>
@@ -158,12 +158,11 @@ function CheckRow({ checked, onChange, label }) {
   );
 }
 /* ---------- Reject (reason list + manual) ---------- */
-function RejectDialog({ booking: _booking, onClose, onDone }) {
+function RejectDialog({ notes = [], onClose, onDone }) {
   const { t } = useLang();
-  const reasons = ["reject.r1", "reject.r2", "reject.r3", "reject.r4", "reject.r5", "reject.other"];
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState("");
-  const isOther = selected === "reject.other";
+  const isOther = selected === "other";
   const canSubmit = selected !== null && (!isOther || custom.trim().length > 0);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -174,12 +173,12 @@ function RejectDialog({ booking: _booking, onClose, onDone }) {
         </DialogHeader>
 
         <div className="space-y-1.5">
-          {reasons.map((r) => {
-            const active = selected === r;
+          {notes.map((note) => {
+            const active = selected === note.id;
             return (
               <button
-                key={r}
-                onClick={() => setSelected(r)}
+                key={note.id}
+                onClick={() => setSelected(note.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-lg border text-[13px] transition-all flex items-center gap-2.5 ${
                   active
                     ? "border-destructive/50 bg-destructive/10 text-foreground"
@@ -191,10 +190,25 @@ function RejectDialog({ booking: _booking, onClose, onDone }) {
                 >
                   {active && <span className="h-2 w-2 rounded-full bg-destructive" />}
                 </span>
-                {t(r)}
+                {note.title}
               </button>
             );
           })}
+          <button
+            onClick={() => setSelected("other")}
+            className={`w-full text-left px-3 py-2.5 rounded-lg border text-[13px] transition-all flex items-center gap-2.5 ${
+              isOther
+                ? "border-destructive/50 bg-destructive/10 text-foreground"
+                : "border-border hover:bg-accent/40"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isOther ? "border-destructive" : "border-border"}`}
+            >
+              {isOther && <span className="h-2 w-2 rounded-full bg-destructive" />}
+            </span>
+            {t("reject.other")}
+          </button>
         </div>
 
         {isOther && (
@@ -218,7 +232,7 @@ function RejectDialog({ booking: _booking, onClose, onDone }) {
             disabled={!canSubmit}
             onClick={() => {
               toast.error(t("reject.title"));
-              onDone(isOther ? custom.trim() : t(selected));
+              onDone(isOther ? { reason: custom.trim() } : { noteId: selected });
               onClose();
             }}
             className="h-10 px-4 rounded-lg bg-destructive text-destructive-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"

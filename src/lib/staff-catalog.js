@@ -282,6 +282,51 @@ export async function fetchStaffSlots(day, branchId) {
   return res.json();
 }
 
+export async function fetchStaffBookings(branchId) {
+  const query = new URLSearchParams({ status: "board", page: "1", pageSize: "200" });
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function fetchStaffNotes(kind) {
+  const query = new URLSearchParams({ kind });
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/notes?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+async function postBookingAction(bookingId, action, body) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/${action}`, {
+    method: "POST",
+    headers: body ? { ...authHeaders(), "Content-Type": "application/json" } : authHeaders(),
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export function acceptStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "accept");
+}
+
+export function rejectStaffBooking(bookingId, body) {
+  return postBookingAction(bookingId, "reject", body);
+}
+
+export function completeStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "complete");
+}
+
+export function noShowStaffBooking(bookingId, body) {
+  return postBookingAction(bookingId, "no-show", body);
+}
+
 export async function fetchStaffSlotCoverage(branchId) {
   const query = new URLSearchParams();
   if (branchId != null) query.set("branchId", String(branchId));

@@ -8,12 +8,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useLang } from "../LanguageProvider";
-const REASONS = ["ns.r1", "ns.r2", "ns.r3", "ns.r4", "ns.r5", "ns.other"];
-export function NoShowDialog({ onClose, onDone }) {
+export function NoShowDialog({ notes = [], onClose, onDone }) {
   const { t } = useLang();
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState("");
-  const isOther = selected === "ns.other";
+  const isOther = selected === "other";
   const canSubmit = selected !== null && (!isOther || custom.trim().length > 0);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -24,12 +23,12 @@ export function NoShowDialog({ onClose, onDone }) {
         </DialogHeader>
 
         <div className="space-y-1.5">
-          {REASONS.map((r) => {
-            const active = selected === r;
+          {notes.map((note) => {
+            const active = selected === note.id;
             return (
               <button
-                key={r}
-                onClick={() => setSelected(r)}
+                key={note.id}
+                onClick={() => setSelected(note.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-lg border text-[13px] transition-all flex items-center gap-2.5 ${
                   active
                     ? "border-destructive/50 bg-destructive/10 text-foreground"
@@ -41,10 +40,26 @@ export function NoShowDialog({ onClose, onDone }) {
                 >
                   {active && <span className="h-2 w-2 rounded-full bg-destructive" />}
                 </span>
-                {t(r)}
+                {note.title}
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setSelected("other")}
+            className={`w-full text-left px-3 py-2.5 rounded-lg border text-[13px] transition-all flex items-center gap-2.5 ${
+              isOther
+                ? "border-destructive/50 bg-destructive/10 text-foreground"
+                : "border-border hover:bg-accent/40"
+            }`}
+          >
+            <span
+              className={`h-4 w-4 rounded-full border-2 flex items-center justify-center shrink-0 ${isOther ? "border-destructive" : "border-border"}`}
+            >
+              {isOther && <span className="h-2 w-2 rounded-full bg-destructive" />}
+            </span>
+            {t("reject.other")}
+          </button>
         </div>
 
         {isOther && (
@@ -68,7 +83,7 @@ export function NoShowDialog({ onClose, onDone }) {
             disabled={!canSubmit}
             onClick={() => {
               toast.error(t("ns.title"));
-              onDone(t("ns.title"));
+              onDone(isOther ? { reason: custom.trim() } : { noteId: selected });
               onClose();
             }}
             className="h-10 px-4 rounded-lg bg-destructive text-destructive-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"

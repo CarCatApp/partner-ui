@@ -26,14 +26,26 @@ function ModeBadge({ mode, t }) {
   );
 }
 /** Status cell: pending/confirmed action menus, cancel reason, or a spacer. */
-function StatusCell({ booking, t, onStatusChange }) {
+function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   if (booking.status === "pending") {
-    return <BookingActions booking={booking} onStatusChange={onStatusChange} />;
+    return <BookingActions booking={booking} notes={cancelNotes} onStatusChange={onStatusChange} />;
   }
   if (booking.status === "confirmed") {
-    return <ConfirmedActions booking={booking} onStatusChange={onStatusChange} />;
+    return (
+      <ConfirmedActions
+        booking={booking}
+        notes={noShowNotes}
+        onStatusChange={onStatusChange}
+      />
+    );
   }
-  if (booking.status === "canceled" && booking.cancelReason) {
+  if (
+    (booking.status === "canceled" ||
+      booking.status === "cancelled" ||
+      booking.status === "rejected" ||
+      booking.status === "no_show") &&
+    booking.cancelReason
+  ) {
     return (
       <Popover>
         <PopoverTrigger asChild>
@@ -57,9 +69,11 @@ function StatusCell({ booking, t, onStatusChange }) {
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
 export function BookingRow(props) {
-  const { booking: b, t } = props;
+  const { booking: b, t, cancelNotes, noShowNotes } = props;
   const [chatOpen, setChatOpen] = useState(false);
-  const status = <StatusCell {...props} />;
+  const status = (
+    <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
+  );
   const isApproval =
     b.status === "pending" || (b.status === "confirmed" && b.bookingMode === "approval");
   const chatBtn = isApproval ? (

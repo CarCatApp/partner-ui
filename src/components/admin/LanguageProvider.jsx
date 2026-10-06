@@ -69,9 +69,9 @@ const dict = {
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.closed": {
-    az: "Tamamlanmış və ya Ləğv edilmiş",
-    en: "Completed/Canceled",
-    ru: "Завершено или отменено",
+    az: "Tamamlanmış, rədd, ləğv, gəlmədi",
+    en: "Completed, rejected, canceled, no-show",
+    ru: "Завершено, отклонено, отменено, не пришёл",
   },
   // Booking mode
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },

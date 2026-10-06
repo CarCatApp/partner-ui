@@ -4,10 +4,9 @@ export const FILTER_DEFS = [
   { value: "confirmed", key: "filter.confirmed" },
   { value: "closed", key: "filter.closed" },
 ];
+const CLOSED = new Set(["completed", "canceled", "cancelled", "rejected", "no_show"]);
 export const matchesStatus = (b, f) =>
-  f === "closed"
-    ? b.status === "completed" || b.status === "canceled"
-    : f === "all" || b.status === f;
+  f === "closed" ? CLOSED.has(b.status) : f === "all" || b.status === f;
 const norm = (s) => s.toLowerCase().replace(/[\s-]/g, "");
 /** Text/date query state for the bookings list. */
 export function useBookingFilters() {

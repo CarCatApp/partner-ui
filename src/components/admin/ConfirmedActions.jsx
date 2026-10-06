@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { Check, ChevronDown, UserX } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useLang } from "./LanguageProvider";
-import { CompleteDialog } from "./confirmed/CompleteDialog";
 import { NoShowDialog } from "./confirmed/NoShowDialog";
 import { MenuItem } from "./confirmed/fields";
-export function ConfirmedActions({ booking, onStatusChange }) {
+export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
@@ -41,15 +48,46 @@ export function ConfirmedActions({ booking, onStatusChange }) {
       </Popover>
 
       {mode === "complete" && (
-        <CompleteDialog
-          booking={booking}
+        <CompleteConfirm
           onClose={close}
-          onDone={() => onStatusChange?.("completed")}
+          onDone={() => {
+            toast.success(t("cact.complete"));
+            onStatusChange?.("completed");
+          }}
         />
       )}
       {mode === "noshow" && (
-        <NoShowDialog onClose={close} onDone={(reason) => onStatusChange?.("canceled", reason)} />
+        <NoShowDialog notes={notes} onClose={close} onDone={(payload) => onStatusChange?.("no_show", payload)} />
       )}
     </>
+  );
+}
+function CompleteConfirm({ onClose, onDone }) {
+  const { t } = useLang();
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("cact.complete")}</DialogTitle>
+        </DialogHeader>
+        <DialogFooter className="gap-2">
+          <button
+            onClick={onClose}
+            className="h-10 px-4 rounded-lg border border-border text-[13px] font-medium hover:bg-accent transition-colors"
+          >
+            {t("act.cancel")}
+          </button>
+          <button
+            onClick={() => {
+              onDone();
+              onClose();
+            }}
+            className="h-10 px-4 rounded-lg bg-success text-success-foreground text-[13px] font-semibold hover:opacity-90 transition-opacity"
+          >
+            {t("cact.complete")}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
