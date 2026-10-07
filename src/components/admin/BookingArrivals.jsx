@@ -136,34 +136,87 @@ export function BookingArrivals() {
   const visible = cards.filter((card) => card.branchId === profile?.branchId);
   if (visible.length === 0) return null;
   return (
-    <div className="fixed top-3 left-1/2 z-50 flex w-[min(440px,calc(100%-1.5rem))] -translate-x-1/2 flex-col gap-2">
-      {visible.map((card) => (
-        <article
-          key={card.bookingId}
-          className="rounded-xl border border-border bg-card px-4 py-3 text-card-foreground shadow-lg"
-        >
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">
-                {[card.brand, card.model].filter(Boolean).join(" ") || "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {[card.plateNumber, card.vin].filter(Boolean).join(" · ") || "—"}
-              </p>
-              <p className="mt-1 text-sm">{card.customerName || "—"}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{card.services || "—"}</p>
+    <div className="fixed top-3 left-1/2 z-50 flex max-h-[calc(100vh-1.5rem)] w-[min(440px,calc(100%-1.5rem))] -translate-x-1/2 flex-col gap-2 overflow-y-auto">
+      {visible.map((card) => {
+        const rows = linesOf(card);
+        return (
+          <article
+            key={card.bookingId}
+            className="rounded-xl border border-border bg-card px-4 py-3 text-card-foreground shadow-lg"
+          >
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                {rows.map((row, index) => (
+                  <p
+                    key={`${card.bookingId}-${index}`}
+                    className={index === 0 ? "text-sm font-semibold" : "mt-1 text-sm"}
+                  >
+                    {row}
+                  </p>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                onClick={() => dismiss(card.bookingId)}
+                aria-label="Bağla"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              type="button"
-              className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              onClick={() => dismiss(card.bookingId)}
-              aria-label="Bağla"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
     </div>
   );
+}
+
+function linesOf(card) {
+  const rows = [];
+  const push = (value) => {
+    if (value == null) return;
+    const text = String(value).trim();
+    if (text) rows.push(text);
+  };
+  push(card.ref);
+  push(modeLabel(card.bookingMode));
+  push(statusLabel(card.status));
+  push(card.pendingExpiresAt);
+  push(card.day);
+  push(card.start && card.end ? `${card.start}–${card.end}` : card.start || card.end);
+  push(card.brand);
+  push(card.model);
+  push(card.plateNumber);
+  push(card.vin);
+  push(card.customerName);
+  push(card.phone);
+  push(card.packageName);
+  push(azn(card.packagePrice));
+  const names = Array.isArray(card.serviceNames) ? card.serviceNames : [];
+  names.forEach(push);
+  if (names.length === 0) push(card.services);
+  push(card.issue);
+  push(azn(card.priceMin));
+  push(azn(card.priceMax));
+  push(card.createdAt);
+  return rows;
+}
+
+function modeLabel(mode) {
+  if (mode === "approval") return "Təsdiqli";
+  if (mode === "instant") return "Ani";
+  return null;
+}
+
+function statusLabel(status) {
+  if (status === "auto_accepted") return "Avtomatik qəbul";
+  if (status === "pending") return "Təsdiq gözləyir";
+  return null;
+}
+
+function azn(qepik) {
+  if (qepik == null || qepik === "") return null;
+  const n = Number(qepik);
+  if (!Number.isFinite(n)) return null;
+  return `${(n / 100).toFixed(2)} AZN`;
 }
