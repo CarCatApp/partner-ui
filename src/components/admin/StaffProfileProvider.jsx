@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import carcatFavicon from "@/assets/carcat-favicon.png";
 import { toast } from "sonner";
 import {
   addBranchGood,
@@ -16,6 +17,74 @@ import {
   uploadBranchPhoto,
   uploadStaffPhoto,
 } from "@/lib/staff-catalog";
+
+function setFavicon(href, type) {
+  if (typeof document === "undefined") return;
+  let link = document.querySelector("link[rel='icon']");
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "icon";
+    document.head.appendChild(link);
+  }
+  link.sizes = "64x64";
+  link.type = type || "image/png";
+  link.href = href;
+}
+
+function setBranchFavicon(src) {
+  const img = new Image();
+  img.onload = () => {
+    const size = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const probe = document.createElement("canvas");
+    const maxSide = 160;
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    probe.width = Math.max(1, Math.round(img.width * scale));
+    probe.height = Math.max(1, Math.round(img.height * scale));
+    const pctx = probe.getContext("2d", { willReadFrequently: true });
+    pctx.drawImage(img, 0, 0, probe.width, probe.height);
+    let minX = probe.width;
+    let minY = probe.height;
+    let maxX = 0;
+    let maxY = 0;
+    try {
+      const pixels = pctx.getImageData(0, 0, probe.width, probe.height).data;
+      for (let y = 0; y < probe.height; y += 1) {
+        for (let x = 0; x < probe.width; x += 1) {
+          const i = (y * probe.width + x) * 4;
+          const blank =
+            pixels[i + 3] < 28 ||
+            (pixels[i] > 242 && pixels[i + 1] > 242 && pixels[i + 2] > 242);
+          if (blank) continue;
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    } catch {
+      minX = 0;
+      minY = 0;
+      maxX = 0;
+      maxY = 0;
+    }
+    if (maxX <= minX || maxY <= minY) {
+      ctx.drawImage(img, 0, 0, size, size);
+    } else {
+      const bw = maxX - minX + 1;
+      const bh = maxY - minY + 1;
+      const side = Math.max(bw, bh) * 1.08;
+      const sx = (minX + bw / 2 - side / 2) / scale;
+      const sy = (minY + bh / 2 - side / 2) / scale;
+      ctx.drawImage(img, sx, sy, side / scale, side / scale, 0, 0, size, size);
+    }
+    setFavicon(canvas.toDataURL("image/png"));
+  };
+  img.src = src;
+}
 
 function pickBranch(org, branchId) {
   const branches = org?.partner?.branches || [];
@@ -38,6 +107,7 @@ function mergeProfile(profile, org) {
     hasPhoto: profile?.hasPhoto ?? Boolean(branch?.photo),
     hasStaffPhoto: Boolean(profile?.hasStaffPhoto),
     branchId: profile?.branchId ?? branch?.id ?? null,
+    partnerId: org?.partner?.id ?? profile?.partnerId ?? null,
     name: profile?.name || branch?.name || "",
     instagram: profile?.instagram || branch?.instagram || "",
     contactEmail: profile?.contactEmail || branch?.contactEmail || "",
@@ -59,6 +129,9 @@ export function StaffProfileProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [staffPhotoUrl, setStaffPhotoUrl] = useState(null);
   const [branchPhotoUrl, setBranchPhotoUrl] = useState(null);
+  const [branchPhotoReady, setBranchPhotoReady] = useState(false);
+  const [partnerPhotoUrl, setPartnerPhotoUrl] = useState(null);
+  const [partnerPhotoReady, setPartnerPhotoReady] = useState(false);
   const [photoTick, setPhotoTick] = useState(0);
 
   const reload = useCallback(async () => {
@@ -115,12 +188,19 @@ export function StaffProfileProvider({ children }) {
   }, [profile != null, photoTick]);
 
   useEffect(() => {
-    if (!profile?.branchId) {
+    if (!profile) {
       setBranchPhotoUrl(null);
+      setBranchPhotoReady(false);
+      return undefined;
+    }
+    if (!profile.branchId) {
+      setBranchPhotoUrl(null);
+      setBranchPhotoReady(true);
       return undefined;
     }
     let alive = true;
     let url = null;
+    setBranchPhotoReady(false);
     fetchAuthedBlob(`/api/v1/photo/for/branch/get/${profile.branchId}`).then((next) => {
       if (!alive) {
         if (next) URL.revokeObjectURL(next);
@@ -128,16 +208,53 @@ export function StaffProfileProvider({ children }) {
       }
       url = next;
       setBranchPhotoUrl(next);
+      setBranchPhotoReady(true);
     });
     return () => {
       alive = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [profile?.branchId, photoTick]);
+  }, [profile != null, profile?.branchId, photoTick]);
+
+  useEffect(() => {
+    if (!branchPhotoReady) {
+      setPartnerPhotoReady(false);
+      return undefined;
+    }
+    if (branchPhotoUrl || !profile?.partnerId) {
+      setPartnerPhotoUrl(null);
+      setPartnerPhotoReady(true);
+      return undefined;
+    }
+    let alive = true;
+    let url = null;
+    setPartnerPhotoReady(false);
+    fetchAuthedBlob(`/api/v1/photo/for/partner/get/${profile.partnerId}`).then((next) => {
+      if (!alive) {
+        if (next) URL.revokeObjectURL(next);
+        return;
+      }
+      url = next;
+      setPartnerPhotoUrl(next);
+      setPartnerPhotoReady(true);
+    });
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [branchPhotoReady, branchPhotoUrl, profile?.partnerId, photoTick]);
+
+  useEffect(() => {
+    const ready = branchPhotoReady && (Boolean(branchPhotoUrl) || partnerPhotoReady);
+    if (!ready) return undefined;
+    const mark = branchPhotoUrl || partnerPhotoUrl;
+    if (mark) setBranchFavicon(mark);
+    else setBranchFavicon(carcatFavicon);
+  }, [branchPhotoReady, branchPhotoUrl, partnerPhotoUrl, partnerPhotoReady]);
 
   const run = useCallback(async (action) => {
     const next = await action();
-    setProfile(next);
+    setProfile((prev) => ({ ...next, partnerId: next.partnerId ?? prev?.partnerId ?? null }));
     return next;
   }, []);
 
@@ -145,6 +262,8 @@ export function StaffProfileProvider({ children }) {
     profile,
     staffPhotoUrl,
     branchPhotoUrl,
+    partnerPhotoUrl,
+    logoReady: branchPhotoReady && (Boolean(branchPhotoUrl) || partnerPhotoReady),
     reload,
     saveBranch: (body) => run(() => patchBranchProfile(body)),
     saveStaffName: (body) => run(() => patchStaffName(body)),

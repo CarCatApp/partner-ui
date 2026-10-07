@@ -1,33 +1,46 @@
 import { useEffect, useState } from "react";
 import { Car } from "lucide-react";
-import { getBrandFallbackUrl, getBrandLogoUrl } from "@/lib/brand-logos";
-export function BrandLogo({ brand, className = "h-8 w-8", imgClassName = "h-5 w-5" }) {
-  const primary = getBrandLogoUrl(brand);
-  const fallback = getBrandFallbackUrl(brand);
-  const [step, setStep] = useState(0);
+import { fetchAuthedBlob } from "@/lib/staff-catalog";
+
+const logos = new Map();
+
+function loadBrandLogo(brandId) {
+  if (!logos.has(brandId)) {
+    logos.set(brandId, fetchAuthedBlob(`/api/v1/photo/for/brand/get/${brandId}`));
+  }
+  return logos.get(brandId);
+}
+
+/** Logo uploaded for this brandId. Missing logo stays an empty car mark. */
+export function BrandLogo({ brandId, brand, className = "h-8 w-8", imgClassName = "h-5 w-5" }) {
+  const [src, setSrc] = useState(null);
   useEffect(() => {
-    setStep(0);
-  }, [primary, fallback]);
-  const src = step === 0 ? (primary ?? fallback) : step === 1 ? fallback : null;
+    if (brandId == null) {
+      setSrc(null);
+      return undefined;
+    }
+    let alive = true;
+    loadBrandLogo(brandId).then((url) => {
+      if (alive) setSrc(url);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [brandId]);
   return (
     <span
-      className={`shrink-0 rounded-md border border-border bg-background inline-flex items-center justify-center overflow-hidden ${className}`}
-      title={brand}
+      className={`shrink-0 rounded-md border border-border bg-muted inline-flex items-center justify-center overflow-hidden text-muted-foreground ${className}`}
+      title={brand || ""}
     >
       {src ? (
         <img
           src={src}
-          alt={`${brand} logo`}
+          alt={brand ? `${brand} logo` : ""}
           loading="lazy"
           className={`${imgClassName} object-contain`}
-          onError={() => setStep((s) => s + 1)}
         />
-      ) : brand ? (
-        <span className="font-bold text-[13px] text-foreground">
-          {brand.charAt(0).toUpperCase()}
-        </span>
       ) : (
-        <Car className="h-4 w-4 text-muted-foreground" />
+        <Car className="h-4 w-4" />
       )}
     </span>
   );

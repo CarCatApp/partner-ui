@@ -20,12 +20,12 @@ function ui(lang, pack) {
 export const Route = createFileRoute("/catalog")({
   head: () => ({
     meta: [
-      { title: "Xidmətlər — HyperServis" },
+      { title: "Xidmətlər — CarCat" },
       {
         name: "description",
         content: "Dövri qulluq paketləri və təmir xidmətlərini idarə edin.",
       },
-      { property: "og:title", content: "Xidmətlər — HyperServis" },
+      { property: "og:title", content: "Xidmətlər — CarCat" },
       {
         property: "og:description",
         content: "Servis istiqamətləri, paketlər və fərdi xidmətlərin idarəetməsi.",

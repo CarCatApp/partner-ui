@@ -8,6 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
+import carcatFavicon from "@/assets/carcat-favicon.png";
 import { ThemeProvider } from "@/components/admin/ThemeProvider";
 import { LanguageProvider } from "@/components/admin/LanguageProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -71,16 +72,16 @@ export const Route = createRootRouteWithContext()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "CarCat" },
+      { name: "description", content: "CarCat" },
+      { name: "author", content: "CarCat" },
+      { property: "og:title", content: "CarCat" },
+      { property: "og:description", content: "CarCat" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
+      { rel: "icon", type: "image/png", sizes: "64x64", href: carcatFavicon },
       {
         rel: "stylesheet",
         href: appCss,
@@ -92,10 +93,13 @@ export const Route = createRootRouteWithContext()({
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
+const themeBoot = `(function(){try{var t=localStorage.getItem("theme");var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.classList.toggle("red",t==="red");}catch(e){}})();`;
+
 function RootShell({ children }) {
   return (
     <html lang="en">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
         <HeadContent />
       </head>
       <body>

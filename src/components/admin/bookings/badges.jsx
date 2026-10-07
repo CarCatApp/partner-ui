@@ -30,8 +30,8 @@ export function VinBadge({ value, className = "" }) {
     </span>
   );
 }
-export function BrandBadge({ brand }) {
-  return <BrandLogo brand={brand} className="h-10 w-10" imgClassName="h-7 w-7" />;
+export function BrandBadge({ brand, brandId }) {
+  return <BrandLogo brandId={brandId} brand={brand} className="h-10 w-10" imgClassName="h-7 w-7" />;
 }
 export function CopyBtn({ value }) {
   const [copied, setCopied] = useState(false);

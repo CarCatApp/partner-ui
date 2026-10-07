@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { bookingRequest } from "@/lib/booking-request";
 import { resolveCategory, subscribe as subscribeCatalog } from "@/lib/maintenance-catalog";
 import { PACKAGES, itemsFor, packageName } from "@/lib/service-packages";
-import { vehicleSpecs } from "@/lib/vehicle-specs";
 import { ALL_SERVICES, SERVICE_PRICES, todayIso } from "./service-catalog";
 /** Re-render catalog dropdowns when the settings catalog changes. */
 function useCatalogVersion() {
@@ -50,8 +49,7 @@ function initialServiceNames(booking) {
 /** All state of the "complete service" dialog. */
 export function useCompleteForm(booking) {
   useCatalogVersion();
-  // Mileage matches the bookings list vehicle popover (technician can override).
-  const defMileage = String(vehicleSpecs(booking.vin, booking.brand, booking.model).mileage);
+  const defMileage = booking.car?.mileage == null ? "" : String(booking.car.mileage);
   const names = useMemo(() => initialServiceNames(booking), [booking.id, booking.service]);
   const [services, setServices] = useState(() => names.map((n) => blankService(n, defMileage)));
   const [pickName, setPickName] = useState("");

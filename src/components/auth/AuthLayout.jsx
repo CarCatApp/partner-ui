@@ -1,5 +1,4 @@
-// Same file Lovable serves for hyper-logo.png.asset.json on the login page.
-import hyperLogo from "@/assets/hyper-logo-login.png";
+import carcatLogo from "@/assets/carcat-logo.png";
 import { useLang } from "@/components/admin/LanguageProvider";
 
 /** Lovable's login card: language switch, logo, glass card and footer. */
@@ -27,7 +26,11 @@ export function AuthLayout({ title, subtitle, children, showFooter = true }) {
 
       <div className="w-full max-w-[420px]">
         <div className="flex items-center justify-center mb-8">
-          <img src={hyperLogo} alt="Hyper logo" className="h-10 w-auto object-contain" />
+          <img
+            src={carcatLogo}
+            alt="CarCat"
+            className="h-28 w-auto object-contain dark:invert [.red_&]:invert"
+          />
         </div>
 
         <div className="glass rounded-3xl p-8">

@@ -12,7 +12,7 @@ import {
 } from "@/components/auth/AuthLayout";
 import { forgotPassword, resetPassword, savePasswordChanged, verifyResetOtp } from "@/lib/auth";
 export const Route = createFileRoute("/forgot-password")({
-  head: () => ({ meta: [{ title: "Şifrəni bərpa et — HyperServis" }] }),
+  head: () => ({ meta: [{ title: "Şifrəni bərpa et — CarCat" }] }),
   component: ForgotPasswordPage,
 });
 function ForgotPasswordPage() {

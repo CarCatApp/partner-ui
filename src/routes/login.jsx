@@ -14,10 +14,10 @@ import { login, saveLogin } from "@/lib/auth";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Daxil ol — HyperServis" },
-      { name: "description", content: "HyperServis idarə panelinə daxil olun." },
-      { property: "og:title", content: "Daxil ol — HyperServis" },
-      { property: "og:description", content: "HyperServis idarə panelinə giriş." },
+      { title: "Daxil ol — CarCat" },
+      { name: "description", content: "CarCat idarə panelinə daxil olun." },
+      { property: "og:title", content: "Daxil ol — CarCat" },
+      { property: "og:description", content: "CarCat idarə panelinə giriş." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -56,7 +56,7 @@ function LoginPage() {
             onChange={(e) => setLoginValue(e.target.value)}
             type="text"
             autoComplete="username"
-            placeholder="admin@hyperservis.az"
+            placeholder="admin@carcat.az"
             required
             className={authInputClass}
           />

@@ -25,8 +25,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link, useRouterState } from "@tanstack/react-router";
-import hyperLogo from "@/assets/hyper-logo.png";
-import hyperLogoLight from "@/assets/hyper-logo-light.png";
+import { CompanyMark } from "./CompanyMark";
 const tabs = [
   { to: "/dashboard", labelKey: "sidebar.dashboard", icon: LayoutDashboard },
   { to: "/slots", labelKey: "sidebar.slots", icon: CalendarClock },
@@ -53,7 +52,7 @@ export function AdminLayout({ children }) {
       <div className="min-h-screen w-full flex flex-col bg-background">
         {/* Airbnb-style top navigation */}
         <header className="sticky top-0 z-30 border-b border-border bg-background">
-          <div className="mx-auto w-full max-w-[1760px] h-[68px] lg:h-[80px] px-4 sm:px-6 lg:px-10 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="mx-auto w-full max-w-[1760px] h-[88px] lg:h-[104px] px-4 sm:px-6 lg:px-10 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-3">
             {/* left: mobile menu + logo */}
             <div className="flex items-center gap-3 min-w-0">
               <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
@@ -74,18 +73,7 @@ export function AdminLayout({ children }) {
               </Sheet>
 
               <Link to="/dashboard" className="flex items-center min-w-0">
-                <img
-                  src={hyperLogoLight}
-                  alt="Hyper"
-                  className="h-7 lg:h-8 w-auto object-contain select-none block dark:hidden [.red_&]:hidden"
-                  draggable={false}
-                />
-                <img
-                  src={hyperLogo}
-                  alt="Hyper"
-                  className="h-7 lg:h-8 w-auto object-contain select-none hidden dark:block [.red_&]:block"
-                  draggable={false}
-                />
+                <CompanyMark className="h-16 lg:h-20 w-auto max-w-[280px]" />
               </Link>
             </div>
 

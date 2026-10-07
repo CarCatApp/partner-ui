@@ -105,7 +105,7 @@ export function BookingRow(props) {
   const vehicle = (
     <VehiclePopover booking={b}>
       <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-accent/40 transition-colors">
-        <BrandBadge brand={b.brand} />
+        <BrandBadge brand={b.brand} brandId={b.car?.brandId} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold truncate leading-tight">{b.brand}</div>
           <div className="text-[11px] text-muted-foreground truncate leading-tight">{b.model}</div>

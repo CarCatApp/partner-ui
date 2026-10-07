@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 const dict = {
   // Sidebar
-  "sidebar.brand": { az: "HyperServis", en: "HyperServis", ru: "HyperServis" },
+  "sidebar.brand": { az: "CarCat", en: "CarCat", ru: "CarCat" },
   "sidebar.tagline": { az: "Slot İdarəetməsi", en: "Slot Management", ru: "Управление слотами" },
   "sidebar.dashboard": { az: "Slot idarəetməsi", en: "Slot management", ru: "Управление слотами" },
   "sidebar.slots": { az: "Onlayn rezervasiya", en: "Online reservation", ru: "Онлайн-запись" },
@@ -472,9 +472,9 @@ const dict = {
   "login.noAccount": { az: "Hesabınız yoxdur?", en: "Don't have an account?", ru: "Нет аккаунта?" },
   "login.request": { az: "Giriş tələb et", en: "Request access", ru: "Запросить доступ" },
   "login.footer": {
-    az: "© 2026 HyperServis · Premium servis planlaşdırması",
-    en: "© 2026 HyperServis · Premium service scheduling",
-    ru: "© 2026 HyperServis · Планирование сервиса",
+    az: "© 2026 CarCat · Premium servis planlaşdırması",
+    en: "© 2026 CarCat · Premium service scheduling",
+    ru: "© 2026 CarCat · Планирование сервиса",
   },
   // Staff auth (carland_auth): login identity, forgot password, own password
   "login.identity": {

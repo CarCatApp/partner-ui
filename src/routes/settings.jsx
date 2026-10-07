@@ -8,9 +8,9 @@ import { AboutServiceCard } from "@/components/admin/settings/AboutServiceCard";
 export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
-      { title: "Tənzimləmələr — HyperServis" },
+      { title: "Tənzimləmələr — CarCat" },
       { name: "description", content: "Servis hesabı, əlaqə və saat qurşağı tənzimləmələri." },
-      { property: "og:title", content: "Tənzimləmələr — HyperServis" },
+      { property: "og:title", content: "Tənzimləmələr — CarCat" },
       { property: "og:description", content: "Servis hesabı və iş rejimi tənzimləmələri." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

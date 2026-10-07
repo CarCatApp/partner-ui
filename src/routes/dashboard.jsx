@@ -4,9 +4,9 @@ import { BookingsManager } from "@/components/admin/BookingsManager";
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "İdarə paneli — HyperServis" },
-      { name: "description", content: "HyperServis rezervasiya idarə paneli." },
-      { property: "og:title", content: "İdarə paneli — HyperServis" },
+      { title: "İdarə paneli — CarCat" },
+      { name: "description", content: "CarCat rezervasiya idarə paneli." },
+      { property: "og:title", content: "İdarə paneli — CarCat" },
       { property: "og:description", content: "Rezervasiyaları və xidmət sorğularını idarə edin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

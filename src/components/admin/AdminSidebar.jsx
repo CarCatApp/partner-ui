@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import hyperLogo from "@/assets/hyper-logo.png";
-import hyperLogoLight from "@/assets/hyper-logo-light.png";
+import { CompanyMark } from "./CompanyMark";
 import { LayoutDashboard, Settings, LogOut, CalendarClock, SlidersHorizontal } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { appHref } from "@/config";
@@ -16,19 +15,8 @@ export function SidebarContent({ onNavigate } = {}) {
   const { t } = useLang();
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center px-5 h-[68px] border-b border-sidebar-border">
-        <img
-          src={hyperLogoLight}
-          alt="Hyper"
-          className="h-9 w-auto object-contain select-none block dark:hidden [.red_&]:hidden"
-          draggable={false}
-        />
-        <img
-          src={hyperLogo}
-          alt="Hyper"
-          className="h-9 w-auto object-contain select-none hidden dark:block [.red_&]:block"
-          draggable={false}
-        />
+      <div className="flex items-center px-5 h-24 border-b border-sidebar-border">
+        <CompanyMark className="h-20 w-auto max-w-[240px]" />
       </div>
 
       <nav className="flex-1 px-3 py-5 space-y-1">

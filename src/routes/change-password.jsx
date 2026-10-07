@@ -18,7 +18,7 @@ import {
   watchAccessExpiry,
 } from "@/lib/auth";
 export const Route = createFileRoute("/change-password")({
-  head: () => ({ meta: [{ title: "Şifrəni yeniləyin — HyperServis" }] }),
+  head: () => ({ meta: [{ title: "Şifrəni yeniləyin — CarCat" }] }),
   component: ChangePasswordPage,
 });
 function ChangePasswordPage() {
