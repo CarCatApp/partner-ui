@@ -282,6 +282,14 @@ export async function fetchStaffSlots(day, branchId) {
   return res.json();
 }
 
+export function openBookingLive(branchId, signal) {
+  const query = new URLSearchParams({ branchId: String(branchId) });
+  return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live?${query}`, {
+    headers: { ...authHeaders(), Accept: "text/event-stream" },
+    signal,
+  });
+}
+
 export async function fetchStaffBookings(branchId) {
   const query = new URLSearchParams({ status: "board", page: "1", pageSize: "200" });
   if (branchId != null) query.set("branchId", String(branchId));

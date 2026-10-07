@@ -1,6 +1,7 @@
 import { SidebarContent } from "./AdminSidebar";
 import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider } from "./StaffProfileProvider";
+import { BookingArrivals } from "./BookingArrivals";
 import {
   Bell,
   Moon,
@@ -49,6 +50,7 @@ export function AdminLayout({ children }) {
   if (!ready) return null;
   return (
     <StaffProfileProvider>
+      <BookingArrivals />
       <div className="min-h-screen w-full flex flex-col bg-background">
         {/* Airbnb-style top navigation */}
         <header className="sticky top-0 z-30 border-b border-border bg-background">

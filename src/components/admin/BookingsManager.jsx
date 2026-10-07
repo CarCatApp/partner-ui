@@ -15,6 +15,7 @@ import { useStaffProfile } from "./StaffProfileProvider";
 import { BookingFilters } from "./bookings/BookingFilters";
 import { BookingRow } from "./bookings/BookingRow";
 import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
+import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 
 function durationOf(start, end) {
   if (!start || !end) return "30m";
@@ -71,6 +72,9 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   };
   useEffect(() => {
     load();
+    return subscribeBookingRefresh(load);
+  }, [profile?.branchId]);
+  useEffect(() => {
     fetchStaffNotes("cancel")
       .then((body) => setCancelNotes(body?.items ?? []))
       .catch(() => setCancelNotes([]));
