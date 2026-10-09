@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, ImagePlus, Instagram, Mail, Package, X } from "lucide-react";
+import { Building2, ImagePlus, Info, Instagram, Mail, Package, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLang } from "../LanguageProvider";
@@ -166,10 +166,14 @@ export function AboutServiceCard() {
               <ImagePlus className="h-4 w-4" />
               {t("settings.about.addPhoto")}
             </button>
+            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <Info className="h-3.5 w-3.5 shrink-0" />
+              {t("settings.about.photoInfo")}
+            </p>
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={onPhoto}
             />

@@ -387,6 +387,11 @@ const dict = {
   "settings.about.goodPh": { az: "Mal əlavə et", en: "Add a good", ru: "Добавить товар" },
   "settings.about.add": { az: "Əlavə et", en: "Add", ru: "Добавить" },
   "settings.about.addPhoto": { az: "Şəkil əlavə et", en: "Add photo", ru: "Добавить фото" },
+  "settings.about.photoInfo": {
+    az: "Yalnız JPEG, PNG, WebP və GIF. SVG qəbul edilmir.",
+    en: "Only JPEG, PNG, WebP and GIF. SVG is not accepted.",
+    ru: "Только JPEG, PNG, WebP и GIF. SVG не принимается.",
+  },
   "settings.about.save": { az: "Yadda saxla", en: "Save", ru: "Сохранить" },
   "settings.staff.name": { az: "Ad", en: "Name", ru: "Имя" },
   "settings.staff.surname": { az: "Soyad", en: "Surname", ru: "Фамилия" },
