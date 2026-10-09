@@ -14,6 +14,7 @@ import {
   fetchStaffBranches,
   patchBranchProfile,
   patchStaffName,
+  patchWorkingHours,
   uploadBranchPhoto,
   uploadStaffPhoto,
 } from "@/lib/staff-catalog";
@@ -266,6 +267,7 @@ export function StaffProfileProvider({ children }) {
     logoReady: branchPhotoReady && (Boolean(branchPhotoUrl) || partnerPhotoReady),
     reload,
     saveBranch: (body) => run(() => patchBranchProfile(body)),
+    saveWorkingHours: (body) => run(() => patchWorkingHours(body)),
     saveStaffName: (body) => run(() => patchStaffName(body)),
     addGood: (name) => run(() => addBranchGood(name)),
     removeGood: (id) => run(() => deleteBranchGood(id)),

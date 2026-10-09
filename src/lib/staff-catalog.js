@@ -181,6 +181,10 @@ export function patchBranchProfile(body) {
   return sendProfile("/api/v1/booking/staff/branch/profile", "PATCH", body);
 }
 
+export function patchWorkingHours(body) {
+  return sendProfile("/api/v1/booking/staff/branch/working-hours", "PATCH", body);
+}
+
 export function patchBranchEmail(contactEmail) {
   return sendProfile("/api/v1/booking/staff/branch/profile/email", "PATCH", { contactEmail });
 }

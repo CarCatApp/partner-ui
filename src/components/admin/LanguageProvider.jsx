@@ -369,6 +369,13 @@ const dict = {
   "settings.field.name": { az: "Servis adı", en: "Workshop name", ru: "Название сервиса" },
   "settings.field.email": { az: "Əlaqə e-poçtu", en: "Contact email", ru: "Контактная почта" },
   "settings.field.tz": { az: "Saat qurşağı", en: "Time zone", ru: "Часовой пояс" },
+  "settings.hours.title": { az: "Həftəlik iş rejimi", en: "Weekly hours", ru: "Недельный режим" },
+  "settings.hours.weekday": { az: "Həftə içi", en: "Weekdays", ru: "Будни" },
+  "settings.hours.saturday": { az: "Şənbə", en: "Saturday", ru: "Суббота" },
+  "settings.hours.sunday": { az: "Bazar", en: "Sunday", ru: "Воскресенье" },
+  "settings.hours.start": { az: "Başlama", en: "Start", ru: "Начало" },
+  "settings.hours.end": { az: "Bitirmə", en: "End", ru: "Конец" },
+  "settings.hours.save": { az: "Yadda saxla", en: "Save", ru: "Сохранить" },
   "settings.about.title": {
     az: "Bizim Servis haqqında",
     en: "About our service",
