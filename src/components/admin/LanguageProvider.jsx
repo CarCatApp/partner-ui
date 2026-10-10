@@ -421,6 +421,7 @@ const dict = {
   "settings.brands.viscosity": { az: "Özüllük", en: "Viscosity", ru: "Вязкость" },
   "settings.brands.unit": { az: "Vahid", en: "Unit", ru: "Единица" },
   "settings.brands.addModel": { az: "Marka əlavə et", en: "Add brand", ru: "Добавить марку" },
+  "settings.brands.save": { az: "Saxla", en: "Save", ru: "Сохранить" },
   "settings.booking.title": {
     az: "Rezerv seçimləri",
     en: "Booking preferences",

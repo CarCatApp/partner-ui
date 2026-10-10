@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { VISCOSITY_OPTIONS } from "@/lib/maintenance-catalog";
@@ -49,52 +50,49 @@ function ModelRow({ model, oil, lang, onSave, onRemove, labels }) {
     setUnit(model.unit || (oil ? "litr" : "eded"));
   }, [model.id, model.name, model.series, model.viscosity, model.unit, oil]);
 
-  const save = (next = {}) => {
-    const body = {
-      name: (next.name ?? name).trim(),
-      series: (next.series ?? series).trim(),
-      viscosity: oil ? (next.viscosity ?? viscosity).trim() : null,
-      unit: next.unit ?? unit,
-    };
-    if (!body.name || !body.series || !body.unit || (oil && !body.viscosity)) return;
-    const same =
-      body.name === (model.name || "") &&
-      (body.series || "") === (model.series || "") &&
-      (body.viscosity || "") === (model.viscosity || "") &&
-      body.unit === (model.unit || (oil ? "litr" : "eded"));
-    if (same) return;
-    onSave(body).catch((err) => toast.error(err.message || "Save failed"));
+  const savedUnit = model.unit || (oil ? "litr" : "eded");
+  const dirty =
+    name !== (model.name || "") ||
+    series !== (model.series || "") ||
+    (oil && viscosity !== (model.viscosity || "")) ||
+    unit !== savedUnit;
+  const valid = Boolean(name.trim() && series.trim() && unit && (!oil || viscosity.trim()));
+
+  const save = () => {
+    if (!dirty || !valid) return;
+    onSave({
+      name: name.trim(),
+      series: series.trim(),
+      viscosity: oil ? viscosity.trim() : null,
+      unit,
+    }).catch((err) => toast.error(err.message || "Save failed"));
   };
 
   return (
-    <div
-      className={cn(
-        "grid items-center gap-2",
-        oil
-          ? "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_100px_88px_36px]"
-          : "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_88px_36px]",
-      )}
-    >
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        onBlur={() => save()}
-        className="h-9 text-[13px]"
-      />
-      <Input
-        value={series}
-        onChange={(e) => setSeries(e.target.value)}
-        onBlur={() => save()}
-        placeholder={labels.series}
-        className="h-9 text-[13px]"
-      />
-      {oil ? (
+    <div className="space-y-1.5">
+      <div
+        className={cn(
+          "grid items-center gap-2",
+          oil
+            ? "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_100px_88px_36px]"
+            : "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_88px_36px]",
+        )}
+      >
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="h-9 text-[13px]"
+        />
+        <Input
+          value={series}
+          onChange={(e) => setSeries(e.target.value)}
+          placeholder={labels.series}
+          className="h-9 text-[13px]"
+        />
+        {oil ? (
           <select
             value={viscosity}
-            onChange={(e) => {
-              setViscosity(e.target.value);
-              save({ viscosity: e.target.value });
-            }}
+            onChange={(e) => setViscosity(e.target.value)}
             className="h-9 rounded-md border border-input bg-background px-2 text-[12.5px] text-foreground"
             aria-label={labels.viscosity}
           >
@@ -105,24 +103,24 @@ function ModelRow({ model, oil, lang, onSave, onRemove, labels }) {
               </option>
             ))}
           </select>
+        ) : null}
+        <UnitSelect value={unit} lang={lang} label={labels.unit} onChange={setUnit} />
+        <button
+          type="button"
+          onClick={() => onRemove().catch((err) => toast.error(err.message))}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
+          aria-label={name}
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      {dirty ? (
+        <div className="flex justify-end">
+          <Button type="button" size="sm" className="h-8" disabled={!valid} onClick={save}>
+            {labels.save}
+          </Button>
+        </div>
       ) : null}
-      <UnitSelect
-        value={unit}
-        lang={lang}
-        label={labels.unit}
-        onChange={(value) => {
-          setUnit(value);
-          save({ unit: value });
-        }}
-      />
-      <button
-        type="button"
-        onClick={() => onRemove().catch((err) => toast.error(err.message))}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
-        aria-label={name}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
     </div>
   );
 }
@@ -140,6 +138,7 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
     series: t("settings.brands.series"),
     viscosity: t("settings.brands.viscosity"),
     unit: t("settings.brands.unit"),
+    save: t("settings.brands.save"),
   };
 
   const add = async () => {
