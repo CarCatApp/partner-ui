@@ -9,7 +9,7 @@ export function SlotsPage() {
             Onlayn rezervasiya
           </h1>
           <p className="text-[13px] text-muted-foreground">
-            Xidmət üzrə slotları yaradın, tutumu idarə edin və manual rezervasiya əlavə edin.
+            Xidmət üzrə slotları yaradın və tutumu idarə edin.
           </p>
         </div>
         <SlotGeneratorSheet />

@@ -18,7 +18,6 @@ import { notifySlotsChanged, subscribeSlotRefresh } from "@/lib/slots/refresh";
 import { isoDate } from "@/lib/slots/store";
 import { slotCoverage } from "./coverage";
 import { SERVICE_IDS, SERVICE_LABELS, isRoutineId, serviceLabel } from "./labels";
-import { ManualBookingDialog } from "./ManualBookingDialog";
 import { BookingDetailsDialog } from "./BookingDetailsDialog";
 import { RoutineKeyTabs } from "./RoutineKeyTabs";
 import { SlotDateBar } from "./SlotDateBar";
@@ -92,7 +91,6 @@ export function SlotsBoard() {
   const [service, setService] = useState("routine");
   const [routineKey, setRoutineKey] = useState(null);
   const [date, setDate] = useState(() => isoDate(new Date()));
-  const [bookingSlotId, setBookingSlotId] = useState(null);
   const [detailSlotId, setDetailSlotId] = useState(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -246,10 +244,10 @@ export function SlotsBoard() {
                     <TableHead className="w-[15%] whitespace-nowrap px-4 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Rezervasiyanın növü
                     </TableHead>
-                    <TableHead className="w-[20%] px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <TableHead className="w-[28%] px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Müştəri və avtomobil
                     </TableHead>
-                    <TableHead className="w-[35%] px-2 text-right text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <TableHead className="w-[27%] px-2 text-right text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Əməliyyatlar
                     </TableHead>
                   </TableRow>
@@ -260,7 +258,6 @@ export function SlotsBoard() {
                       key={s.id}
                       slot={s}
                       onOpenDetails={() => setDetailSlotId(s.id)}
-                      onBook={() => setBookingSlotId(s.id)}
                       onIncrease={() => change(() => changeStaffSlotCapacity(s.id, 1))}
                       onDecrease={() => change(() => changeStaffSlotCapacity(s.id, -1))}
                       onToggle={() => change(() => setStaffSlotHidden(s.id, s.state === "open"))}
@@ -272,11 +269,6 @@ export function SlotsBoard() {
           </div>
         )}
 
-        <ManualBookingDialog
-          slot={findSlot(bookingSlotId)}
-          options={daySlots}
-          onOpenChange={(open) => !open && setBookingSlotId(null)}
-        />
         <BookingDetailsDialog
           slot={findSlot(detailSlotId)}
           onOpenChange={(open) => !open && setDetailSlotId(null)}

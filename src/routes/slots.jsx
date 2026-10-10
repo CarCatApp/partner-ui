@@ -8,12 +8,12 @@ export const Route = createFileRoute("/slots")({
       {
         name: "description",
         content:
-          "Xidmətlər üzrə servis slotları yaradın, filtrləyin, bağlayın və manual rezervasiya edin.",
+          "Xidmətlər üzrə servis slotları yaradın, filtrləyin və bağlayın.",
       },
       { property: "og:title", content: "Onlayn rezervasiya — CarCat" },
       {
         property: "og:description",
-        content: "Servis mərkəzi üçün slot generasiyası, tutum idarəetməsi və manual bron.",
+        content: "Servis mərkəzi üçün slot generasiyası və tutum idarəetməsi.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

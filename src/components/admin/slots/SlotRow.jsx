@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { bookingMode, slotStatus } from "@/lib/slots/store";
 import { STATUS_META } from "./slot-meta";
 import { SlotRowActions } from "./SlotRowActions";
-export function SlotRow({ slot: s, onOpenDetails, onBook, onIncrease, onDecrease, onToggle }) {
+export function SlotRow({ slot: s, onOpenDetails, onIncrease, onDecrease, onToggle }) {
   const meta = STATUS_META[slotStatus(s)];
   const taken = Number.isInteger(s.bookedCount) ? s.bookedCount : s.bookings.length;
   const free = Math.max(s.capacity - taken, 0);
@@ -86,8 +86,6 @@ export function SlotRow({ slot: s, onOpenDetails, onBook, onIncrease, onDecrease
       <TableCell className="px-2 py-2.5 text-right">
         <SlotRowActions
           slot={s}
-          free={free}
-          onBook={onBook}
           onIncrease={onIncrease}
           onDecrease={onDecrease}
           onToggle={onToggle}
