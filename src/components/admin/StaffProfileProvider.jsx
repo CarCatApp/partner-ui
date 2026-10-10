@@ -1,13 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import carcatFavicon from "@/assets/carcat-favicon.png";
 import { toast } from "sonner";
+import { useLang } from "./LanguageProvider";
 import {
-  addBranchGood,
   addBrandModel,
-  addBrandModelService,
-  deleteBranchGood,
   deleteBrandModel,
-  deleteBrandModelService,
   updateBrandModel,
   fetchAuthedBlob,
   fetchBranchProfile,
@@ -101,7 +98,6 @@ function mergeProfile(profile, org) {
   const staffRole = profile?.staffRole || org?.staffRole || "";
   return {
     ...(profile || {}),
-    goods: profile?.goods || [],
     brandModelServices: profile?.brandModelServices || [],
     canUploadBranchPhoto:
       profile?.canUploadBranchPhoto ?? staffRole === "BRANCH_ADMIN",
@@ -127,6 +123,7 @@ export function useStaffProfile() {
 }
 
 export function StaffProfileProvider({ children }) {
+  const { lang } = useLang();
   const [profile, setProfile] = useState(null);
   const [staffPhotoUrl, setStaffPhotoUrl] = useState(null);
   const [branchPhotoUrl, setBranchPhotoUrl] = useState(null);
@@ -157,6 +154,7 @@ export function StaffProfileProvider({ children }) {
     return next;
   }, []);
 
+  const skipLangReload = useRef(true);
   useEffect(() => {
     let alive = true;
     reload().catch((err) => {
@@ -166,6 +164,20 @@ export function StaffProfileProvider({ children }) {
       alive = false;
     };
   }, [reload]);
+
+  useEffect(() => {
+    if (skipLangReload.current) {
+      skipLangReload.current = false;
+      return undefined;
+    }
+    let alive = true;
+    reload().catch((err) => {
+      if (alive) toast.error(err.message || "Profile failed");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [lang, reload]);
 
   useEffect(() => {
     if (!profile) {
@@ -269,10 +281,6 @@ export function StaffProfileProvider({ children }) {
     saveBranch: (body) => run(() => patchBranchProfile(body)),
     saveWorkingHours: (body) => run(() => patchWorkingHours(body)),
     saveStaffName: (body) => run(() => patchStaffName(body)),
-    addGood: (name) => run(() => addBranchGood(name)),
-    removeGood: (id) => run(() => deleteBranchGood(id)),
-    addHeading: (body) => run(() => addBrandModelService(body)),
-    removeHeading: (id) => run(() => deleteBrandModelService(id)),
     addModel: (serviceId, body) => run(() => addBrandModel(serviceId, body)),
     saveModel: (serviceId, modelId, body) => run(() => updateBrandModel(serviceId, modelId, body)),
     removeModel: (serviceId, modelId) => run(() => deleteBrandModel(serviceId, modelId)),

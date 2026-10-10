@@ -193,22 +193,6 @@ export function patchStaffName(body) {
   return sendProfile("/api/v1/booking/staff/me", "PATCH", body);
 }
 
-export function addBranchGood(name) {
-  return sendProfile("/api/v1/booking/staff/branch/goods", "POST", { name });
-}
-
-export function deleteBranchGood(id) {
-  return sendProfile(`/api/v1/booking/staff/branch/goods/${id}`, "DELETE");
-}
-
-export function addBrandModelService(body) {
-  return sendProfile("/api/v1/booking/staff/branch/brand-model-services", "POST", body);
-}
-
-export function deleteBrandModelService(id) {
-  return sendProfile(`/api/v1/booking/staff/branch/brand-model-services/${id}`, "DELETE");
-}
-
 export function addBrandModel(serviceId, body) {
   return sendProfile(
     `/api/v1/booking/staff/branch/brand-model-services/${serviceId}/models`,

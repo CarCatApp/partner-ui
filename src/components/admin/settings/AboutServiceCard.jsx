@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, ImagePlus, Info, Instagram, Mail, Package, X } from "lucide-react";
+import { Building2, ImagePlus, Info, Instagram, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useLang } from "../LanguageProvider";
@@ -10,12 +10,10 @@ const inputCls =
 
 export function AboutServiceCard() {
   const { t } = useLang();
-  const { profile, branchPhotoUrl, saveBranch, addGood, removeGood, uploadBranch } =
-    useStaffProfile();
+  const { profile, branchPhotoUrl, saveBranch, uploadBranch } = useStaffProfile();
   const [name, setName] = useState("");
   const [instagram, setInstagram] = useState("");
   const [email, setEmail] = useState("");
-  const [good, setGood] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
 
@@ -42,17 +40,6 @@ export function AboutServiceCard() {
       toast.error(err.message || "Save failed");
     } finally {
       setBusy(false);
-    }
-  };
-
-  const onGood = async () => {
-    const value = good.trim();
-    if (!value) return;
-    try {
-      await addGood(value);
-      setGood("");
-    } catch (err) {
-      toast.error(err.message || "Save failed");
     }
   };
 
@@ -108,44 +95,6 @@ export function AboutServiceCard() {
         <Button type="button" size="sm" className="h-9" disabled={!dirty || busy} onClick={saveAll}>
           {t("settings.about.save")}
         </Button>
-      </div>
-
-      <div className="mt-5 space-y-2">
-        <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-          <Package className="h-3.5 w-3.5" /> {t("settings.about.goods")}
-        </span>
-        <div className="flex flex-wrap gap-2">
-          {(profile?.goods || []).map((item) => (
-            <span
-              key={item.id}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-secondary px-3 text-[12.5px] text-secondary-foreground"
-            >
-              {item.name}
-              <button
-                type="button"
-                className="text-muted-foreground hover:text-foreground"
-                onClick={() => removeGood(item.id).catch((err) => toast.error(err.message))}
-                aria-label={item.name}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </span>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <input
-            className={inputCls}
-            value={good}
-            onChange={(e) => setGood(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onGood();
-            }}
-            placeholder={t("settings.about.goodPh")}
-          />
-          <Button type="button" variant="outline" className="h-9 shrink-0" onClick={onGood}>
-            {t("settings.about.add")}
-          </Button>
-        </div>
       </div>
 
       <div className="mt-5">
