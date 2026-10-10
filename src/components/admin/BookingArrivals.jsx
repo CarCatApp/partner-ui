@@ -43,8 +43,9 @@ function playMeow() {
   meow.play().catch(() => {});
 }
 
-function takeArrivals(buffer) {
+function takeLive(buffer) {
   const cards = [];
+  let refresh = false;
   let rest = buffer.replace(/\r\n/g, "\n");
   while (true) {
     const cut = rest.indexOf("\n\n");
@@ -58,6 +59,10 @@ function takeArrivals(buffer) {
       if (line.startsWith("event:")) name = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).trim());
     }
+    if (name === "refresh") {
+      refresh = true;
+      continue;
+    }
     if (name !== "arrival" || data.length === 0) continue;
     try {
       cards.push(JSON.parse(data.join("\n")));
@@ -65,7 +70,7 @@ function takeArrivals(buffer) {
       /* keep the connection; skip a broken line */
     }
   }
-  return { cards, rest };
+  return { cards, rest, refresh };
 }
 
 export function BookingArrivals() {
@@ -97,8 +102,12 @@ export function BookingArrivals() {
             const { value, done } = await reader.read();
             if (done) break;
             buf += decoder.decode(value, { stream: true });
-            const parsed = takeArrivals(buf);
+            const parsed = takeLive(buf);
             buf = parsed.rest;
+            if (parsed.refresh) {
+              notifyBookingsChanged();
+              notifySlotsChanged();
+            }
             for (const card of parsed.cards) {
               if (!card?.bookingId || seen.current.has(card.bookingId)) continue;
               seen.current.add(card.bookingId);
