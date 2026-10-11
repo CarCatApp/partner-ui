@@ -28,7 +28,7 @@ function durationOf(start, end) {
 function mapBooking(row) {
   const status =
     row.status === "auto_accepted" ? "confirmed" : row.status === "cancelled" ? "canceled" : row.status;
-  const customerName = row.customerName || "—";
+  const customerName = (row.customerName || "").trim();
   return {
     id: String(row.bookingId),
     date: row.day,

@@ -101,8 +101,8 @@ export function IndividualCare() {
   const [drafts, setDrafts] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [savingId, setSavingId] = useState(null);
-  const [busyId, setBusyId] = useState(null);
+  const [activeDraft, setActiveDraft] = useState({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -127,12 +127,21 @@ export function IndividualCare() {
     return priceText(service[field]);
   }
 
-  function dirty(service) {
+  function activeOf(service) {
+    if (Object.prototype.hasOwnProperty.call(activeDraft, service.id)) return activeDraft[service.id];
+    return service.active === true;
+  }
+
+  function pricesDirty(service) {
     return TIERS.some((tier) => parsePrice(shown(service, tier.field)) !== service[tier.field]);
   }
 
+  function rowDirty(service) {
+    return activeOf(service) !== (service.active === true) || pricesDirty(service);
+  }
+
   function needsPrices(service) {
-    if (service.active !== true) return false;
+    if (!activeOf(service)) return false;
     return TIERS.some((tier) => shown(service, tier.field).trim() === "");
   }
 
@@ -149,60 +158,57 @@ export function IndividualCare() {
     }));
   }
 
-  async function toggleActive(service, active) {
-    const previous = service.active;
-    setBusyId(service.id);
-    setError("");
-    setServices((prev) => prev.map((row) => (row.id === service.id ? { ...row, active } : row)));
-    try {
-      const saved = await setIndividualServiceActive(service.id, active);
-      setServices((prev) =>
-        prev.map((row) => (row.id === service.id ? { ...row, ...saved } : row)),
-      );
-    } catch (err) {
-      setServices((prev) =>
-        prev.map((row) => (row.id === service.id ? { ...row, active: previous } : row)),
-      );
-      setError(err.message || "");
-    } finally {
-      setBusyId(null);
-    }
+  function toggleActive(service, active) {
+    setActiveDraft((prev) => ({ ...prev, [service.id]: active }));
   }
 
-  async function savePrices(service) {
+  async function saveAll() {
+    const targets = services.filter(rowDirty);
     const prices = {};
-    for (const tier of TIERS) {
-      const parsed = parsePrice(shown(service, tier.field));
-      if (parsed === undefined) {
-        setError(
-          uiText(
-            lang,
-            "Qiymət tam ədəd olmalıdır",
-            "Price must be a whole number",
-            "Цена должна быть целым числом",
-          ),
-        );
+    for (const service of targets) {
+      if (needsPrices(service)) {
+        setError(uiText(lang, "3 qiyməti də əlavə edin", "Add all 3 prices", "Добавьте все 3 цены"));
         return;
       }
-      prices[tier.field] = parsed;
+      const row = {};
+      for (const tier of TIERS) {
+        const parsed = parsePrice(shown(service, tier.field));
+        if (parsed === undefined) {
+          setError(
+            uiText(
+              lang,
+              "Qiymət tam ədəd olmalıdır",
+              "Price must be a whole number",
+              "Цена должна быть целым числом",
+            ),
+          );
+          return;
+        }
+        row[tier.field] = parsed;
+      }
+      prices[service.id] = row;
     }
-    setSavingId(service.id);
+    setSaving(true);
     setError("");
     try {
-      const saved = await updateIndividualServicePrices(service.id, prices);
-      setServices((prev) =>
-        prev.map((row) => (row.id === service.id ? { ...row, ...saved } : row)),
-      );
-      setDrafts((prev) => {
-        if (!prev[service.id]) return prev;
-        const next = { ...prev };
-        delete next[service.id];
-        return next;
-      });
+      let nextServices = services;
+      for (const service of targets) {
+        let saved = service;
+        if (activeOf(service) !== (service.active === true)) {
+          saved = { ...saved, ...(await setIndividualServiceActive(service.id, activeOf(service))) };
+        }
+        if (pricesDirty(service)) {
+          saved = { ...saved, ...(await updateIndividualServicePrices(service.id, prices[service.id])) };
+        }
+        nextServices = nextServices.map((row) => (row.id === service.id ? { ...row, ...saved } : row));
+      }
+      setServices(nextServices);
+      setDrafts({});
+      setActiveDraft({});
     } catch (err) {
       setError(err.message || "");
     } finally {
-      setSavingId(null);
+      setSaving(false);
     }
   }
 
@@ -217,13 +223,12 @@ export function IndividualCare() {
   return (
     <TooltipProvider delayDuration={200}>
       <section className="overflow-x-auto">
-        <table className="w-full min-w-[860px] table-fixed border-collapse">
+        <table className="w-full min-w-[760px] table-fixed border-collapse">
           <colgroup>
-            <col className="w-[34%]" />
-            <col className="w-[18%]" />
-            <col className="w-[18%]" />
-            <col className="w-[18%]" />
-            <col className="w-[12%]" />
+            <col className="w-[40%]" />
+            <col className="w-[20%]" />
+            <col className="w-[20%]" />
+            <col className="w-[20%]" />
           </colgroup>
           <thead>
             <tr>
@@ -237,14 +242,12 @@ export function IndividualCare() {
                   <TierHead tier={tier} lang={lang} />
                 </th>
               ))}
-              <th className="pb-4" />
             </tr>
           </thead>
           <tbody>
             {services.map((service) => {
               const title = catalogText(service.title, lang);
-              const changed = dirty(service);
-              const pricesMissing = needsPrices(service);
+              const on = activeOf(service);
               return (
                 <tr
                   key={service.id}
@@ -253,8 +256,8 @@ export function IndividualCare() {
                   <td className="py-2.5 pr-4 pl-3 text-[13px] leading-snug">
                     <div className="flex items-center gap-2.5">
                       <Switch
-                        checked={service.active === true}
-                        disabled={busyId === service.id}
+                        checked={on}
+                        disabled={saving}
                         onCheckedChange={(value) => toggleActive(service, value)}
                         aria-label={`${title} — ${uiText(lang, "aktivləşdir", "activate", "активировать")}`}
                       />
@@ -264,7 +267,7 @@ export function IndividualCare() {
                       <span
                         className={cn(
                           "text-foreground",
-                          service.active !== true && "text-muted-foreground line-through",
+                          !on && "text-muted-foreground line-through",
                         )}
                       >
                         {title}
@@ -293,20 +296,20 @@ export function IndividualCare() {
                       </div>
                     </td>
                   ))}
-                  <td className="px-1.5 py-2.5">
-                    <SavePricesButton
-                      lang={lang}
-                      disabled={!changed || pricesMissing || savingId === service.id}
-                      needsPrices={pricesMissing}
-                      saving={savingId === service.id}
-                      onClick={() => savePrices(service)}
-                    />
-                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
+        <div className="sticky bottom-0 mt-4 bg-background/95 py-3 backdrop-blur">
+          <SavePricesButton
+            lang={lang}
+            disabled={!services.some(rowDirty) || services.some((row) => rowDirty(row) && needsPrices(row)) || saving}
+            needsPrices={services.some((row) => rowDirty(row) && needsPrices(row))}
+            saving={saving}
+            onClick={saveAll}
+          />
+        </div>
         {error ? <p className="mt-3 text-[13px] font-medium text-destructive">{error}</p> : null}
       </section>
     </TooltipProvider>

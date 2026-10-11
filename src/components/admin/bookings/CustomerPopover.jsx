@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Check, Copy, MessageCircle, Phone } from "lucide-react";
 import { PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { HoverPopover } from "./HoverPopover";
 import { CustomerPhoto } from "./CustomerPhoto";
@@ -8,6 +9,7 @@ import { CustomerPhoto } from "./CustomerPhoto";
 export function CustomerPopover({ booking, t, children }) {
   const waNumber = phoneLink(booking.phone);
   const pretty = formatPhone(booking.phone);
+  const label = customerLabel(booking.customerName, booking.phone);
   const [copied, setCopied] = useState(false);
   const copyPhone = async (e) => {
     e.preventDefault();
@@ -28,11 +30,11 @@ export function CustomerPopover({ booking, t, children }) {
           <div className="flex items-center gap-3">
             <CustomerPhoto
               userId={booking.customerUserId}
-              name={booking.customerName}
+              name={label}
               className="h-12 w-12 rounded-full object-cover border border-border"
             />
             <div className="min-w-0">
-              <div className="text-[14px] font-semibold truncate">{booking.customerName}</div>
+              <div className="text-[14px] font-semibold truncate">{label}</div>
               <div className="text-[11.5px] text-muted-foreground truncate">
                 {t("customer.contact")}
               </div>

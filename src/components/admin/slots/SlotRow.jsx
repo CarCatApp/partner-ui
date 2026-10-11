@@ -2,6 +2,7 @@ import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { customerLabel } from "@/lib/customer-label";
 import { bookingMode, slotStatus } from "@/lib/slots/store";
 import { STATUS_META } from "./slot-meta";
 import { SlotRowActions } from "./SlotRowActions";
@@ -60,7 +61,9 @@ export function SlotRow({ slot: s, onOpenDetails, onIncrease, onDecrease, onTogg
           </span>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="min-w-0 text-[13px] font-semibold">{first?.customer_name}</span>
+            <span className="min-w-0 text-[13px] font-semibold">
+              {customerLabel(first?.customer_name, first?.phone)}
+            </span>
             {first?.vehicle && (
               <span className="rounded-md border border-border px-1.5 py-0.5 text-[11.5px] text-muted-foreground">
                 {first.vehicle}

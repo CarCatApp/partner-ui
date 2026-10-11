@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { customerLabel } from "@/lib/customer-label";
 import { useLang } from "../LanguageProvider";
 import { ServiceCard } from "./ServiceCard";
 import { inputClass } from "./fields";
@@ -22,7 +23,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
         <DialogHeader>
           <DialogTitle className="text-[18px]">{t("comp.title")}</DialogTitle>
           <div className="text-[13px] text-muted-foreground">
-            {booking.customerName} <span className="mx-1.5">·</span> {booking.brand} {booking.model}
+            {customerLabel(booking.customerName, booking.phone)} <span className="mx-1.5">·</span> {booking.brand} {booking.model}
           </div>
         </DialogHeader>
 

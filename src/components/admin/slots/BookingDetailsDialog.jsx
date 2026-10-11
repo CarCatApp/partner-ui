@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Car, MessageSquare, Phone, StickyNote, Trash2 } from "lucide-react";
+import { Car, MessageSquare, Phone, StickyNote, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { removeBooking, setBookingStatus } from "@/lib/slots/store";
+import { customerLabel } from "@/lib/customer-label";
 import { formatPhone } from "@/lib/phone";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { BOOKING_STATUS_CLS, BOOKING_STATUS_LABELS, serviceLabel, SOURCE_LABELS } from "./labels";
@@ -56,7 +57,7 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
             ) : (
               slot.bookings.map((b, i) => {
                 const status = b.status ?? "pending";
-                const initials = b.customer_name.trim().slice(0, 2).toUpperCase() || "—";
+                const label = customerLabel(b.customer_name, b.phone);
                 return (
                   <article
                     key={b.id}
@@ -64,12 +65,12 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
                   >
                     {/* header */}
                     <div className="flex items-center gap-3 border-b border-border/70 px-4 py-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-[12px] font-bold text-foreground">
-                        {initials}
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted text-muted-foreground">
+                        <UserRound className="h-4 w-4" aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
                         <h4 className="truncate text-[13.5px] font-bold leading-tight">
-                          {b.customer_name}
+                          {label}
                         </h4>
                         <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-muted-foreground">
                           <Phone className="h-3 w-3" />
@@ -143,7 +144,7 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
                           size="sm"
                           variant="outline"
                           className="h-8 gap-1.5 bg-card text-[12px]"
-                          onClick={() => setChatFor({ id: b.id, name: b.customer_name })}
+                          onClick={() => setChatFor({ id: b.id, name: label })}
                         >
                           <MessageSquare className="h-3.5 w-3.5" />
                           Yazışma
@@ -179,7 +180,7 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
               <AlertDialogTitle>Rezervasiya silinsin?</AlertDialogTitle>
               <AlertDialogDescription>
                 {deleteBooking
-                  ? `${deleteBooking.customer_name} — ${deleteBooking.vehicle || "avtomobil"} rezervasiyasını silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.`
+                  ? `${customerLabel(deleteBooking.customer_name, deleteBooking.phone)} — ${deleteBooking.vehicle || "avtomobil"} rezervasiyasını silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.`
                   : "Seçilmiş rezervasiyanı silmək istədiyinizə əminsiniz?"}
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -190,7 +191,7 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
                 onClick={() => {
                   if (deleteId && slot && removeBooking(slot.id, deleteId)) {
                     toast.success("Rezervasiya ləğv edildi", {
-                      description: `${deleteBooking?.customer_name ?? ""} — tutum bərpa olundu.`,
+                      description: `${customerLabel(deleteBooking?.customer_name, deleteBooking?.phone)} — tutum bərpa olundu.`,
                     });
                   }
                   setDeleteId(null);

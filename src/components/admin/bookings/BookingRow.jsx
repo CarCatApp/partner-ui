@@ -10,6 +10,7 @@ import { CustomerPopover } from "./CustomerPopover";
 import { CustomerPhoto } from "./CustomerPhoto";
 import { ServiceKindBadge, ServicePopover } from "./ServicePopover";
 import { VehiclePopover } from "./VehiclePopover";
+import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
@@ -71,6 +72,7 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
 }
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes } = props;
+  const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
   const status = (
     <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
@@ -90,12 +92,12 @@ export function BookingRow(props) {
   const avatar = (size) => (
     <CustomerPopover booking={b} t={t}>
       <button
-        aria-label={b.customerName}
+        aria-label={label}
         className="shrink-0 rounded-full ring-offset-2 ring-offset-background hover:ring-2 hover:ring-primary/40 transition-all"
       >
         <CustomerPhoto
           userId={b.customerUserId}
-          name={b.customerName}
+          name={label}
           size={size}
           className="rounded-full object-cover border border-border bg-muted"
         />
@@ -143,7 +145,7 @@ export function BookingRow(props) {
           <div className="min-w-0 flex-1">
             <CustomerPopover booking={b} t={t}>
               <button className="block max-w-full text-left text-[14px] font-semibold truncate hover:text-primary transition-colors">
-                {b.customerName}
+                {label}
               </button>
             </CustomerPopover>
             <a
@@ -193,7 +195,7 @@ export function BookingRow(props) {
           <div className="min-w-0">
             <CustomerPopover booking={b} t={t}>
               <button className="text-left text-[13.5px] font-medium truncate hover:text-primary transition-colors max-w-full">
-                {b.customerName}
+                {label}
               </button>
             </CustomerPopover>
           </div>
@@ -220,7 +222,7 @@ export function BookingRow(props) {
 
       <BookingChatDialog
         bookingRef={chatOpen ? b.id : null}
-        customerName={b.customerName}
+        customerName={label}
         subtitle={`${b.date} · ${b.time}`}
         onOpenChange={(open) => !open && setChatOpen(false)}
       />

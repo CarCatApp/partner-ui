@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatDateLabel, timeRange } from "@/lib/bookings-data";
+import { customerLabel } from "@/lib/customer-label";
 import { useLang } from "./LanguageProvider";
 import {
   Dialog,
@@ -99,7 +100,7 @@ function ConfirmDialog({ booking, onClose, onDone }) {
           <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
             {t("confirm.summary")}
           </div>
-          <SummaryRow label={t("resch.customer")} value={booking.customerName} />
+          <SummaryRow label={t("resch.customer")} value={customerLabel(booking.customerName, booking.phone)} />
           <SummaryRow label={t("resch.vehicle")} value={`${booking.brand} ${booking.model}`} />
           <SummaryRow label={t("resch.curDate")} value={formatDateLabel(booking.date)} />
           <SummaryRow
