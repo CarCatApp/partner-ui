@@ -1,5 +1,5 @@
 import { apiBaseUrl } from "@/config";
-import { readSession, redirectIfAccessExpired, redirectToLogin } from "@/lib/auth";
+import { isCooperationSuspended, readSession, redirectIfAccessExpired, redirectToLogin } from "@/lib/auth";
 
 function readLang() {
   if (typeof window === "undefined") return "az";
@@ -37,7 +37,7 @@ async function staffFetch(url, options) {
   }
   if (res.status === 403) {
     const message = await apiMessage(res.clone());
-    if (message === "Staff token required") {
+    if (message === "Staff token required" || isCooperationSuspended(message)) {
       redirectToLogin();
       return new Promise(() => {});
     }

@@ -105,6 +105,16 @@ export function accessTokenExpired(token) {
   return expMs <= Date.now();
 }
 
+const COOPERATION_SUSPENDED = [
+  "Əməkdaşlıq dayandırılıb",
+  "Cooperation has been suspended",
+  "Сотрудничество приостановлено",
+];
+
+export function isCooperationSuspended(message) {
+  return COOPERATION_SUSPENDED.includes(String(message || "").trim());
+}
+
 export function redirectToLogin() {
   clearSession();
   if (typeof window === "undefined") return;
@@ -148,12 +158,17 @@ function identityBody(login, password) {
 }
 
 async function readError(res) {
+  let message = "";
   try {
     const data = await res.json();
-    return data.message || "";
+    message = data.message || "";
   } catch {
-    return "";
+    message = "";
   }
+  if (isCooperationSuspended(message)) {
+    redirectToLogin();
+  }
+  return message;
 }
 
 export async function login(loginValue, password) {
