@@ -76,6 +76,7 @@ const dict = {
   // Booking mode
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },
   "mode.approval": { az: "Təsdiqli bron", en: "Approval", ru: "С подтверждением" },
+  "status.noShow": { az: "Gəlmədi", en: "Didn't come", ru: "Не пришёл" },
   "cancel.reason": { az: "Ləğv səbəbi", en: "Cancel reason", ru: "Причина отмены" },
   "filter.all": { az: "Hamısı", en: "All", ru: "Все" },
   "bookings.empty": {

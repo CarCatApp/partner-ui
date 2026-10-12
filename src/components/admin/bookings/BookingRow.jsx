@@ -27,6 +27,14 @@ function ModeBadge({ mode, t }) {
     </span>
   );
 }
+function NoShowBadge({ t }) {
+  return (
+    <span className="text-[10px] font-semibold inline-flex items-center gap-1.5 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-destructive">
+      <span className="w-1.5 h-1.5 rounded-full bg-destructive" />
+      {t("status.noShow")}
+    </span>
+  );
+}
 /** Status cell: pending/confirmed action menus, cancel reason, or a spacer. */
 function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   if (booking.status === "pending") {
@@ -41,31 +49,36 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
       />
     );
   }
-  if (
-    (booking.status === "canceled" ||
-      booking.status === "cancelled" ||
-      booking.status === "rejected" ||
-      booking.status === "no_show") &&
-    booking.cancelReason
-  ) {
+  const closed =
+    booking.status === "canceled" ||
+    booking.status === "cancelled" ||
+    booking.status === "rejected" ||
+    booking.status === "no_show";
+  const reason = closed && booking.cancelReason ? (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("cancel.reason")}
+          className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 transition-colors"
+        >
+          <Info className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 p-3">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-destructive mb-1">
+          {t("cancel.reason")}
+        </div>
+        <div className="text-[13px] text-foreground leading-snug">{booking.cancelReason}</div>
+      </PopoverContent>
+    </Popover>
+  ) : null;
+  if (booking.status === "no_show" || reason) {
     return (
-      <Popover>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            aria-label={t("cancel.reason")}
-            className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 transition-colors"
-          >
-            <Info className="h-4 w-4" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-72 p-3">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-destructive mb-1">
-            {t("cancel.reason")}
-          </div>
-          <div className="text-[13px] text-foreground leading-snug">{booking.cancelReason}</div>
-        </PopoverContent>
-      </Popover>
+      <div className="flex items-center justify-end gap-2">
+        {booking.status === "no_show" && <NoShowBadge t={t} />}
+        {reason}
+      </div>
     );
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
