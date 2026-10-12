@@ -1,5 +1,6 @@
 import { carePackageLabel } from "@/lib/care-packages";
 import { individualServiceLabel } from "@/lib/individual-services";
+import { catalogText, REPAIR_DIAGNOSTICS } from "@/lib/service-categories";
 /**
  * Human labels for the bookable service types. Same two categories as the
  * Xidmətlər page (lib/service-categories.js): Alqı-Satqı was removed and
@@ -7,7 +8,7 @@ import { individualServiceLabel } from "@/lib/individual-services";
  */
 export const SERVICE_LABELS = {
   routine: "Dövri Qulluq",
-  repair: "Təmir Xidməti və Yoxlanış",
+  repair: REPAIR_DIAGNOSTICS.title.az,
 };
 export const SERVICE_IDS = ["routine", "repair"];
 export const SOURCE_LABELS = {
@@ -39,7 +40,8 @@ export function serviceCategory(id) {
  * Resolves a slot's service_item_id to a human label.
  * Routine sub-selections are stored as `pkg:<packageId>` / `svc:<lineItemId>`.
  */
-export function serviceLabel(id) {
+export function serviceLabel(id, lang = "az") {
+  if (id === "repair") return catalogText(REPAIR_DIAGNOSTICS.title, lang);
   if (SERVICE_LABELS[id]) return SERVICE_LABELS[id];
   if (id.startsWith("pkg:")) {
     return carePackageLabel(id) || id;

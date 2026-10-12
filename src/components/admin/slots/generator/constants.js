@@ -1,4 +1,5 @@
 import { Sparkles, Wrench } from "lucide-react";
+import { REPAIR_DIAGNOSTICS } from "@/lib/service-categories";
 // Same two categories as the Xidmətlər page (see lib/service-categories.js):
 // Alqı-satqı was removed and Yoxlanış is part of the repair line.
 export const ICONS = {
@@ -6,12 +7,16 @@ export const ICONS = {
   repair: Wrench,
 };
 export const LABELS = {
-  routine: "Dövri qulluq",
-  repair: "Təmir xidməti və Yoxlanış",
+  routine: { az: "Dövri qulluq", en: "Routine care", ru: "Плановое обслуживание" },
+  repair: REPAIR_DIAGNOSTICS.title,
 };
 export const HINTS = {
-  routine: "Dövri qulluq üzrə xidmətlər",
-  repair: "Avtomobil təmir və yoxlanış xidmətləri",
+  routine: {
+    az: "Dövri qulluq üzrə xidmətlər",
+    en: "Routine care services",
+    ru: "Услуги планового обслуживания",
+  },
+  repair: REPAIR_DIAGNOSTICS.description,
 };
 /** Display order of the service lines in the generator. */
 export const ORDER = ["routine", "repair"];

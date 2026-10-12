@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useLang } from "@/components/admin/LanguageProvider";
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
+import { catalogText, REPAIR_DIAGNOSTICS } from "@/lib/service-categories";
 import { subscribeCarePackages } from "@/lib/care-packages";
 import { subscribeIndividualServices } from "@/lib/individual-services";
 import {
@@ -82,6 +84,7 @@ function sortRoutineKeys(keys) {
   return [...packages, ...services];
 }
 export function SlotsBoard() {
+  const { lang } = useLang();
   const { profile } = useStaffProfile();
   const [slots, setSlots] = useState([]);
   const [coverageSlots, setCoverageSlots] = useState(null);
@@ -183,7 +186,7 @@ export function SlotsBoard() {
             {SERVICE_IDS.map((id) => (
               <CoverageTooltip key={id} slots={coverage} serviceKey={id}>
                 <TabsTrigger value={id} className="rounded-lg px-4 py-2 text-[13px] font-medium">
-                  {SERVICE_LABELS[id]}
+                  {id === "repair" ? catalogText(REPAIR_DIAGNOSTICS.title, lang) : SERVICE_LABELS[id]}
                 </TabsTrigger>
               </CoverageTooltip>
             ))}
@@ -202,7 +205,7 @@ export function SlotsBoard() {
         <SlotDateBar
           date={date}
           onDateChange={setDate}
-          summary={`${serviceLabel(activeService)} · ${daySlots.length} vaxt intervalı`}
+          summary={`${serviceLabel(activeService, lang)} · ${daySlots.length} vaxt intervalı`}
           dayClosed={dayClosed}
           dayToggleDisabled={busy || daySlots.length === 0}
           onToggleDay={() => {

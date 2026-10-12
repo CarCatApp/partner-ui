@@ -2,10 +2,13 @@ import { Info, LayoutGrid } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { catalogText } from "@/lib/service-categories";
+import { useLang } from "@/components/admin/LanguageProvider";
 import { HINTS, ICONS, LABELS, ORDER } from "../constants";
 import { SectionHeading } from "../fields";
 /** A. Service type selection (+ routine sub-options). */
 export function ServiceTypeSection({ form }) {
+  const { lang } = useLang();
   const { active, lines, toggleLine } = form;
   return (
     <section className="space-y-3">
@@ -41,9 +44,11 @@ export function ServiceTypeSection({ form }) {
                 <Icon className="h-4 w-4" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold">{LABELS[id]}</span>
+                <span className="block truncate text-[14px] font-semibold">
+                  {catalogText(LABELS[id], lang)}
+                </span>
                 <span className="block truncate text-[12px] text-muted-foreground">
-                  {isActive ? HINTS[id] : "Xidmətlər bölməsində deaktivdir"}
+                  {isActive ? catalogText(HINTS[id], lang) : "Xidmətlər bölməsində deaktivdir"}
                 </span>
               </span>
               {!isActive && <Info className="h-4 w-4 shrink-0 text-muted-foreground" />}

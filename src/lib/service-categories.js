@@ -28,6 +28,19 @@ export function categoryLook(code) {
   return LOOK[code] ?? FALLBACK;
 }
 
+export const REPAIR_DIAGNOSTICS = {
+  title: {
+    az: "Təmir diaqnostika",
+    en: "Repair diagnostics",
+    ru: "Ремонт и диагностика",
+  },
+  description: {
+    az: "Təmir diaqnostika",
+    en: "Repair diagnostics",
+    ru: "Ремонт и диагностика",
+  },
+};
+
 export function catalogText(map, lang) {
   if (!map) return "";
   return map[lang] || map.az || map.en || map.ru || "";

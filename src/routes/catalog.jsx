@@ -4,7 +4,7 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { ServiceCategoryCard } from "@/components/admin/catalog/ServiceCategoryCard";
 import { RoutineCategoryDetail } from "@/components/admin/catalog/RoutineCategoryDetail";
-import { catalogText, categoryLook, uiText } from "@/lib/service-categories";
+import { catalogText, categoryLook, REPAIR_DIAGNOSTICS, uiText } from "@/lib/service-categories";
 import { fetchCatalogCategories, fetchCategoryIcon, toggleCatalogCategory } from "@/lib/staff-catalog";
 
 const UI = {
@@ -15,6 +15,16 @@ const UI = {
 
 function ui(lang, pack) {
   return pack[lang] || pack.az;
+}
+
+function categoryTitle(row, lang) {
+  if (row?.code === "repair_inspection") return catalogText(REPAIR_DIAGNOSTICS.title, lang);
+  return catalogText(row?.title, lang);
+}
+
+function categoryDescription(row, lang) {
+  if (row?.code === "repair_inspection") return catalogText(REPAIR_DIAGNOSTICS.description, lang);
+  return catalogText(row?.description, lang);
 }
 
 export const Route = createFileRoute("/catalog")({
@@ -117,8 +127,8 @@ function CatalogPage() {
             <RoutineCategoryDetail
               category={current}
               az={az}
-              title={catalogText(current.title, lang)}
-              description={catalogText(current.description, lang)}
+              title={categoryTitle(current, lang)}
+              description={categoryDescription(current, lang)}
               onBack={() => go(null)}
             />
           ) : (
@@ -149,8 +159,8 @@ function CatalogPage() {
                   return (
                     <ServiceCategoryCard
                       key={row.id}
-                      title={catalogText(row.title, lang)}
-                      description={catalogText(row.description, lang)}
+                      title={categoryTitle(row, lang)}
+                      description={categoryDescription(row, lang)}
                       active={Boolean(row.active)}
                       openable={Boolean(row.openable)}
                       iconSrc={icons[row.id]}

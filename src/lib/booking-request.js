@@ -5,7 +5,7 @@
  */
 export const requestKindLabel = {
   routine: "Dövri Qulluq",
-  repair: "Təmir Xidməti və Yoxlanış",
+  repair: "Təmir diaqnostika",
 };
 export const routinePackages = ["Hyper Extra"];
 const repairNotes = [
