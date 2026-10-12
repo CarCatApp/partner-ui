@@ -209,6 +209,46 @@ export function updateBrandModel(serviceId, modelId, body) {
   );
 }
 
+export async function fetchServicedGoods() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function addServicedGood(headingId, name) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function updateServicedGood(headingId, goodId, name) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}/${goodId}`,
+    {
+      method: "PATCH",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function deleteServicedGood(headingId, goodId) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}/${goodId}`,
+    { method: "DELETE", headers: authHeaders() },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export function deleteBrandModel(serviceId, modelId) {
   return sendProfile(
     `/api/v1/booking/staff/branch/brand-model-services/${serviceId}/models/${modelId}`,

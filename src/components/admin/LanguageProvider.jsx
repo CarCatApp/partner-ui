@@ -396,6 +396,17 @@ const dict = {
   "settings.staff.name": { az: "Ad", en: "Name", ru: "Имя" },
   "settings.staff.surname": { az: "Soyad", en: "Surname", ru: "Фамилия" },
   "settings.staff.photo": { az: "Staff şəkli", en: "Staff photo", ru: "Фото сотрудника" },
+  "settings.goods.title": {
+    az: "Xidmət olunan mallar",
+    en: "Serviced goods",
+    ru: "Обслуживаемые товары",
+  },
+  "settings.goods.desc": {
+    az: "Müştəri yalnız marka adını görür. Başlıqlar ortaqdır, ad yalnız bu şöbəyə aiddir.",
+    en: "The customer sees only the brand name. Headings are shared, the name belongs to this branch.",
+    ru: "Клиент видит только название марки. Заголовки общие, имя принадлежит этому филиалу.",
+  },
+  "settings.goods.add": { az: "Marka əlavə et", en: "Add brand", ru: "Добавить марку" },
   "settings.brands.title": {
     az: "Xidmətlərə uyğun marka və model",
     en: "Brands and models",

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { MaintenanceCatalogManager } from "@/components/admin/MaintenanceCatalogManager";
+import { ServicedGoodsManager } from "@/components/admin/ServicedGoodsManager";
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
 import { ProfileCard } from "@/components/admin/settings/ProfileCard";
 import { AboutServiceCard } from "@/components/admin/settings/AboutServiceCard";
@@ -28,6 +29,7 @@ function SettingsBody() {
       <ProfileCard />
       <AboutServiceCard />
       <MaintenanceCatalogManager />
+      <ServicedGoodsManager />
     </div>
   );
 }
