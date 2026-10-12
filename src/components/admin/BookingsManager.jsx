@@ -75,7 +75,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     return subscribeBookingRefresh(load);
   }, [profile?.branchId]);
   useEffect(() => {
-    fetchStaffNotes("cancel")
+    fetchStaffNotes("reject")
       .then((body) => setCancelNotes(body?.items ?? []))
       .catch(() => setCancelNotes([]));
     fetchStaffNotes("no_show")
