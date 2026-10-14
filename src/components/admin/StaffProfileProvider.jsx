@@ -104,6 +104,8 @@ function mergeProfile(profile, org) {
     hasPhoto: profile?.hasPhoto ?? Boolean(branch?.photo),
     hasStaffPhoto: Boolean(profile?.hasStaffPhoto),
     branchId: profile?.branchId ?? branch?.id ?? null,
+    completionMode: profile?.completionMode
+      || (branch?.completionMode === "detailed" ? "detailed" : "webhook"),
     partnerId: org?.partner?.id ?? profile?.partnerId ?? null,
     name: profile?.name || branch?.name || "",
     instagram: profile?.instagram || branch?.instagram || "",

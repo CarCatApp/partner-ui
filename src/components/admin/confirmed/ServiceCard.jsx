@@ -189,7 +189,7 @@ export function ServiceCard({ svc, index, total, lang, t, onChange, onRemove }) 
           onChange={(e) => onChange({ notes: e.target.value })}
           rows={3}
           placeholder={t("comp.notesPh")}
-          className="w-full rounded-xl border border-border bg-background p-3.5 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 resize-none"
+          className="w-full rounded-xl border border-border bg-background p-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 resize-none"
         />
       </div>
 

@@ -41,7 +41,7 @@ function initialServiceNames(booking) {
     }
   }
   if (req.services?.length) return req.services.map(resolveCategory);
-  return booking.service
+  return (booking.service || "")
     .split(",")
     .map((s) => resolveCategory(s.trim()))
     .filter(Boolean);

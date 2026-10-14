@@ -10,10 +10,14 @@ import {
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useLang } from "./LanguageProvider";
+import { useStaffProfile } from "./StaffProfileProvider";
+import { CompleteDialog } from "./confirmed/CompleteDialog";
 import { NoShowDialog } from "./confirmed/NoShowDialog";
 import { MenuItem } from "./confirmed/fields";
 export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
+  const { profile } = useStaffProfile();
+  const detailed = profile?.completionMode === "detailed";
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
   const close = () => setMode(null);
@@ -47,7 +51,14 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
         </PopoverContent>
       </Popover>
 
-      {mode === "complete" && (
+      {mode === "complete" && detailed && (
+        <CompleteDialog
+          booking={booking}
+          onClose={close}
+          onDone={() => onStatusChange?.("completed")}
+        />
+      )}
+      {mode === "complete" && !detailed && (
         <CompleteConfirm
           onClose={close}
           onDone={() => {

@@ -1,6 +1,6 @@
 /** Shared input shell used across the completion form. */
 export const inputClass =
-  "w-full h-11 rounded-xl bg-background border border-border px-3.5 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
+  "w-full h-11 rounded-xl bg-background border border-border px-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
 export function Field({ label, required, children }) {
   return (
     <div>

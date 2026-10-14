@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Calendar, Clock, FileText, IdCard, Info, MapPin, Phone, User, X } from "lucide-react";
+import { X } from "lucide-react";
 import meowUrl from "@/assets/booking-meow.wav";
 import { cn } from "@/lib/utils";
 import { openBookingLive } from "@/lib/staff-catalog";
@@ -176,7 +176,7 @@ export function BookingArrivals() {
   const visible = cards.filter((card) => card.branchId === profile?.branchId);
   if (visible.length === 0) return null;
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex max-h-[calc(100vh-3rem)] w-[min(1080px,calc(100vw-3rem))] flex-col-reverse gap-3 overflow-y-auto">
+    <div className="fixed bottom-3 right-3 z-50 flex max-h-[calc(100vh-1.5rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
       {visible.map((card) => (
         <ArrivalCard
           key={card.bookingId}
@@ -193,134 +193,104 @@ export function BookingArrivals() {
 export function ArrivalCard({ card, t, exiting, onClose }) {
   const mode = modeText(card.bookingMode, t);
   const status = statusText(card.status, t);
-  const when = [
-    { key: "day", icon: Calendar, label: t("arrival.date"), lines: [card.day] },
-    { key: "time", icon: Clock, label: t("arrival.time"), lines: [timeRange(card)] },
-    { key: "place", icon: MapPin, label: t("arrival.place"), lines: [card.brand] },
+  const left = [
+    { key: "day", label: t("arrival.date"), lines: [card.day] },
+    { key: "time", label: t("arrival.time"), lines: [timeRange(card)] },
+    { key: "car", label: t("detail.vehicle"), lines: [carName(card)] },
+    { key: "plate", label: t("detail.plate"), lines: [card.plateNumber] },
   ];
-  const vehicle = [
-    { key: "customer", icon: User, label: t("arrival.customer"), lines: [card.customerName] },
-    { key: "car", icon: FileText, label: t("detail.vehicle"), lines: vehicleLines(card) },
-    { key: "vin", icon: IdCard, label: t("arrival.vin"), lines: [card.vin] },
+  const right = [
+    { key: "customer", label: t("arrival.customer"), lines: [card.customerName] },
+    { key: "phone", label: t("arrival.phone"), lines: [card.phone] },
+    { key: "vin", label: t("arrival.vin"), lines: [card.vin] },
   ];
-  const prices = priceLines(card);
-  const pack = text(card.packageName);
-  const contact = [
-    {
-      key: "contact",
-      icon: Phone,
-      label: t("arrival.contact"),
-      lines: [card.customerName, card.phone],
-    },
-    {
-      key: "price",
-      icon: User,
-      label: pack || (prices.length ? t("arrival.price") : ""),
-      lines: prices.length ? prices : pack ? [pack] : [],
-    },
-    { key: "created", icon: Calendar, label: "", lines: [card.createdAt] },
+  const services = serviceLines(card);
+  const extra = [
+    { key: "package", label: t("arrival.package"), lines: [packageLine(card)] },
+    { key: "services", label: t("arrival.services"), lines: services },
+    { key: "issue", label: t("arrival.issue"), lines: [card.issue] },
   ];
-  const notes = noteLines(card).map(text).filter(Boolean);
   return (
     <article
       className={cn(
-        "relative rounded-2xl border border-neutral-300 bg-neutral-200 text-neutral-950 shadow-lg dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)]",
+        "relative rounded-2xl border border-border bg-card text-card-foreground shadow-[var(--shadow-elegant)]",
         exiting ? "animate-fade-out" : "animate-fade-in",
       )}
     >
-      <button
-        type="button"
-        className="absolute right-2.5 top-2.5 rounded-md p-1.5 text-neutral-500 hover:bg-neutral-300 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-        onClick={onClose}
-        aria-label={t("arrival.close")}
-      >
-        <X className="h-4 w-4" />
-      </button>
-      <div className="flex flex-col pr-8 lg:flex-row lg:items-stretch">
-        <div className="flex items-center gap-3 border-b border-neutral-300 dark:border-neutral-700 px-4 py-4 lg:w-[220px] lg:shrink-0 lg:border-b-0 lg:border-r">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700 dark:bg-muted dark:text-foreground">
-            <Info className="h-5 w-5" strokeWidth={1.75} />
-          </div>
+      <span className="arrival-glow" aria-hidden="true" />
+      <div className="px-5 pb-4 pt-5">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            {text(card.ref) ? (
-              <div className="truncate text-[13px] font-medium leading-5 text-neutral-700 dark:text-card-foreground">
-                {text(card.ref)}
-              </div>
-            ) : null}
             {mode ? (
-              <div className="truncate text-[15px] font-semibold leading-6 text-neutral-950 dark:text-card-foreground">
+              <div className="text-[20px] font-semibold leading-7 tracking-tight text-card-foreground">
                 {mode}
               </div>
             ) : null}
             {status ? (
-              <div className="mt-0.5 flex items-center gap-1.5 text-[13px] font-medium leading-5 text-neutral-600 dark:text-neutral-300">
+              <div className="mt-1.5 flex items-center gap-2 text-[13.5px] font-medium leading-5 text-card-foreground">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-                <span className="truncate">{status}</span>
-              </div>
-            ) : null}
-            {text(card.pendingExpiresAt) ? (
-              <div className="mt-0.5 truncate text-[11px] leading-4 text-neutral-500 dark:text-muted-foreground">
-                {text(card.pendingExpiresAt)}
+                <span>{status}</span>
               </div>
             ) : null}
           </div>
-        </div>
-        <ArrivalSection rows={when} />
-        <ArrivalSection rows={vehicle} />
-        <ArrivalSection rows={contact} />
-      </div>
-      {notes.length > 0 ? (
-        <div className="space-y-0.5 border-t border-neutral-300 dark:border-neutral-700 px-4 py-2.5">
-          {notes.map((line, index) => (
-            <div
-              key={`note-${index}`}
-              className="break-words text-[12px] leading-5 text-neutral-600 dark:text-muted-foreground"
+          <div className="flex shrink-0 items-start gap-1">
+            {text(card.ref) ? (
+              <div className="text-[20px] font-semibold leading-7 tracking-tight text-card-foreground">
+                {text(card.ref)}
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className="-mr-1 -mt-0.5 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              onClick={onClose}
+              aria-label={t("arrival.close")}
             >
-              {line}
-            </div>
-          ))}
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
-      ) : null}
+        <div className="mt-5 grid grid-cols-2 gap-x-6">
+          <ArrivalColumn rows={left} />
+          <ArrivalColumn rows={right} />
+        </div>
+        {extra.some((row) => row.lines.some((line) => text(line))) ? (
+          <div className="mt-5 space-y-4">
+            {extra.map((row) => (
+              <Field key={row.key} label={row.label} lines={row.lines} />
+            ))}
+          </div>
+        ) : null}
+      </div>
     </article>
   );
 }
 
-function ArrivalSection({ rows }) {
+function ArrivalColumn({ rows }) {
   const visible = rows.filter((row) => row.lines.some((line) => text(line)));
   if (visible.length === 0) return null;
   return (
-    <section className="flex min-w-0 flex-1 flex-col justify-center gap-3.5 border-b border-neutral-300 dark:border-neutral-700 px-4 py-4 last:border-b-0 lg:border-b-0 lg:border-r lg:last:border-r-0">
+    <div className="flex min-w-0 flex-col gap-3.5">
       {visible.map((row) => (
-        <Field key={row.key} icon={row.icon} label={row.label} lines={row.lines} />
+        <Field key={row.key} label={row.label} lines={row.lines} />
       ))}
-    </section>
+    </div>
   );
 }
 
-function Field({ icon: Icon, label, lines }) {
+function Field({ label, lines }) {
   const values = lines.map(text).filter(Boolean);
   if (values.length === 0) return null;
   return (
-    <div className="flex items-start gap-2.5">
-      <Icon
-        className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400"
-        strokeWidth={1.75}
-      />
-      <div className="min-w-0">
-        {label ? (
-          <div className="text-[11px] font-medium leading-4 text-neutral-500 dark:text-neutral-400">
-            {label}
-          </div>
-        ) : null}
-        {values.map((line, index) => (
-          <div
-            key={`${label || "value"}-${index}`}
-            className="break-words text-[13px] font-semibold leading-5 text-neutral-950 dark:text-card-foreground"
-          >
-            {line}
-          </div>
-        ))}
-      </div>
+    <div className="min-w-0">
+      {label ? <div className="text-[13px] leading-5 text-muted-foreground">{label}</div> : null}
+      {values.map((line, index) => (
+        <div
+          key={`${label || "value"}-${index}`}
+          className="break-words text-[15px] font-semibold leading-6 text-card-foreground"
+        >
+          {line}
+        </div>
+      ))}
     </div>
   );
 }
@@ -331,41 +301,33 @@ function text(value) {
 }
 
 function timeRange(card) {
-  if (card.start && card.end) return `${card.start} – ${card.end}`;
-  return card.start || card.end || "";
+  const start = text(card.start);
+  const end = text(card.end);
+  if (start && end) return `${start}-${end}`;
+  return start || end;
 }
 
-function vehicleLines(card) {
-  const brand = text(card.brand).toLowerCase();
+function carName(card) {
+  const brand = text(card.brand);
   const model = text(card.model);
-  const plate = text(card.plateNumber);
-  const lines = [];
-  if (model && model.toLowerCase() !== brand) lines.push(model);
-  if (plate) lines.push(plate);
-  return lines;
+  if (!brand) return model;
+  if (!model) return brand;
+  const brandKey = brand.toLowerCase();
+  const modelKey = model.toLowerCase();
+  if (modelKey === brandKey || modelKey.startsWith(`${brandKey} `)) return model;
+  return `${brand} ${model}`;
 }
 
-function priceLines(card) {
-  const pack = azn(card.packagePrice);
-  const min = azn(card.priceMin);
-  const max = azn(card.priceMax);
-  if (min || max) {
-    const rows = [];
-    if (pack && pack !== min && pack !== max) rows.push(pack);
-    if (min) rows.push(min);
-    if (max) rows.push(max);
-    return rows;
-  }
-  return pack ? [pack] : [];
+function packageLine(card) {
+  const name = text(card.packageName);
+  const price = azn(card.packagePrice);
+  if (name && price) return `${name} ${price}`;
+  return name || price || "";
 }
 
-function noteLines(card) {
-  const rows = [];
+function serviceLines(card) {
   const names = Array.isArray(card.serviceNames) ? card.serviceNames : [];
-  names.forEach((name) => rows.push(name));
-  if (names.length === 0) rows.push(card.services);
-  rows.push(card.issue);
-  return rows;
+  return names.map(text).filter(Boolean);
 }
 
 function modeText(mode, t) {

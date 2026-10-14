@@ -19,7 +19,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
   const az = lang === "az";
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card text-card-foreground">
         <DialogHeader>
           <DialogTitle className="text-[18px]">{t("comp.title")}</DialogTitle>
           <div className="text-[13px] text-muted-foreground">
