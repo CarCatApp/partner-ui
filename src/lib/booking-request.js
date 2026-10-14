@@ -1,10 +1,10 @@
 /**
  * Derives a single request category per booking (deterministic from its id).
  * A booking always belongs to exactly one of the Xidmətlər categories
- * (lib/service-categories.js): Dövri Qulluq or Təmir Xidməti və Yoxlanış.
+ * (lib/service-categories.js): Dövri qulluq or Təmir Xidməti və Yoxlanış.
  */
 export const requestKindLabel = {
-  routine: "Dövri Qulluq",
+  routine: "Dövri qulluq",
   repair: "Təmir diaqnostika",
 };
 export const routinePackages = ["Hyper Extra"];
@@ -35,16 +35,16 @@ const hash = (s) => {
 const routineServices = [
   "Mühərrik yağı və filtri dəyişimi",
   "Hava filtri dəyişimi",
-  "Salon filtri dəyişimi",
+  "Salon (kabin) filtri dəyişimi",
   "Yanacaq filtri dəyişimi",
   "Əyləc bəndləri dəyişimi",
   "Alışdırma şamları dəyişimi",
   "Soyutma mayesi (antifriz) dəyişimi",
   "Əyləc mayesi dəyişimi",
-  "Sükan gücləndirici mayesi dəyişimi",
+  "Sükan gücləndiricisi mayesi dəyişimi",
   "Transmissiya yağı dəyişimi",
   "Kəmər dəyişimi",
-  "Razval",
+  "Təkərlərin düzlənməsi (razval)",
   "Təkərlərin balansı və yerdəyişməsi",
   "Təkərlərin dəyişimi",
   "Akkumulyator dəyişimi",

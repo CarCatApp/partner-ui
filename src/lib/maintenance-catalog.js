@@ -402,6 +402,8 @@ const ALIASES = {
   // Cabin filter
   "salon filtri": "Cabin Filter Change",
   "salon (kabin) filtri": "Cabin Filter Change",
+  "salon (kabin) filtri dəyişimi": "Cabin Filter Change",
+  "təkərlərin düzlənməsi (razval)": "Wheel Alignment",
   "salon filteri": "Cabin Filter Change",
   "salon filteri dəyişimi": "Cabin Filter Change",
   // Fuel filter

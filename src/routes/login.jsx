@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { appHref } from "@/config";
 import { Mail, Lock, ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
 import {
   AuthError,
@@ -11,6 +11,8 @@ import {
   authInputClass,
 } from "@/components/auth/AuthLayout";
 import { login, saveLogin } from "@/lib/auth";
+import { ArrivalCard } from "@/components/admin/BookingArrivals";
+import { useTheme } from "@/components/admin/ThemeProvider";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
@@ -24,8 +26,35 @@ export const Route = createFileRoute("/login")({
   }),
   component: LoginPage,
 });
+const previewCard = {
+  bookingId: 1,
+  ref: "CC-882345",
+  bookingMode: "approval",
+  status: "pending",
+  day: "16.10.2026",
+  start: "10:00",
+  end: "10:30",
+  brand: "HONDA",
+  model: "Insight",
+  plateNumber: "77 BU 669",
+  vin: "19XZE4F54NE012640",
+  customerName: "NEMƏT MİRZƏYEV",
+  phone: "+994705757570",
+  priceMin: 0,
+  priceMax: 0,
+  createdAt: "13.10.2026 15:00",
+};
+
 function LoginPage() {
   const { t } = useLang();
+  const { setTheme } = useTheme();
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    const mode = new URLSearchParams(window.location.search).get("arrivalPreview");
+    if (mode == null) return;
+    setPreview(true);
+    if (mode === "dark" || mode === "light") setTheme(mode);
+  }, [setTheme]);
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -47,6 +76,7 @@ function LoginPage() {
   }
 
   return (
+    <>
     <AuthLayout title={t("login.welcome")} subtitle={t("login.subtitle")}>
       <form className="mt-7 space-y-4" onSubmit={onSubmit}>
         <AuthError>{error}</AuthError>
@@ -93,5 +123,11 @@ function LoginPage() {
         </a>
       </div>
     </AuthLayout>
+    {preview ? (
+      <div className="fixed bottom-6 right-6 z-50 w-[min(1080px,calc(100vw-3rem))]">
+        <ArrivalCard card={previewCard} t={t} exiting={false} onClose={() => {}} />
+      </div>
+    ) : null}
+    </>
   );
 }

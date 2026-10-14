@@ -10,7 +10,7 @@ const SERVICE_NAMES = [
   "Coolant Change",
   "Transmission Fluid",
   "Timing Belt",
-  "Wheel Alignment (Razval)",
+  "Wheel alignment (razval)",
   "Wheel Balancing",
   "Tire Change",
   "Battery Replacement",

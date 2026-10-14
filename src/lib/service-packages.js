@@ -11,8 +11,8 @@ export const PACKAGES = [
   },
 ];
 export const GROUP_LABELS = {
-  replace: { az: "DƏYİŞDİRMƏ", en: "Replace" },
-  extra: { az: "ƏLAVƏ ETMƏ", en: "Top up" },
+  replace: { az: "Dəyişdirmə", en: "Replace" },
+  extra: { az: "Əlavə etmə", en: "Top up" },
   inspect: { az: "YOXLANIŞ VƏ DİAQNOZ", en: "Check & diagnose" },
   service: { az: "Servis göstəricisi", en: "Service indicator" },
 };
@@ -29,16 +29,16 @@ const counted = (group, name, _s, _m, l) => ({
   qty: { hyper: l },
 });
 export const PACKAGE_ITEMS = [
-  // A. DƏYİŞDİRMƏ
+  // A. Dəyişdirmə
   item("replace", "Mühərrik yağı", true, true, true),
   item("replace", "Mühərrikin yağ filtri", true, true, true),
   item("replace", "Hava filtri", false, true, true),
-  item("replace", "Yanacaq Filtri", false, true, true),
+  item("replace", "Yanacaq filtri", false, true, true),
   item("replace", "Salon (kabin) filtri", false, false, true),
-  // B. ƏLAVƏ ETMƏ
+  // B. Əlavə etmə
   item("extra", "Şüşəyuyan mayesi", true, true, true),
-  item("extra", "Sükan gücləndirici mayesi", true, true, true),
-  item("extra", "Soyutma mayesi (Antifriz)", true, true, true),
+  item("extra", "Sükan gücləndiricisi mayesi", true, true, true),
+  item("extra", "Soyutma mayesi (antifriz)", true, true, true),
   item("extra", "Əyləc mayesi", false, false, true),
   item("extra", "Akkumulyator mayesi", false, false, true),
   // C. YOXLANIŞ VƏ DİAQNOZ

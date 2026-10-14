@@ -7,7 +7,7 @@ import { catalogText, REPAIR_DIAGNOSTICS } from "@/lib/service-categories";
  * Yoxlanış is part of the repair line.
  */
 export const SERVICE_LABELS = {
-  routine: "Dövri Qulluq",
+  routine: "Dövri qulluq",
   repair: REPAIR_DIAGNOSTICS.title.az,
 };
 export const SERVICE_IDS = ["routine", "repair"];
@@ -51,6 +51,6 @@ export function serviceLabel(id, lang = "az") {
   }
   return id;
 }
-/** True when the id belongs to the Dövri Qulluq family. */
+/** True when the id belongs to the Dövri qulluq family. */
 export const isRoutineId = (id) =>
   id === "routine" || id.startsWith("pkg:") || id.startsWith("svc:");
