@@ -400,6 +400,8 @@ const dict = {
   "settings.hours.sunday": { az: "Bazar", en: "Sunday", ru: "Воскресенье" },
   "settings.hours.start": { az: "Başlama", en: "Start", ru: "Начало" },
   "settings.hours.end": { az: "Bitirmə", en: "End", ru: "Конец" },
+  "settings.hours.hour": { az: "Saat", en: "Hour", ru: "Час" },
+  "settings.hours.minute": { az: "Dəqiqə", en: "Minute", ru: "Минута" },
   "settings.hours.save": { az: "Yadda saxla", en: "Save", ru: "Сохранить" },
   "settings.about.title": {
     az: "Bizim Servis haqqında",
