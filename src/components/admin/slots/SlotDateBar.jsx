@@ -24,6 +24,7 @@ export function SlotDateBar({
   dayToggleDisabled,
   onDeleteDay,
   deleteDisabled,
+  deleteHint,
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => new Date(`${date}T00:00:00`));
@@ -116,16 +117,18 @@ export function SlotDateBar({
           )}
           {dayClosed ? "Günü aç" : "Günlük tam bağla"}
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => setConfirmDelete(true)}
-          disabled={deleteDisabled}
-        >
-          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-          Sil
-        </Button>
+        <span title={deleteHint}>
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-red-600/40 text-red-600 hover:bg-red-600/10 hover:text-red-600"
+            onClick={() => setConfirmDelete(true)}
+            disabled={deleteDisabled}
+          >
+            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+            Sil
+          </Button>
+        </span>
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -133,14 +136,14 @@ export function SlotDateBar({
           <AlertDialogHeader>
             <AlertDialogTitle>Günün slotları silinsin?</AlertDialogTitle>
             <AlertDialogDescription>
-              {formatDayLabel(date)} tarixinin bütün xidmətlər üzrə vaxt intervalları və onlardakı
-              bütün rezervasiyalar silinəcək. Bu əməliyyat geri qaytarılmır.
+              {formatDayLabel(date)} tarixinin bütün xidmətlər üzrə vaxt intervalları silinəcək. Bu
+              əməliyyat geri qaytarılmır.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Ləğv et</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-red-600 text-white hover:bg-red-700"
               onClick={onDeleteDay}
             >
               Sil

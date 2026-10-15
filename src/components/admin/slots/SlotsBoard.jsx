@@ -54,6 +54,7 @@ function mapSlot(row) {
     end_time: row.end,
     capacity: row.capacity ?? 0,
     bookedCount: row.bookedCount ?? 0,
+    hasBookings: row.hasBookings === true,
     bookings: [],
     state: open ? "open" : "closed",
     dayHidden: row.dayHidden === true,
@@ -180,6 +181,8 @@ export function SlotsBoard() {
   );
   const dayClosed = daySlots.length > 0 && daySlots.every((s) => s.dayHidden);
   const calendarId = daySlots.find((s) => s.calendarId != null)?.calendarId ?? null;
+  // One calendar holds every service of the day, so any booking on that day blocks delete.
+  const dayHasBookings = slots.some((s) => s.date === date && s.hasBookings);
   const findSlot = (id) => (id ? (slots.find((s) => s.id === id) ?? null) : null);
   return (
     <TooltipProvider delayDuration={150}>
@@ -223,7 +226,8 @@ export function SlotsBoard() {
               }),
             );
           }}
-          deleteDisabled={busy || calendarId == null}
+          deleteDisabled={busy || calendarId == null || dayHasBookings}
+          deleteHint={dayHasBookings ? "Bu gündə rezervasiya var, silmək olmaz." : undefined}
           onDeleteDay={() => {
             if (calendarId == null) return;
             change(async () => {
