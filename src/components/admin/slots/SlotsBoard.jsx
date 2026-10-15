@@ -11,6 +11,7 @@ import { subscribeCarePackages } from "@/lib/care-packages";
 import { subscribeIndividualServices } from "@/lib/individual-services";
 import {
   changeStaffSlotCapacity,
+  deleteStaffCalendar,
   fetchStaffSlotCoverage,
   fetchStaffSlots,
   setStaffSlotDayHidden,
@@ -46,6 +47,7 @@ function mapSlot(row) {
   const open = row.status === "AVAILABLE";
   return {
     id: String(row.slotId),
+    calendarId: row.calendarId ?? null,
     service_item_id: serviceItemId,
     date: row.day,
     start_time: row.start,
@@ -177,6 +179,7 @@ export function SlotsBoard() {
     [slots, date, activeService],
   );
   const dayClosed = daySlots.length > 0 && daySlots.every((s) => s.dayHidden);
+  const calendarId = daySlots.find((s) => s.calendarId != null)?.calendarId ?? null;
   const findSlot = (id) => (id ? (slots.find((s) => s.id === id) ?? null) : null);
   return (
     <TooltipProvider delayDuration={150}>
@@ -219,6 +222,14 @@ export function SlotsBoard() {
                 ...target,
               }),
             );
+          }}
+          deleteDisabled={busy || calendarId == null}
+          onDeleteDay={() => {
+            if (calendarId == null) return;
+            change(async () => {
+              await deleteStaffCalendar(calendarId);
+              toast.success("Günün slotları silindi");
+            });
           }}
         />
 

@@ -1,11 +1,31 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, LockOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, LockOpen, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { addDays, isoDate } from "@/lib/slots/store";
 import { formatDayLabel } from "./slot-meta";
-export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDay, dayToggleDisabled }) {
+export function SlotDateBar({
+  date,
+  onDateChange,
+  summary,
+  dayClosed,
+  onToggleDay,
+  dayToggleDisabled,
+  onDeleteDay,
+  deleteDisabled,
+}) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => new Date(`${date}T00:00:00`));
   useEffect(() => {
     setPickerMonth(new Date(`${date}T00:00:00`));
@@ -82,14 +102,52 @@ export function SlotDateBar({ date, onDateChange, summary, dayClosed, onToggleDa
         <span className="text-[12.5px] text-muted-foreground">{summary}</span>
       </div>
 
-      <Button variant={dayClosed ? "default" : "outline"} size="sm" onClick={onToggleDay} disabled={dayToggleDisabled}>
-        {dayClosed ? (
-          <LockOpen className="mr-1.5 h-3.5 w-3.5" />
-        ) : (
-          <Lock className="mr-1.5 h-3.5 w-3.5" />
-        )}
-        {dayClosed ? "Günü aç" : "Günlük tam bağla"}
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button
+          variant={dayClosed ? "default" : "outline"}
+          size="sm"
+          onClick={onToggleDay}
+          disabled={dayToggleDisabled}
+        >
+          {dayClosed ? (
+            <LockOpen className="mr-1.5 h-3.5 w-3.5" />
+          ) : (
+            <Lock className="mr-1.5 h-3.5 w-3.5" />
+          )}
+          {dayClosed ? "Günü aç" : "Günlük tam bağla"}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => setConfirmDelete(true)}
+          disabled={deleteDisabled}
+        >
+          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+          Sil
+        </Button>
+      </div>
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Günün slotları silinsin?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {formatDayLabel(date)} tarixinin bütün xidmətlər üzrə vaxt intervalları və onlardakı
+              bütün rezervasiyalar silinəcək. Bu əməliyyat geri qaytarılmır.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Ləğv et</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={onDeleteDay}
+            >
+              Sil
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
