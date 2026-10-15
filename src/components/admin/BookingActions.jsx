@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDateLabel, timeRange } from "@/lib/bookings-data";
 import { customerLabel } from "@/lib/customer-label";
 import { useLang } from "./LanguageProvider";
@@ -13,10 +13,37 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, X, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
+/** True once the booking's start time has passed. Rechecked every 30 seconds. */
+function startedAt(date, time) {
+  return Boolean(date && time) && new Date(`${date}T${time}:00`) <= new Date();
+}
+function useStarted(date, time) {
+  const [started, setStarted] = useState(() => startedAt(date, time));
+  useEffect(() => {
+    const check = () => startedAt(date, time);
+    setStarted(check());
+    const id = setInterval(() => setStarted(check()), 30_000);
+    return () => clearInterval(id);
+  }, [date, time]);
+  return started;
+}
 export function BookingActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
+  const started = useStarted(booking.date, booking.time);
+  if (started) {
+    return (
+      <button
+        disabled
+        title="Rezervasiya vaxtı keçib"
+        className="shrink-0 h-9 inline-flex items-center gap-1.5 pl-3 pr-2.5 rounded-full border border-foreground/25 bg-background text-foreground text-[12.5px] font-semibold shadow-sm opacity-40 cursor-not-allowed"
+      >
+        <span className="whitespace-nowrap">{t("act.actions")}</span>
+        <ChevronDown className="h-3.5 w-3.5" />
+      </button>
+    );
+  }
   const close = () => setMode(null);
   const pick = (m) => {
     setOpen(false);

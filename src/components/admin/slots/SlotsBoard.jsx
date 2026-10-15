@@ -97,6 +97,14 @@ export function SlotsBoard() {
   const [service, setService] = useState("routine");
   const [routineKey, setRoutineKey] = useState(null);
   const [date, setDate] = useState(() => isoDate(new Date()));
+  // Past days are not shown. A page left open overnight moves to the new today.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const today = isoDate(new Date());
+      setDate((d) => (d < today ? today : d));
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
   const [detailSlotId, setDetailSlotId] = useState(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);

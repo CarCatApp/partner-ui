@@ -45,6 +45,7 @@ export function SlotDateBar({
             variant="ghost"
             className="h-10 w-9 rounded-none"
             aria-label="Əvvəlki gün"
+            disabled={date <= today}
             onClick={() => onDateChange(addDays(date, -1))}
           >
             <ChevronLeft className="h-4 w-4" />
@@ -65,6 +66,7 @@ export function SlotDateBar({
                 mode="single"
                 selected={new Date(`${date}T00:00:00`)}
                 onSelect={(d) => d && onDateChange(isoDate(d))}
+                disabled={{ before: new Date(`${today}T00:00:00`) }}
                 month={pickerMonth}
                 onMonthChange={setPickerMonth}
                 initialFocus
