@@ -390,8 +390,13 @@ export async function setStaffSlotDayHidden(body) {
   if (!res.ok) throw new Error(await apiMessage(res));
 }
 
-export async function deleteStaffCalendar(calendarId) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/calendars/${calendarId}`, {
+/** Deletes only the given service's hours on that day: { packageId } | { individualServiceId } | { repairInspection: true }. */
+export async function deleteStaffCalendar(calendarId, target) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(target ?? {})) {
+    if (value != null) query.set(key, String(value));
+  }
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/calendars/${calendarId}?${query}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
