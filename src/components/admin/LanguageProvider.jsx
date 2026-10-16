@@ -414,6 +414,7 @@ const dict = {
     ru: "Название, соцсеть и фото.",
   },
   "settings.about.addPhoto": { az: "Şəkil əlavə et", en: "Add photo", ru: "Добавить фото" },
+  "settings.about.changePhoto": { az: "Şəkli dəyiş", en: "Change photo", ru: "Изменить фото" },
   "settings.about.photoInfo": {
     az: "Yalnız JPEG, PNG, WebP və GIF. SVG qəbul edilmir.",
     en: "Only JPEG, PNG, WebP and GIF. SVG is not accepted.",

@@ -99,22 +99,31 @@ export function AboutServiceCard() {
 
       <div className="mt-5">
         {branchPhotoUrl ? (
-          <img
-            src={branchPhotoUrl}
-            alt=""
-            className="mb-3 h-36 w-full rounded-xl border border-border object-cover"
-          />
+          <div className="inline-block h-44 max-w-full overflow-hidden rounded-xl border border-border bg-white">
+            <img src={branchPhotoUrl} alt="" className="h-full w-auto max-w-full object-contain" />
+          </div>
         ) : null}
         {profile?.canUploadBranchPhoto ? (
-          <>
+          branchPhotoUrl ? (
+            <div className="mt-3">
+              <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
+                <ImagePlus className="h-4 w-4" />
+                {t("settings.about.changePhoto")}
+              </Button>
+            </div>
+          ) : (
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="flex h-24 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background text-[13px] text-foreground hover:bg-accent"
+              className="flex h-28 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background text-[13px] text-foreground hover:bg-accent"
             >
               <ImagePlus className="h-4 w-4" />
               {t("settings.about.addPhoto")}
             </button>
+          )
+        ) : null}
+        {profile?.canUploadBranchPhoto ? (
+          <>
             <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <Info className="h-3.5 w-3.5 shrink-0" />
               {t("settings.about.photoInfo")}
