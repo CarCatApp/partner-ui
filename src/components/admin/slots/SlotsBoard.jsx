@@ -234,13 +234,17 @@ export function SlotsBoard() {
               }),
             );
           }}
-          deleteDisabled={busy || calendarId == null || dayHasBookings}
-          deleteHint={dayHasBookings ? "Bu gündə rezervasiya var, silmək olmaz." : undefined}
+          deleteDisabled={busy || calendarId == null}
+          dayHasBookings={dayHasBookings}
           onDeleteDay={() => {
             if (calendarId == null) return;
             change(async () => {
               await deleteStaffCalendar(calendarId);
-              toast.success("Günün slotları silindi");
+              toast.success(
+                dayHasBookings
+                  ? "Günün slotları silindi, rezervasiyalar rədd edildi"
+                  : "Günün slotları silindi",
+              );
             });
           }}
         />

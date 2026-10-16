@@ -24,7 +24,7 @@ export function SlotDateBar({
   dayToggleDisabled,
   onDeleteDay,
   deleteDisabled,
-  deleteHint,
+  dayHasBookings,
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pickerMonth, setPickerMonth] = useState(() => new Date(`${date}T00:00:00`));
@@ -119,18 +119,16 @@ export function SlotDateBar({
           )}
           {dayClosed ? "Günü aç" : "Günlük tam bağla"}
         </Button>
-        <span title={deleteHint}>
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-red-600/40 text-red-600 hover:bg-red-600/10 hover:text-red-600"
-            onClick={() => setConfirmDelete(true)}
-            disabled={deleteDisabled}
-          >
-            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-            Sil
-          </Button>
-        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-red-600/40 text-red-600 hover:bg-red-600/10 hover:text-red-600"
+          onClick={() => setConfirmDelete(true)}
+          disabled={deleteDisabled}
+        >
+          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+          Sil
+        </Button>
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -141,6 +139,12 @@ export function SlotDateBar({
               {formatDayLabel(date)} tarixinin bütün xidmətlər üzrə vaxt intervalları silinəcək. Bu
               əməliyyat geri qaytarılmır.
             </AlertDialogDescription>
+            {dayHasBookings ? (
+              <p className="rounded-xl border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
+                Bu gündə rezervasiya var. Gözləyən və təsdiqlənmiş rezervasiyalar avtomatik rədd
+                ediləcək, müştərilərə «Xidmət təqvimi silindi» bildirişi göndəriləcək.
+              </p>
+            ) : null}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Ləğv et</AlertDialogCancel>
