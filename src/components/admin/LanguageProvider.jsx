@@ -64,8 +64,8 @@ const dict = {
     en: "Filter by customer, VIN, plate, service…",
     ru: "Фильтр по клиенту, VIN, номеру или услуге…",
   },
-  "filter.pending": { az: "Gözləyən", en: "Pending", ru: "Ожидает" },
-  "filter.confirmed": { az: "Təsdiqlənmiş", en: "Confirmed", ru: "Подтверждено" },
+  "filter.pending": { az: "Təsdiq gözləyən", en: "Awaiting approval", ru: "Ожидает подтверждения" },
+  "filter.confirmed": { az: "Xidmətə hazır", en: "Ready for service", ru: "Готово к обслуживанию" },
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.closed": {
