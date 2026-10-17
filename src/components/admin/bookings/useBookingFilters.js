@@ -2,11 +2,12 @@ import { useMemo, useState } from "react";
 export const FILTER_DEFS = [
   { value: "pending", key: "filter.pending" },
   { value: "confirmed", key: "filter.confirmed" },
-  { value: "closed", key: "filter.closed" },
+  { value: "completed", key: "filter.completed" },
+  { value: "rejected", key: "filter.rejected" },
 ];
-const CLOSED = new Set(["completed", "canceled", "cancelled", "rejected", "no_show"]);
+const REJECTED = new Set(["rejected", "canceled", "cancelled", "no_show"]);
 export const matchesStatus = (b, f) =>
-  f === "closed" ? CLOSED.has(b.status) : f === "all" || b.status === f;
+  f === "rejected" ? REJECTED.has(b.status) : f === "all" || b.status === f;
 const norm = (s) => (s || "").toLowerCase().replace(/[\s-]/g, "");
 /** Text/date query state for the bookings list. */
 export function useBookingFilters() {

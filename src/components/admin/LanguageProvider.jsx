@@ -68,11 +68,7 @@ const dict = {
   "filter.confirmed": { az: "Xidmətə hazır", en: "Ready for service", ru: "Готово к обслуживанию" },
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
-  "filter.closed": {
-    az: "Tamamlanmış, rədd, ləğv, gəlmədi",
-    en: "Completed, rejected, canceled, no-show",
-    ru: "Завершено, отклонено, отменено, не пришёл",
-  },
+  "filter.rejected": { az: "Rədd edilmiş", en: "Rejected", ru: "Отклонено" },
   // Booking mode
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },
   "mode.approval": { az: "Təsdiqli bron", en: "Approval", ru: "С подтверждением" },

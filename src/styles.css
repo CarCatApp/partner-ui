@@ -101,9 +101,6 @@
   --shadow-elegant: 0 6px 16px oklch(0 0 0 / 0.08);
   --shadow-glow: 0 2px 6px oklch(0 0 0 / 0.18);
   --transition-smooth: 220ms cubic-bezier(0.4, 0, 0.2, 1);
-
-  --bk-pending: oklch(0.65 0.22 355);
-  --bk-pending-bg: oklch(0.65 0.22 355 / 0.12);
 }
 
 .dark {
@@ -322,8 +319,11 @@
   --slot-full-bg: oklch(0.95 0.04 25);
   --slot-closed: oklch(0.45 0 0);
   --slot-closed-bg: oklch(0.94 0 0);
-  --bk-confirmed: oklch(0.52 0.16 255);
-  --bk-confirmed-bg: oklch(0.95 0.04 255);
+  --bk-pending: oklch(0.82 0.17 85);
+  --bk-pending-ink: oklch(0.5 0.12 75);
+  --bk-pending-bg: oklch(0.97 0.07 95);
+  --bk-confirmed-bg: #fff;
+  --bk-confirmed-ink: oklch(0.2 0 0);
 }
 .dark {
   --slot-available: oklch(0.82 0.14 150);
@@ -334,8 +334,11 @@
   --slot-full-bg: oklch(0.3 0.07 25);
   --slot-closed: oklch(0.78 0 0);
   --slot-closed-bg: oklch(0.28 0 0);
-  --bk-confirmed: oklch(0.8 0.13 255);
-  --bk-confirmed-bg: oklch(0.3 0.07 255);
+  --bk-pending: oklch(0.85 0.16 88);
+  --bk-pending-ink: oklch(0.88 0.14 90);
+  --bk-pending-bg: oklch(0.32 0.07 85);
+  --bk-confirmed-bg: #fff;
+  --bk-confirmed-ink: oklch(0.2 0 0);
 }
 
 @layer components {
@@ -358,19 +361,19 @@
 
   /* Booking status filter chips — each status visually distinct */
   .bk-chip { border: 1px solid transparent; }
-  .bk-pending { color: var(--bk-pending); background-color: var(--bk-pending-bg); border-color: color-mix(in oklch, var(--bk-pending) 30%, transparent); }
-  .bk-confirmed { color: var(--bk-confirmed); background-color: var(--bk-confirmed-bg); border-color: color-mix(in oklch, var(--bk-confirmed) 30%, transparent); }
+  .bk-pending { color: var(--bk-pending-ink); background-color: var(--bk-pending-bg); border-color: color-mix(in oklch, var(--bk-pending) 60%, transparent); }
+  .bk-confirmed { color: var(--bk-confirmed-ink); background-color: var(--bk-confirmed-bg); border-color: oklch(0.85 0 0); }
+  .bk-rejected { color: var(--slot-full); background-color: var(--slot-full-bg); border-color: color-mix(in oklch, var(--slot-full) 30%, transparent); }
   .bk-completed { color: var(--slot-available); background-color: var(--slot-available-bg); border-color: color-mix(in oklch, var(--slot-available) 30%, transparent); }
   .bk-canceled { color: var(--slot-full); background-color: var(--slot-full-bg); border-color: color-mix(in oklch, var(--slot-full) 30%, transparent); }
-  .bk-closed { color: var(--slot-available); background-color: var(--slot-available-bg); border-color: color-mix(in oklch, var(--slot-available) 30%, transparent); }
   .bk-all { color: var(--slot-closed); background-color: var(--slot-closed-bg); border-color: color-mix(in oklch, var(--slot-closed) 30%, transparent); }
 
 
-  .bk-active-pending { color: #fff; background-color: var(--bk-pending); border-color: var(--bk-pending); }
-  .bk-active-confirmed { color: #fff; background-color: var(--bk-confirmed); border-color: var(--bk-confirmed); }
+  .bk-active-pending { color: oklch(0.25 0.05 75); background-color: var(--bk-pending); border-color: var(--bk-pending); }
+  .bk-active-confirmed { color: var(--bk-confirmed-ink); background-color: var(--bk-confirmed-bg); border-color: var(--bk-confirmed-ink); }
+  .bk-active-rejected { color: #fff; background-color: oklch(0.58 0.21 25); border-color: oklch(0.58 0.21 25); }
   .bk-active-completed { color: #fff; background-color: var(--slot-available); border-color: var(--slot-available); }
   .bk-active-canceled { color: #fff; background-color: var(--slot-full); border-color: var(--slot-full); }
-  .bk-active-closed { color: #fff; background-color: var(--slot-available); border-color: var(--slot-available); }
   .bk-active-all { color: var(--primary-foreground); background-color: var(--primary); border-color: var(--primary); }
 
 }
