@@ -426,9 +426,9 @@ const dict = {
     ru: "Обслуживаемые товары",
   },
   "settings.goods.desc": {
-    az: "Müştəri yalnız marka adını görür. Başlıqlar ortaqdır, ad yalnız bu şöbəyə aiddir.",
-    en: "The customer sees only the brand name. Headings are shared, the name belongs to this branch.",
-    ru: "Клиент видит только название марки. Заголовки общие, имя принадлежит этому филиалу.",
+    az: "Müştəri yalnız marka adını görür. Qiymət (₼, vahid üçün) yalnız \"Xidməti tamamla\" zamanı istifadə olunur.",
+    en: "The customer sees only the brand name. The unit price (₼) is used only in \"Complete service\".",
+    ru: "Клиент видит только название марки. Цена (₼ за единицу) используется только в «Завершить услугу».",
   },
   "settings.goods.add": { az: "Marka əlavə et", en: "Add brand", ru: "Добавить марку" },
   "settings.brands.title": {

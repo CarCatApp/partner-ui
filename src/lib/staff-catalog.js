@@ -217,23 +217,24 @@ export async function fetchServicedGoods() {
   return res.json();
 }
 
-export async function addServicedGood(headingId, name) {
+/** price: unit price in AZN or null. */
+export async function addServicedGood(headingId, name, price = null) {
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}`, {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, price }),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return res.json();
 }
 
-export async function updateServicedGood(headingId, goodId, name) {
+export async function updateServicedGood(headingId, goodId, name, price = null) {
   const res = await staffFetch(
     `${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}/${goodId}`,
     {
       method: "PATCH",
       headers: { ...authHeaders(), "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, price }),
     },
   );
   if (!res.ok) throw new Error(await apiMessage(res));
@@ -355,8 +356,19 @@ export function rejectStaffBooking(bookingId, body) {
   return postBookingAction(bookingId, "reject", body);
 }
 
-export function completeStaffBooking(bookingId) {
-  return postBookingAction(bookingId, "complete");
+/** body: completion form (see useCompleteForm.toRequest). Without it only the status changes. */
+export function completeStaffBooking(bookingId, body) {
+  return postBookingAction(bookingId, "complete", body);
+}
+
+/** Cards, individual-service list and products for the "Xidməti tamamla" dialog. Money in AZN. */
+export async function fetchCompletionDraft(bookingId) {
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/completion-draft`,
+    { headers: authHeaders() },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
 }
 
 export function noShowStaffBooking(bookingId, body) {

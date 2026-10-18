@@ -97,15 +97,18 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     }
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [data, effectiveFilter, filters.matches]);
+  /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
   const updateStatus = async (id, status, payload) => {
     try {
       if (status === "confirmed") await acceptStaffBooking(id);
       else if (status === "canceled") await rejectStaffBooking(id, payload || {});
-      else if (status === "completed") await completeStaffBooking(id);
+      else if (status === "completed") await completeStaffBooking(id, payload);
       else if (status === "no_show") await noShowStaffBooking(id, payload || {});
       load();
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "");
+      return false;
     }
   };
   return (

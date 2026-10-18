@@ -55,7 +55,7 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
         <CompleteDialog
           booking={booking}
           onClose={close}
-          onDone={() => onStatusChange?.("completed")}
+          onDone={(body) => onStatusChange?.("completed", body)}
         />
       )}
       {mode === "complete" && !detailed && (

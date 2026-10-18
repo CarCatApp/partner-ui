@@ -12,12 +12,42 @@ import {
 } from "@/lib/staff-catalog";
 import { uiText } from "@/lib/service-categories";
 
-function NameRow({ brand, onSave, onRemove }) {
+const priceText = (price) => (price == null ? "" : String(price));
+
+/** "" → null (no price); otherwise a non-negative number in AZN. */
+const parsePrice = (text) => {
+  if (text.trim() === "") return null;
+  const n = parseFloat(text);
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+};
+
+function PriceInput({ value, onChange, lang }) {
+  return (
+    <div className="relative w-32 shrink-0">
+      <Input
+        type="number"
+        min={0}
+        step="0.01"
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={uiText(lang, "Qiymət", "Price", "Цена")}
+        className="h-9 pr-7 text-[13px] tabular-nums"
+      />
+      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">₼</span>
+    </div>
+  );
+}
+
+function NameRow({ brand, lang, onSave, onRemove }) {
   const [name, setName] = useState(brand.name || "");
+  const [price, setPrice] = useState(priceText(brand.price));
   useEffect(() => {
     setName(brand.name || "");
-  }, [brand.id, brand.name]);
-  const dirty = name.trim() !== (brand.name || "");
+    setPrice(priceText(brand.price));
+  }, [brand.id, brand.name, brand.price]);
+  const parsed = parsePrice(price);
+  const dirty = name.trim() !== (brand.name || "") || price !== priceText(brand.price);
   return (
     <div className="flex items-center gap-2">
       <Input
@@ -25,13 +55,14 @@ function NameRow({ brand, onSave, onRemove }) {
         onChange={(e) => setName(e.target.value)}
         className="h-9 text-[13px]"
       />
+      <PriceInput value={price} onChange={setPrice} lang={lang} />
       {dirty ? (
         <Button
           type="button"
           size="sm"
           className="h-9"
-          disabled={!name.trim()}
-          onClick={() => onSave(name.trim()).catch((err) => toast.error(err.message || ""))}
+          disabled={!name.trim() || Number.isNaN(parsed)}
+          onClick={() => onSave(name.trim(), parsed).catch((err) => toast.error(err.message || ""))}
         >
           Saxla
         </Button>
@@ -52,6 +83,7 @@ export function ServicedGoodsManager() {
   const { lang, t } = useLang();
   const [groups, setGroups] = useState([]);
   const [drafts, setDrafts] = useState({});
+  const [priceDrafts, setPriceDrafts] = useState({});
   const [error, setError] = useState("");
 
   const load = () =>
@@ -86,7 +118,8 @@ export function ServicedGoodsManager() {
                 <NameRow
                   key={brand.id}
                   brand={brand}
-                  onSave={(name) => updateServicedGood(group.id, brand.id, name).then(apply)}
+                  lang={lang}
+                  onSave={(name, price) => updateServicedGood(group.id, brand.id, name, price).then(apply)}
                   onRemove={() => deleteServicedGood(group.id, brand.id).then(apply)}
                 />
               ))}
@@ -97,16 +130,23 @@ export function ServicedGoodsManager() {
                   placeholder={uiText(lang, "Marka adı…", "Brand name…", "Название марки…")}
                   className="h-9 text-[13px]"
                 />
+                <PriceInput
+                  value={priceDrafts[group.id] || ""}
+                  onChange={(v) => setPriceDrafts((prev) => ({ ...prev, [group.id]: v }))}
+                  lang={lang}
+                />
                 <button
                   type="button"
                   aria-label={t("settings.goods.add")}
                   onClick={() => {
                     const name = (drafts[group.id] || "").trim();
-                    if (!name) return;
-                    addServicedGood(group.id, name)
+                    const price = parsePrice(priceDrafts[group.id] || "");
+                    if (!name || Number.isNaN(price)) return;
+                    addServicedGood(group.id, name, price)
                       .then((body) => {
                         apply(body);
                         setDrafts((prev) => ({ ...prev, [group.id]: "" }));
+                        setPriceDrafts((prev) => ({ ...prev, [group.id]: "" }));
                       })
                       .catch((err) => toast.error(err.message || ""));
                   }}

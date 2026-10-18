@@ -1,208 +1,362 @@
-import { Paperclip, Trash2 } from "lucide-react";
+import { Info, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { uiText } from "@/lib/service-categories";
 import { Field, MileageInput, PresetBtn, inputClass } from "./fields";
 import { ProductPicker } from "./ProductPicker";
 import {
   MILEAGE_PRESETS,
   MONTH_PRESETS,
   addMonths,
-  finalAmount,
-  serviceLabel,
+  lineFinal,
+  lineGross,
+  num,
 } from "./service-catalog";
-export function ServiceCard({ svc, index, total, lang, t, onChange, onRemove }) {
-  const az = lang === "az";
+import { PERIODIC_KINDS } from "./useCompleteForm";
+
+const errorRing = "border-destructive focus:border-destructive focus:ring-destructive/15";
+
+/** Dövri / Birdəfəlik badge (AC11) + where the card came from. */
+function KindBadges({ card, tx }) {
+  const periodic = PERIODIC_KINDS.has(card.kind);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span
+        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+          periodic
+            ? "bg-primary/10 text-primary"
+            : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+        }`}
+      >
+        {periodic
+          ? tx("Dövri", "Periodic", "Периодическая")
+          : tx("Birdəfəlik", "One-off", "Разовая")}
+      </span>
+      {card.kind === "package" && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          {tx("Paket", "Package", "Пакет")}
+          {card.groupTitle ? ` · ${card.groupTitle}` : ""}
+        </span>
+      )}
+      {card.kind === "inspection" && (
+        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+          {tx("Təmir / yoxlanış", "Repair / inspection", "Ремонт / осмотр")}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Package lines: price fields are locked. Hovering shows the "not-allowed" cursor and the info
+ * icon explains why (the package price already covers this service).
+ */
+function PriceRow({ card, goodsById, tx, errors, onChange }) {
+  const locked = card.priceIncluded;
+  const gross = lineGross(card, goodsById);
   /** Editing the final amount recalculates the discount percentage. */
   const onFinalChange = (v) => {
-    const p = parseFloat(svc.price) || 0;
     const f = parseFloat(v);
-    let discount = svc.discount;
+    let discount = card.discount;
     if (v === "") discount = "";
-    else if (p > 0 && !Number.isNaN(f)) {
-      const pct = Math.min(Math.max(((p - f) / p) * 100, 0), 100);
+    else if (gross > 0 && !Number.isNaN(f)) {
+      const pct = Math.min(Math.max(((gross - f) / gross) * 100, 0), 100);
       discount = String(Math.round(pct * 100) / 100);
     }
     onChange({ finalOverride: v, discount });
   };
+  const box = `${inputClass} tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`;
+  const lockMsg = tx(
+    "Bu xidmət paket qiymətinə daxildir — ayrıca qiymət, endirim və ya məhsul ödənişi yazılmır.",
+    "This service is included in the package price — no separate price, discount or product charge.",
+    "Эта услуга входит в стоимость пакета — отдельная цена, скидка и оплата товара не вносятся.",
+  );
+  const range =
+    card.priceMin != null
+      ? card.priceMax != null && num(card.priceMax) !== num(card.priceMin)
+        ? `${num(card.priceMin)}–${num(card.priceMax)} ₼`
+        : `${num(card.priceMin)} ₼`
+      : null;
+  return (
+    <div className={locked ? "cursor-not-allowed" : ""} title={locked ? lockMsg : undefined}>
+      {locked && (
+        <TooltipProvider delayDuration={100}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-[12px] font-medium text-muted-foreground">
+                <Info className="h-3.5 w-3.5" />
+                {tx(
+                  "Paket qiymətinə daxildir",
+                  "Included in the package price",
+                  "Входит в стоимость пакета",
+                )}
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs text-[12px]">{lockMsg}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+      <div
+        className={`grid grid-cols-1 sm:grid-cols-3 gap-4 ${locked ? "pointer-events-none" : ""}`}
+      >
+        <Field label={tx("Xidmət qiyməti (₼)", "Service price (₼)", "Цена услуги (₼)")}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            disabled={locked}
+            placeholder={range ?? "0.00"}
+            value={locked ? "" : card.price}
+            onChange={(e) => onChange({ price: e.target.value, finalOverride: "" })}
+            className={`${box} ${errors.includes("price") ? errorRing : ""}`}
+          />
+        </Field>
+        <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={100}
+            disabled={locked}
+            placeholder="0"
+            value={locked ? "" : card.discount}
+            onChange={(e) => onChange({ discount: e.target.value, finalOverride: "" })}
+            className={`${box} ${errors.includes("discount") ? errorRing : ""}`}
+          />
+        </Field>
+        <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            disabled={locked}
+            placeholder="0.00"
+            value={
+              locked
+                ? ""
+                : card.finalOverride !== ""
+                  ? card.finalOverride
+                  : lineFinal(card, goodsById).toFixed(2)
+            }
+            onChange={(e) => onFinalChange(e.target.value)}
+            className={`${box} font-semibold ${errors.includes("finalOverride") ? errorRing : ""}`}
+          />
+        </Field>
+      </div>
+      {!locked && gross > 0 && (
+        <div className="mt-1.5 text-[11.5px] text-muted-foreground tabular-nums">
+          {tx("Xidmət + məhsul", "Service + product", "Услуга + товар")}: {gross.toFixed(2)} ₼
+          {range ? ` · ${tx("şöbə qiyməti", "branch price", "цена филиала")} ${range}` : ""}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ServiceCard({
+  card,
+  index,
+  visitDate,
+  visitMileage,
+  goods,
+  goodsById,
+  lang,
+  errors,
+  onChange,
+  onRemove,
+}) {
+  const tx = (az, en, ru) => uiText(lang, az, en, ru);
+  const periodic = PERIODIC_KINDS.has(card.kind);
+  const typedTitle = card.kind === "one_time" || card.kind === "inspection";
+  const doneDate = card.date || visitDate;
+  const doneKm = card.mileage !== "" ? card.mileage : visitMileage;
   return (
     <div className="rounded-2xl border border-border bg-muted/30 p-5 space-y-5">
-      <div className="flex items-center justify-between">
-        <div className="text-[14px] font-semibold">
-          {t("comp.section")}
-          {total > 1 && (
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <div className="text-[14px] font-semibold">
+            {card.added
+              ? tx("Əlavə xidmət", "Added service", "Добавленная услуга")
+              : tx("Rezerv olunmuş xidmət", "Booked service", "Забронированная услуга")}
             <span className="ml-2 text-muted-foreground font-normal">#{index + 1}</span>
-          )}
+          </div>
+          <KindBadges card={card} tx={tx} />
         </div>
         <button
           type="button"
           onClick={onRemove}
-          aria-label={az ? "Xidməti sil" : "Remove service"}
-          title={az ? "Xidməti sil" : "Remove service"}
-          className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
+          aria-label={tx("Xidməti sil", "Remove service", "Удалить услугу")}
+          title={tx("Xidməti sil", "Remove service", "Удалить услугу")}
+          className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
         >
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
 
-      <Field label={t("comp.svcName")}>
-        <input
-          readOnly
-          value={serviceLabel(svc.name, lang)}
-          className="w-full h-11 rounded-xl bg-muted border border-border px-3.5 text-[13px] text-foreground/80 cursor-default"
-        />
+      <Field
+        label={
+          typedTitle
+            ? tx("Məhsulun / işin adı", "Product / work name", "Название товара / работы")
+            : tx("Xidmət adı", "Service name", "Название услуги")
+        }
+        required={typedTitle}
+      >
+        {typedTitle ? (
+          <>
+            <input
+              type="text"
+              value={card.title}
+              onChange={(e) => onChange({ title: e.target.value })}
+              placeholder={tx(
+                "məs: Dəmir qapının dəyişdirilməsi",
+                "e.g. Door panel replacement",
+                "напр.: Замена двери",
+              )}
+              className={`${inputClass} ${errors.includes("title") ? errorRing : ""}`}
+            />
+            {errors.includes("title") && (
+              <div className="mt-1 text-[12px] font-medium text-destructive">
+                {tx("Ad boş qala bilməz.", "Name is required.", "Название обязательно.")}
+              </div>
+            )}
+          </>
+        ) : (
+          <input
+            readOnly
+            value={card.title}
+            className="w-full h-11 rounded-xl bg-muted border border-border px-3.5 text-[13px] text-foreground/80 cursor-default"
+          />
+        )}
       </Field>
 
-      <ProductPicker svc={svc} lang={lang} onChange={onChange} />
+      <ProductPicker
+        card={card}
+        goods={goods}
+        goodsById={goodsById}
+        lang={lang}
+        onChange={onChange}
+      />
+
+      <PriceRow card={card} goodsById={goodsById} tx={tx} errors={errors} onChange={onChange} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label={t("comp.price")} required>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={svc.price}
-              onChange={(e) => onChange({ price: e.target.value, finalOverride: "" })}
-              className={`${inputClass} tabular-nums`}
-            />
-          </Field>
-          <Field label={az ? "Endirim (%)" : "Discount (%)"}>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={100}
-              placeholder="0"
-              value={svc.discount}
-              onChange={(e) => onChange({ discount: e.target.value, finalOverride: "" })}
-              className={`${inputClass} tabular-nums`}
-            />
-          </Field>
-          <Field label={az ? "Yekun məbləğ (₼)" : "Final amount (₼)"}>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              placeholder="0.00"
-              value={
-                svc.finalOverride !== ""
-                  ? svc.finalOverride
-                  : finalAmount(svc.price, svc.discount).toFixed(2)
-              }
-              onChange={(e) => onFinalChange(e.target.value)}
-              className={`${inputClass} font-semibold tabular-nums`}
-            />
-          </Field>
-        </div>
-
-        <Field label={t("comp.compDate")} required>
+        <Field label={tx("Dəyişmə / görülmə tarixi", "Done on", "Дата выполнения")} required>
           <input
             type="date"
-            value={svc.compDate}
-            onChange={(e) => onChange({ compDate: e.target.value })}
+            value={doneDate}
+            onChange={(e) => onChange({ date: e.target.value === visitDate ? "" : e.target.value })}
             className={inputClass}
           />
         </Field>
-
-        <div className={svc.nextDateOff ? "opacity-50" : ""}>
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="text-[12.5px] font-medium">{t("comp.nextDate")}</div>
-            <Switch
-              checked={!svc.nextDateOff}
-              onCheckedChange={(on) =>
-                onChange({ nextDateOff: !on, nextDate: on ? svc.nextDate : "" })
-              }
-              className="scale-90"
-            />
-          </div>
-          <input
-            type="date"
-            disabled={svc.nextDateOff}
-            value={svc.nextDate}
-            onChange={(e) => onChange({ nextDate: e.target.value })}
-            className={`${inputClass} disabled:cursor-not-allowed`}
-          />
-          <div className="grid grid-cols-4 gap-2 mt-2">
-            {MONTH_PRESETS.map((m) => (
-              <PresetBtn
-                key={m}
-                disabled={svc.nextDateOff}
-                onClick={() => onChange({ nextDate: addMonths(svc.compDate, m) })}
-              >
-                +{m}
-                <br />
-                <span className="text-[10px] font-normal text-muted-foreground">months</span>
-              </PresetBtn>
-            ))}
-          </div>
-        </div>
-
-        <Field label={t("comp.curMileage")} required>
+        <Field
+          label={tx("Cari yürüş (km)", "Current mileage (km)", "Текущий пробег (км)")}
+          required
+        >
           <MileageInput
-            value={svc.curMileage}
-            onChange={(v) => onChange({ curMileage: v })}
-            placeholder="45000"
+            value={doneKm}
+            onChange={(v) => onChange({ mileage: v === visitMileage ? "" : v })}
+            placeholder={visitMileage || "45000"}
           />
         </Field>
 
-        <div className={svc.nextMileageOff ? "opacity-50" : ""}>
-          <div className="flex items-center justify-between mb-1.5">
-            <div className="text-[12.5px] font-medium">{t("comp.nextMileage")}</div>
-            <Switch
-              checked={!svc.nextMileageOff}
-              onCheckedChange={(on) =>
-                onChange({ nextMileageOff: !on, nextMileage: on ? svc.nextMileage : "" })
-              }
-              className="scale-90"
-            />
-          </div>
-          <MileageInput
-            value={svc.nextMileage}
-            onChange={(v) => onChange({ nextMileage: v })}
-            placeholder="50000"
-            disabled={svc.nextMileageOff}
-          />
-          <div className="grid grid-cols-4 gap-2 mt-2">
-            {MILEAGE_PRESETS.map((km) => (
-              <PresetBtn
-                key={km}
-                disabled={svc.nextMileageOff}
-                onClick={() =>
-                  onChange({ nextMileage: String((parseInt(svc.curMileage || "0", 10) || 0) + km) })
+        {periodic && (
+          <div className={card.nextDateOff ? "opacity-50" : ""}>
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="text-[12.5px] font-medium">
+                {tx("Növbəti dəyişmə tarixi", "Next change date", "Дата следующей замены")}
+              </div>
+              <Switch
+                checked={!card.nextDateOff}
+                onCheckedChange={(on) =>
+                  onChange({ nextDateOff: !on, nextDate: on ? card.nextDate : "" })
                 }
-              >
-                +{km.toLocaleString("en-US").replace(/,/g, " ")}
-                <br />
-                <span className="text-[10px] font-normal text-muted-foreground">km</span>
-              </PresetBtn>
-            ))}
+                className="scale-90"
+              />
+            </div>
+            <input
+              type="date"
+              disabled={card.nextDateOff}
+              value={card.nextDate}
+              onChange={(e) => onChange({ nextDate: e.target.value })}
+              className={`${inputClass} disabled:cursor-not-allowed`}
+            />
+            <div className="grid grid-cols-4 gap-2 mt-2">
+              {MONTH_PRESETS.map((m) => (
+                <PresetBtn
+                  key={m}
+                  disabled={card.nextDateOff}
+                  onClick={() => onChange({ nextDate: addMonths(doneDate, m) })}
+                >
+                  +{m}
+                  <br />
+                  <span className="text-[10px] font-normal text-muted-foreground">
+                    {tx("ay", "months", "мес.")}
+                  </span>
+                </PresetBtn>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+
+        {periodic && (
+          <div className={card.nextMileageOff ? "opacity-50" : ""}>
+            <div className="flex items-center justify-between mb-1.5">
+              <div className="text-[12.5px] font-medium">
+                {tx(
+                  "Növbəti dəyişmə yürüşü (km)",
+                  "Next change mileage (km)",
+                  "Пробег следующей замены (км)",
+                )}
+              </div>
+              <Switch
+                checked={!card.nextMileageOff}
+                onCheckedChange={(on) =>
+                  onChange({ nextMileageOff: !on, nextMileage: on ? card.nextMileage : "" })
+                }
+                className="scale-90"
+              />
+            </div>
+            <MileageInput
+              value={card.nextMileage}
+              onChange={(v) => onChange({ nextMileage: v })}
+              placeholder="50000"
+              disabled={card.nextMileageOff}
+            />
+            <div className="grid grid-cols-4 gap-2 mt-2">
+              {MILEAGE_PRESETS.map((km) => (
+                <PresetBtn
+                  key={km}
+                  disabled={card.nextMileageOff}
+                  onClick={() => onChange({ nextMileage: String(Math.round(num(doneKm)) + km) })}
+                >
+                  +{km.toLocaleString("en-US").replace(/,/g, " ")}
+                  <br />
+                  <span className="text-[10px] font-normal text-muted-foreground">km</span>
+                </PresetBtn>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <div>
         <div className="text-[12.5px] font-medium mb-1.5">
-          {t("comp.notes")}{" "}
-          <span className="text-muted-foreground font-normal">{t("comp.optional")}</span>
+          {tx("Qeyd", "Notes", "Заметки")}{" "}
+          <span className="text-muted-foreground font-normal">
+            {tx("(istəyə bağlı)", "(optional)", "(необязательно)")}
+          </span>
         </div>
         <textarea
-          value={svc.notes}
+          value={card.notes}
           onChange={(e) => onChange({ notes: e.target.value })}
-          rows={3}
-          placeholder={t("comp.notesPh")}
+          rows={2}
+          placeholder={tx(
+            "Bu xidmət haqqında qeyd…",
+            "Notes about this service…",
+            "Заметки об услуге…",
+          )}
           className="w-full rounded-xl border border-border bg-background p-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 resize-none"
         />
-      </div>
-
-      <div>
-        <div className="text-[12.5px] font-medium mb-1.5">
-          {t("comp.attach")}{" "}
-          <span className="text-muted-foreground font-normal">{t("comp.optional")}</span>
-        </div>
-        <label className="flex items-center justify-center gap-2 h-20 rounded-xl border border-dashed border-border bg-background/60 text-[12.5px] text-muted-foreground hover:bg-accent/30 cursor-pointer transition-colors">
-          <Paperclip className="h-4 w-4" />
-          <span>{az ? "Fayl yüklə və ya buraya at" : "Upload or drop files here"}</span>
-          <input type="file" multiple className="hidden" />
-        </label>
       </div>
     </div>
   );

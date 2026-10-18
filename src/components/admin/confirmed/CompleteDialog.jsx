@@ -1,5 +1,16 @@
-import { Plus } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Package, Plus } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -8,89 +19,361 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { customerLabel } from "@/lib/customer-label";
+import { uiText } from "@/lib/service-categories";
 import { useLang } from "../LanguageProvider";
 import { ServiceCard } from "./ServiceCard";
-import { inputClass } from "./fields";
-import { serviceLabel } from "./service-catalog";
-import { useCompleteForm } from "./useCompleteForm";
+import { Field, MileageInput, inputClass } from "./fields";
+import { money, num } from "./service-catalog";
+import { PERIODIC_KINDS, useCompleteForm } from "./useCompleteForm";
+
+function SectionTitle({ children, count }) {
+  return (
+    <div className="flex items-center gap-2 pt-1 text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
+      {children}
+      <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium normal-case">
+        {count}
+      </span>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value, strong, accent }) {
+  return (
+    <div
+      className={`flex items-center justify-between ${strong ? "text-[15px] font-bold" : "text-[13px]"}`}
+    >
+      <span className={strong ? "" : "text-muted-foreground"}>{label}</span>
+      <span
+        className={`tabular-nums ${accent ? "text-emerald-600 dark:text-emerald-400 font-semibold" : ""}`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * "Xidməti tamamla": the operator records what was done for a confirmed booking.
+ * Cards come from GET …/completion-draft (periodic package lines, booked individual services, repair text);
+ * the submit writes them to the car's digital history and marks the booking completed.
+ */
 export function CompleteDialog({ booking, onClose, onDone }) {
   const { t, lang } = useLang();
+  const tx = (az, en, ru) => uiText(lang, az, en, ru);
   const form = useCompleteForm(booking);
-  const az = lang === "az";
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async () => {
+    setSubmitting(true);
+    const ok = await onDone(form.toRequest());
+    setSubmitting(false);
+    if (ok !== false) {
+      toast.success(tx("Xidmət tamamlandı", "Service completed", "Услуга завершена"));
+      onClose();
+    }
+  };
+
+  const onComplete = () => {
+    form.setShowErrors(true);
+    if (!form.valid) {
+      toast.error(
+        tx(
+          "Qırmızı sahələri düzəldin.",
+          "Fix the highlighted fields.",
+          "Исправьте выделенные поля.",
+        ),
+      );
+      return;
+    }
+    // AC18: heç bir xidmət qeyd edilməyibsə təsdiq soruşulur.
+    if (form.cards.length === 0) {
+      setConfirmEmpty(true);
+      return;
+    }
+    submit();
+  };
+
+  const periodicCards = form.cards.filter((c) => PERIODIC_KINDS.has(c.kind));
+  const repairCards = form.cards.filter((c) => !PERIODIC_KINDS.has(c.kind));
+  const draft = form.draft;
+
+  const renderCard = (card) => (
+    <ServiceCard
+      key={card.uid}
+      card={card}
+      index={form.cards.indexOf(card)}
+      visitDate={form.date}
+      visitMileage={form.mileage}
+      goods={draft?.goods ?? []}
+      goodsById={form.goodsById}
+      lang={lang}
+      errors={form.showErrors ? form.cardErrors(card) : []}
+      onChange={(patch) => form.update(card.uid, patch)}
+      onRemove={() => form.removeCard(card.uid)}
+    />
+  );
+
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && !submitting && onClose()}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto bg-card text-card-foreground">
         <DialogHeader>
           <DialogTitle className="text-[18px]">{t("comp.title")}</DialogTitle>
           <div className="text-[13px] text-muted-foreground">
-            {customerLabel(booking.customerName, booking.phone)} <span className="mx-1.5">·</span> {booking.brand} {booking.model}
+            {customerLabel(booking.customerName, booking.phone)} <span className="mx-1.5">·</span>{" "}
+            {booking.brand} {booking.model}
           </div>
         </DialogHeader>
 
-        <div className="space-y-4">
-          {form.services.map((svc, i) => (
-            <ServiceCard
-              key={i}
-              svc={svc}
-              index={i}
-              total={form.services.length}
-              lang={lang}
-              t={t}
-              onChange={(patch) => form.update(i, patch)}
-              onRemove={() => form.removeAt(i)}
-            />
-          ))}
+        {form.status === "loading" && (
+          <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {tx("Yüklənir…", "Loading…", "Загрузка…")}
+          </div>
+        )}
 
-          <div className="rounded-2xl border border-dashed border-border bg-background/40 p-4">
-            <div className="text-[12.5px] font-medium mb-2">
-              {az ? "Yeni xidmət əlavə et" : "Add new service"}
+        {form.status === "error" && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-[13px] font-medium text-destructive">
+            {form.error || tx("Məlumat yüklənmədi.", "Could not load.", "Не удалось загрузить.")}
+          </div>
+        )}
+
+        {form.status === "ready" && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-border p-4">
+              <Field label={tx("Ziyarət tarixi", "Visit date", "Дата визита")} required>
+                <input
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => form.setDate(e.target.value)}
+                  className={inputClass}
+                />
+              </Field>
+              <Field
+                label={tx(
+                  "Avtomobilin gəldiyi andakı yürüş",
+                  "Mileage on arrival",
+                  "Пробег при поступлении",
+                )}
+                required
+              >
+                <MileageInput value={form.mileage} onChange={form.setMileage} placeholder="42580" />
+                {form.showErrors && form.mileageMissing && (
+                  <div className="mt-1 text-[12px] font-medium text-destructive">
+                    {tx("Yürüş daxil edin.", "Enter the mileage.", "Укажите пробег.")}
+                  </div>
+                )}
+              </Field>
             </div>
-            <div className="flex gap-2">
-              <select
-                value={form.pickName}
-                onChange={(e) => form.setPickName(e.target.value)}
-                className={`${inputClass} flex-1`}
-              >
-                <option value="">{az ? "Xidmət seçin…" : "Select service…"}</option>
-                {form.available.map((n) => (
-                  <option key={n} value={n}>
-                    {serviceLabel(n, lang)}
-                  </option>
+
+            {draft?.packageName && (
+              <div className="rounded-2xl border border-border bg-background/60 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-[13.5px] font-semibold">
+                    <Package className="h-4 w-4 text-muted-foreground" />
+                    {tx("Paket", "Package", "Пакет")}: {draft.packageName}
+                  </div>
+                  <div className="text-[13.5px] font-semibold tabular-nums">
+                    {money(num(draft.packagePrice))}
+                  </div>
+                </div>
+                {(draft.packageInfoLines ?? []).length > 0 && (
+                  <div className="mt-2 text-[12px] text-muted-foreground">
+                    {tx(
+                      "Paketə daxil (tarixçəyə qeyd olunur):",
+                      "Also in the package (saved to history):",
+                      "Также в пакете (в историю):",
+                    )}{" "}
+                    {draft.packageInfoLines.join(", ")}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <SectionTitle count={periodicCards.length}>
+              {tx("Dövri qulluq", "Periodic maintenance", "Периодическое обслуживание")}
+            </SectionTitle>
+            {periodicCards.length === 0 && (
+              <div className="text-[12.5px] text-muted-foreground">
+                {tx("Dövri xidmət yoxdur.", "No periodic services.", "Нет периодических услуг.")}
+              </div>
+            )}
+            {periodicCards.map(renderCard)}
+
+            <SectionTitle count={repairCards.length}>
+              {tx("Təmir və Diaqnostika", "Repair & diagnostics", "Ремонт и диагностика")}
+            </SectionTitle>
+            {draft?.inspectionNote && (
+              <div className="rounded-xl bg-muted/60 px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {tx("Müştərinin qeydi", "Customer's note", "Заметка клиента")}:
+                </span>{" "}
+                {draft.inspectionNote}
+              </div>
+            )}
+            {repairCards.map(renderCard)}
+
+            <div className="rounded-2xl border border-dashed border-border bg-background/40 p-4 space-y-3">
+              <div className="text-[12.5px] font-medium">
+                {tx("Yeni xidmət əlavə et", "Add new service", "Добавить услугу")}
+              </div>
+              <div className="inline-flex rounded-xl border border-border p-1">
+                {[
+                  ["periodic", tx("Dövri", "Periodic", "Периодическая")],
+                  ["oneTime", tx("Birdəfəlik", "One-off", "Разовая")],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => form.setAddKind(key)}
+                    className={`h-8 rounded-lg px-4 text-[12.5px] font-semibold transition-colors ${
+                      form.addKind === key
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </button>
                 ))}
-              </select>
-              <button
-                type="button"
-                onClick={form.addService}
-                disabled={!form.pickName}
-                className="h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
-              >
-                <Plus className="h-4 w-4" />
-                {az ? "Əlavə et" : "Add"}
-              </button>
+              </div>
+              <div className="flex gap-2">
+                {form.addKind === "periodic" ? (
+                  <select
+                    value={form.pickId}
+                    onChange={(e) => form.setPickId(e.target.value)}
+                    className={`${inputClass} flex-1`}
+                  >
+                    <option value="">
+                      {form.available.length === 0
+                        ? tx(
+                            "Şöbədə aktiv fərdi xidmət yoxdur",
+                            "No active individual services",
+                            "Нет активных услуг",
+                          )
+                        : tx("Xidmət seçin…", "Select service…", "Выберите услугу…")}
+                    </option>
+                    {form.available.map((item) => (
+                      <option key={item.individualServiceId} value={item.individualServiceId}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="flex-1 self-center text-[12.5px] text-muted-foreground">
+                    {tx(
+                      "Məhsulun / işin adı, məbləğ və endirim əl ilə daxil edilir.",
+                      "Enter the product / work name, amount and discount manually.",
+                      "Название, сумма и скидка вводятся вручную.",
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={form.addService}
+                  disabled={form.addKind === "periodic" && !form.pickId}
+                  className="h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                >
+                  <Plus className="h-4 w-4" />
+                  {tx("Əlavə et", "Add", "Добавить")}
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-border p-4 space-y-2">
+              <SummaryRow
+                label={tx("Ara cəm", "Subtotal", "Подытог")}
+                value={money(form.sums.subtotal)}
+              />
+              {form.sums.lineDiscount > 0 && (
+                <SummaryRow
+                  label={tx("Xidmət endirimləri", "Line discounts", "Скидки по услугам")}
+                  value={`−${money(form.sums.lineDiscount)}`}
+                  accent
+                />
+              )}
+              <div className="flex items-center justify-between gap-3 text-[13px]">
+                <span className="text-muted-foreground">
+                  {tx("Ümumi endirim (%)", "Overall discount (%)", "Общая скидка (%)")}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={form.discountPercent}
+                  onChange={(e) => form.setDiscountPercent(e.target.value)}
+                  className={`h-9 w-24 rounded-xl bg-background border px-3 text-right text-[13px] tabular-nums outline-none focus:ring-2 focus:ring-primary/15 ${
+                    form.discountInvalid
+                      ? "border-destructive"
+                      : "border-border focus:border-primary/60"
+                  }`}
+                />
+              </div>
+              {form.sums.discount > 0 && (
+                <SummaryRow
+                  label={tx("Endirim", "Discount", "Скидка")}
+                  value={`−${money(form.sums.discount)}`}
+                  accent
+                />
+              )}
+              <div className="border-t border-border pt-2">
+                <SummaryRow
+                  label={tx("Yekun", "Total", "Итого")}
+                  value={money(form.sums.total)}
+                  strong
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         <DialogFooter className="gap-2 pt-2">
           <button
             onClick={onClose}
-            className="h-10 px-4 rounded-lg border border-border text-[13px] font-medium hover:bg-accent transition-colors"
+            disabled={submitting}
+            className="h-10 px-4 rounded-lg border border-border text-[13px] font-medium hover:bg-accent transition-colors disabled:opacity-50"
           >
             {t("act.cancel")}
           </button>
           <button
-            disabled={!form.canSubmit}
-            onClick={() => {
-              toast.success(t("comp.cta"));
-              onDone();
-              onClose();
-            }}
-            className="h-10 px-5 rounded-lg bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+            disabled={form.status !== "ready" || submitting}
+            onClick={onComplete}
+            className="h-10 px-5 inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
           >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("comp.cta")}
           </button>
         </DialogFooter>
       </DialogContent>
+
+      <AlertDialog open={confirmEmpty} onOpenChange={setConfirmEmpty}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {tx("Heç bir xidmət qeyd edilməyib", "No services recorded", "Услуги не указаны")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {tx(
+                "Heç bir xidmət qeyd edilməyib. Yenə də tamamlansın?",
+                "No services were recorded. Complete anyway?",
+                "Ни одна услуга не указана. Всё равно завершить?",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("act.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmEmpty(false);
+                submit();
+              }}
+            >
+              {tx("Bəli, tamamla", "Yes, complete", "Да, завершить")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

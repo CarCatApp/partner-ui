@@ -1,94 +1,111 @@
-import {
-  findProduct,
-  getProductsFor,
-  PRODUCT_UNITS,
-  resolveCategory,
-} from "@/lib/maintenance-catalog";
+import { uiText } from "@/lib/service-categories";
 import { inputClass } from "./fields";
-/** Brand/model select (from the settings catalog) + quantity of the chosen product. */
-export function ProductPicker({ svc, lang, onChange }) {
-  const category = resolveCategory(svc.name);
-  const options = getProductsFor(category).map((p) => p.name);
-  const isOther = svc.productBrandMode === "other";
-  const az = lang === "az";
+import { money, num, productAmount } from "./service-catalog";
+
+/**
+ * Product used on the line: a brand from Settings → "Xidmətlərə uyğun marka və model" (with its unit price)
+ * or a free-text product. Package lines: the product is recorded but its price is included in the package.
+ */
+export function ProductPicker({ card, goods, goodsById, lang, onChange }) {
+  const isOther = card.productMode === "other";
+  const good = card.goodId ? goodsById.get(card.goodId) : null;
+  const tx = (az, en, ru) => uiText(lang, az, en, ru);
   return (
     <div className="space-y-2">
-      <div className="text-[12.5px] font-medium">{az ? "Marka / model" : "Brand / model"}</div>
+      <div className="text-[12.5px] font-medium">
+        {tx("İstifadə olunan məhsul", "Product used", "Использованный товар")}{" "}
+        <span className="text-muted-foreground font-normal">
+          {tx("(istəyə bağlı)", "(optional)", "(необязательно)")}
+        </span>
+      </div>
+      <select
+        value={isOther ? "__other__" : (card.goodId ?? "")}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === "__other__")
+            onChange({ productMode: "other", goodId: null, productAmount: "" });
+          else
+            onChange({
+              productMode: "preset",
+              goodId: v ? Number(v) : null,
+              productName: "",
+              productAmount: "",
+            });
+        }}
+        className={inputClass}
+      >
+        <option value="">{tx("Məhsul seçin…", "Select product…", "Выберите товар…")}</option>
+        {goods.map((group) =>
+          (group.brands ?? []).length === 0 ? null : (
+            <optgroup key={group.id} label={group.title}>
+              {group.brands.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                  {b.price != null ? ` — ${num(b.price).toFixed(2)} ₼` : ""}
+                </option>
+              ))}
+            </optgroup>
+          ),
+        )}
+        <option value="__other__">
+          {tx("Digər (əl ilə daxil et)", "Other (enter manually)", "Другое (вручную)")}
+        </option>
+      </select>
 
-      {options.length === 0 && !isOther ? (
+      {isOther && (
         <input
           type="text"
-          value={svc.productBrand}
-          onChange={(e) => onChange({ productBrand: e.target.value })}
-          placeholder={
-            az
-              ? "Sazlamalarda bu xidmət üçün marka əlavə edin"
-              : "Add brands for this service in Settings"
-          }
+          value={card.productName}
+          onChange={(e) => onChange({ productName: e.target.value })}
+          placeholder={tx("Məhsulun adı…", "Product name…", "Название товара…")}
           className={inputClass}
         />
-      ) : (
-        <>
-          <select
-            value={isOther ? "__other__" : svc.productBrand}
-            onChange={(e) => {
-              const v = e.target.value;
-              onChange(
-                v === "__other__"
-                  ? { productBrandMode: "other", productBrand: "" }
-                  : { productBrandMode: "preset", productBrand: v },
-              );
-            }}
-            className={inputClass}
-          >
-            <option value="">{az ? "Marka seçin…" : "Select brand…"}</option>
-            {options.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-            <option value="__other__">
-              {az ? "Digər (əl ilə daxil et)" : "Other (enter manually)"}
-            </option>
-          </select>
-
-          {svc.productBrand && (
-            <QtyRow svc={svc} lang={lang} category={category} onChange={onChange} />
-          )}
-
-          {isOther && (
-            <input
-              type="text"
-              autoFocus
-              value={svc.productBrand}
-              onChange={(e) => onChange({ productBrand: e.target.value })}
-              placeholder={az ? "Marka adını yaz…" : "Type brand name…"}
-              className={inputClass}
-            />
-          )}
-        </>
       )}
-    </div>
-  );
-}
-function QtyRow({ svc, lang, category, onChange }) {
-  const prod = findProduct(category, svc.productBrand);
-  const unit = PRODUCT_UNITS.find((u) => u.value === (prod?.unit ?? "eded"));
-  const unitText = unit ? (lang === "az" ? unit.az : unit.en) : "";
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-[12px] text-muted-foreground">
-        {lang === "az" ? "Miqdar" : "Quantity"}
-      </span>
-      <input
-        type="number"
-        min={0}
-        step="0.5"
-        value={svc.qty}
-        onChange={(e) => onChange({ qty: e.target.value })}
-        className="h-9 w-24 rounded-xl bg-background border border-border px-3 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
-      />
-      <span className="text-[12px] text-muted-foreground">{unitText}</span>
+
+      {(good || (isOther && card.productName.trim())) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] text-muted-foreground">
+            {tx("Miqdar", "Quantity", "Количество")}
+          </span>
+          <input
+            type="number"
+            min={0}
+            step="0.5"
+            value={card.qty}
+            onChange={(e) => onChange({ qty: e.target.value })}
+            className="h-9 w-24 rounded-xl bg-background border border-border px-3 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
+          />
+          {isOther && !card.priceIncluded && (
+            <>
+              <span className="text-[12px] text-muted-foreground">
+                {tx("Məbləğ (₼)", "Amount (₼)", "Сумма (₼)")}
+              </span>
+              <input
+                type="number"
+                min={0}
+                inputMode="decimal"
+                placeholder="0.00"
+                value={card.productAmount}
+                onChange={(e) => onChange({ productAmount: e.target.value })}
+                className="h-9 w-28 rounded-xl bg-background border border-border px-3 text-[13px] tabular-nums outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
+              />
+            </>
+          )}
+          {!isOther && (
+            <span className="text-[12px] text-muted-foreground tabular-nums">
+              {card.priceIncluded
+                ? tx("· paket qiymətinə daxildir", "· included in the package", "· входит в пакет")
+                : good?.price == null
+                  ? tx(
+                      "· qiymət sazlamalarda yoxdur",
+                      "· no price in Settings",
+                      "· нет цены в настройках",
+                    )
+                  : `× ${num(good.price).toFixed(2)} ₼ = ${money(productAmount(card, goodsById))}`}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
