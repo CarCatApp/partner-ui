@@ -18,6 +18,7 @@ export function VehiclePopover({ booking, children }) {
   const rows = [
     ["Marka", shown(brand)],
     ["Model", shown(model)],
+    ["Rəng", shown(car.color)],
     ["Ban növü", shown(car.bodyType)],
     ["Yanacaq növü", shown(car.engineType)],
     ["İstehsal ili", shown(car.modelYear)],
