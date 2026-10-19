@@ -502,6 +502,8 @@ const dict = {
   },
   "login.email": { az: "E-poçt", en: "Email", ru: "Эл. почта" },
   "login.password": { az: "Şifrə", en: "Password", ru: "Пароль" },
+  "login.showPassword": { az: "Şifrəni göstər", en: "Show password", ru: "Показать пароль" },
+  "login.hidePassword": { az: "Şifrəni gizlət", en: "Hide password", ru: "Скрыть пароль" },
   "login.forgot": { az: "Unutdunuz?", en: "Forgot?", ru: "Забыли?" },
   "login.submit": { az: "Daxil ol", en: "Sign in", ru: "Войти" },
   "login.noAccount": { az: "Hesabınız yoxdur?", en: "Don't have an account?", ru: "Нет аккаунта?" },

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { appHref } from "@/config";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
 import {
@@ -57,6 +57,7 @@ function LoginPage() {
   }, [setTheme]);
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -104,11 +105,20 @@ function LoginPage() {
           <input
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            type="password"
+            type={passwordVisible ? "text" : "password"}
             autoComplete="current-password"
             required
             className={authInputClass}
           />
+          <button
+            type="button"
+            onClick={() => setPasswordVisible((open) => !open)}
+            aria-label={t(passwordVisible ? "login.hidePassword" : "login.showPassword")}
+            aria-pressed={passwordVisible}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            {passwordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
         </AuthField>
 
         <AuthSubmit busy={busy}>
