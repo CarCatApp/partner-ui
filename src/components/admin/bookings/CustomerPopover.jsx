@@ -67,7 +67,7 @@ export function CustomerPopover({ booking, t, children }) {
 
         <div className="p-3 pt-0">
           <a
-            href={`https://wa.me/${waNumber}`}
+            href={`https://web.whatsapp.com/send?phone=${waNumber}`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-xl bg-[#25D366] text-white text-[13px] font-semibold hover:opacity-90 transition-opacity"
