@@ -2,6 +2,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+const clockSelectCls =
+  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-sm outline-none [color-scheme:light] focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [.red_&]:[color-scheme:dark]";
+
+function clockParts(value) {
+  const [rawH = "00", rawM = "00"] = (value || "00:00").split(":");
+  const hour = rawH.padStart(2, "0");
+  const minute = rawM.padStart(2, "0");
+  return [HOURS.includes(hour) ? hour : "00", MINUTES.includes(minute) ? minute : "00"];
+}
 /** Labelled wrapper used by every generator input. */
 export function Field({ label, children }) {
   return (
@@ -26,9 +38,38 @@ export function SectionHeading({ icon: Icon, title, description }) {
   );
 }
 export function TimeField({ label, value, onChange }) {
+  const [hour, minute] = clockParts(value);
   return (
     <Field label={label}>
-      <Input type="time" value={value} onChange={(e) => onChange(e.target.value)} />
+      <div className="flex items-center gap-1.5">
+        <select
+          aria-label={`${label} saat`}
+          className={clockSelectCls}
+          value={hour}
+          onChange={(e) => onChange(`${e.target.value}:${minute}`)}
+        >
+          {HOURS.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <span className="text-sm font-semibold text-foreground" aria-hidden="true">
+          :
+        </span>
+        <select
+          aria-label={`${label} dəqiqə`}
+          className={clockSelectCls}
+          value={minute}
+          onChange={(e) => onChange(`${hour}:${e.target.value}`)}
+        >
+          {MINUTES.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </div>
     </Field>
   );
 }
