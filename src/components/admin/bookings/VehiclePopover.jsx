@@ -23,12 +23,12 @@ export function VehiclePopover({ booking, children }) {
     ["Yanacaq növü", shown(car.engineType)],
     ["İstehsal ili", shown(car.modelYear)],
     ["Mühərrik həcmi", car.engineVolume == null ? "—" : `${car.engineVolume} sm³`],
-    ["Cari yürüş", car.mileage == null ? "—" : formatMileage(car.mileage)],
+    ["Təqribi cari yürüş", car.mileage == null ? "—" : formatMileage(car.mileage)],
   ];
   return (
     <HoverPopover>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-3">
+      <PopoverContent align="start" className="w-72 p-3">
         <div className="mb-2 flex items-center gap-2">
           <BrandLogo brandId={car.brandId} brand={brand} className="h-8 w-8" imgClassName="h-5 w-5" />
           <div className="min-w-0">
