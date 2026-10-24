@@ -79,6 +79,31 @@ export function signOut() {
   clearSession();
 }
 
+/**
+ * New tab with this tab's session. A plain target=_blank link starts empty
+ * sessionStorage, so the panel sends that tab to login.
+ */
+export function openInNewTab(url) {
+  const child = window.open("", "_blank");
+  if (!child) {
+    window.location.assign(url);
+    return;
+  }
+  try {
+    for (let i = 0; i < sessionStorage.length; i += 1) {
+      const key = sessionStorage.key(i);
+      const value = key ? sessionStorage.getItem(key) : null;
+      if (key && value != null) child.sessionStorage.setItem(key, value);
+    }
+    child.opener = null;
+  } catch {
+    child.close();
+    window.location.assign(url);
+    return;
+  }
+  child.location.replace(url);
+}
+
 function decodeJwtPayload(token) {
   const part = String(token || "").split(".")[1];
   if (!part) return null;

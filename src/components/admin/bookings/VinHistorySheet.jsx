@@ -9,6 +9,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { appHref } from "@/config";
+import { openInNewTab } from "@/lib/auth";
 import { formatDateLabel } from "@/lib/bookings-data";
 import { fetchStaffCarHistory } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
@@ -196,15 +197,14 @@ export function VinHistoryView({
           </span>
         </Description>
         {showNewTab && vin ? (
-          <a
-            href={vinHistoryHref(vin, carId, branchId)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openInNewTab(vinHistoryHref(vin, carId, branchId))}
             className="mt-2 inline-flex h-8 w-fit items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12px] font-semibold text-card-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             {t("vin.history.newtab")}
-          </a>
+          </button>
         ) : null}
       </Header>
 
