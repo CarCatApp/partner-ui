@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Check, Copy, Hash } from "lucide-react";
 import { slotCode } from "@/lib/slots/store";
+import { cn } from "@/lib/utils";
 import { BrandLogo } from "../BrandLogo";
 /** Deterministic reservation code badge. */
 export function ResCode({ booking }) {
@@ -21,13 +22,19 @@ export function PlateBadge({ value }) {
     </span>
   );
 }
-export function VinBadge({ value, className = "" }) {
+export function VinBadge({ value, className = "", onClick, ...rest }) {
+  const cls = cn(
+    "inline-flex items-center px-2 py-0.5 rounded-md bg-foreground/[0.06] border border-foreground/15 font-mono text-[11.5px] font-semibold tracking-wider text-foreground",
+    onClick &&
+      "cursor-pointer transition-colors hover:border-primary/50 hover:bg-foreground/10 hover:text-primary",
+    className,
+  );
+  const label = <span className="truncate">{value}</span>;
+  if (!onClick) return <span className={cls}>{label}</span>;
   return (
-    <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md bg-foreground/[0.06] border border-foreground/15 font-mono text-[11.5px] font-semibold tracking-wider text-foreground ${className}`}
-    >
-      <span className="truncate">{value}</span>
-    </span>
+    <button type="button" onClick={onClick} className={cls} {...rest}>
+      {label}
+    </button>
   );
 }
 export function BrandBadge({ brand, brandId }) {

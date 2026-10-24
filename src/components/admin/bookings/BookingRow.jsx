@@ -1,6 +1,16 @@
 import { useState } from "react";
-import { Info, MessageSquare, Phone } from "lucide-react";
+import { Info, MessageSquare, Phone, Trash2 } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { BookingActions } from "../BookingActions";
@@ -83,10 +93,35 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
+function HideButton({ t, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={t("hide.cta")}
+      className="shrink-0 h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-[12px] font-semibold hover:bg-destructive/15 disabled:opacity-50"
+    >
+      <Trash2 className="h-3.5 w-3.5" />
+      {t("hide.cta")}
+    </button>
+  );
+}
 export function BookingRow(props) {
-  const { booking: b, t, cancelNotes, noShowNotes } = props;
+  const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide } = props;
+  const openVin = b.vin?.trim() && onVinClick ? () => onVinClick(b) : undefined;
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
+  const [hideOpen, setHideOpen] = useState(false);
+  const [hiding, setHiding] = useState(false);
+  const confirmHide = async (event) => {
+    event.preventDefault();
+    if (hiding || !onHide) return;
+    setHiding(true);
+    const ok = await onHide();
+    setHiding(false);
+    if (ok) setHideOpen(false);
+  };
   const status = (
     <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
   );
@@ -134,8 +169,9 @@ export function BookingRow(props) {
       <div className="sm:hidden px-4 py-4 hover:bg-accent/20 transition-colors space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
+            <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
             <div className="flex flex-col gap-1">
-              <ServicePopover booking={b}>
+              <ServicePopover booking={b} showKind>
                 <ResCode booking={b} />
               </ServicePopover>
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
@@ -180,7 +216,12 @@ export function BookingRow(props) {
             <div className="text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
               VIN
             </div>
-            <VinBadge value={b.vin} className="min-w-0 flex-1 py-1" />
+            <VinBadge
+              value={b.vin}
+              className="min-w-0 flex-1 py-1"
+              onClick={openVin}
+              aria-label={t("vin.history.open")}
+            />
             <CopyBtn value={b.vin} />
           </div>
         </div>
@@ -188,8 +229,9 @@ export function BookingRow(props) {
 
       {/* DESKTOP ROW */}
       <div className="hidden sm:flex w-full px-5 py-4 items-center gap-4 hover:bg-accent/20 transition-colors">
+        <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
         <div className="w-[112px] shrink-0 flex flex-col gap-1">
-          <ServicePopover booking={b}>
+          <ServicePopover booking={b} showKind>
             <ResCode booking={b} />
           </ServicePopover>
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
@@ -217,7 +259,7 @@ export function BookingRow(props) {
 
           <div className="min-w-0 hidden md:flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
-              <VinBadge value={b.vin} />
+              <VinBadge value={b.vin} onClick={openVin} aria-label={t("vin.history.open")} />
               <CopyBtn value={b.vin} />
             </div>
             <div className="flex items-center gap-1.5">
@@ -233,6 +275,24 @@ export function BookingRow(props) {
         </div>
       </div>
 
+      <AlertDialog open={hideOpen} onOpenChange={(open) => !hiding && setHideOpen(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("hide.title")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("hide.desc")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={hiding}>{t("act.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={hiding}
+              onClick={confirmHide}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("hide.cta")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <BookingChatDialog
         bookingRef={chatOpen ? b.id : null}
         customerName={label}

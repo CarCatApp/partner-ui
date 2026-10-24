@@ -73,6 +73,17 @@ const dict = {
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },
   "mode.approval": { az: "Təsdiqli bron", en: "Approval", ru: "С подтверждением" },
   "status.noShow": { az: "Gəlmədi", en: "Didn't come", ru: "Не пришёл" },
+  "hide.cta": { az: "Sil", en: "Remove", ru: "Удалить" },
+  "hide.title": {
+    az: "Rezerv siyahıdan silinsin?",
+    en: "Remove this booking from the list?",
+    ru: "Удалить запись из списка?",
+  },
+  "hide.desc": {
+    az: "Partner panelindən götürülür. Müştərinin rezervi və statusu dəyişmir.",
+    en: "It leaves the partner panel. The customer's booking and status stay the same.",
+    ru: "Запись пропадёт из панели партнёра. У клиента бронь и статус не меняются.",
+  },
   "cancel.reason": { az: "Ləğv səbəbi", en: "Cancel reason", ru: "Причина отмены" },
   "filter.all": { az: "Hamısı", en: "All", ru: "Все" },
   "bookings.empty": {
@@ -84,6 +95,21 @@ const dict = {
   "bookings.count.many": { az: "rezerv", en: "bookings", ru: "записей" },
   // Advanced filters
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },
+  "vin.history.open": {
+    az: "Bu VIN-in rezervləri",
+    en: "Bookings for this VIN",
+    ru: "Записи с этим VIN",
+  },
+  "vin.history.lead": {
+    az: "Bu filialdakı rezervlər",
+    en: "Bookings at this branch",
+    ru: "Записи в этом филиале",
+  },
+  "vin.history.empty": {
+    az: "Bu statusda rezerv yoxdur.",
+    en: "No bookings in this status.",
+    ru: "В этом статусе записей нет.",
+  },
   "filter.plate": { az: "Avtomobil nömrəsi", en: "License plate", ru: "Номер автомобиля" },
   // Vehicle detail dialog
   "vehicle.tab.overview": { az: "Ümumi", en: "Overview", ru: "Общее" },

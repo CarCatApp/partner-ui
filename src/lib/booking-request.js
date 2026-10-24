@@ -1,11 +1,11 @@
 /**
  * Derives a single request category per booking (deterministic from its id).
  * A booking always belongs to exactly one of the Xidmətlər categories
- * (lib/service-categories.js): Dövri qulluq or Təmir Xidməti və Yoxlanış.
+ * (lib/service-categories.js): Dövri qulluq or Təmir və diaqnostika.
  */
 export const requestKindLabel = {
   routine: "Dövri qulluq",
-  repair: "Təmir diaqnostika",
+  repair: "Təmir və diaqnostika",
 };
 export const routinePackages = ["Hyper Extra"];
 const repairNotes = [

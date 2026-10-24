@@ -375,6 +375,11 @@ export function noShowStaffBooking(bookingId, body) {
   return postBookingAction(bookingId, "no-show", body);
 }
 
+/** Hides the row from the partner list. Status and the customer side stay the same. */
+export function hideStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "hide");
+}
+
 export async function changeStaffSlotCapacity(slotId, delta) {
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/${slotId}/capacity`, {
     method: "POST",

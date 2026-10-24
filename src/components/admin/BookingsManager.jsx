@@ -7,6 +7,7 @@ import {
   completeStaffBooking,
   fetchStaffBookings,
   fetchStaffNotes,
+  hideStaffBooking,
   noShowStaffBooking,
   rejectStaffBooking,
 } from "@/lib/staff-catalog";
@@ -14,6 +15,7 @@ import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
 import { BookingFilters } from "./bookings/BookingFilters";
 import { BookingRow } from "./bookings/BookingRow";
+import { VinHistorySheet } from "./bookings/VinHistorySheet";
 import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 
@@ -23,6 +25,18 @@ function durationOf(start, end) {
   const [eh, em] = end.split(":").map(Number);
   const mins = eh * 60 + em - (sh * 60 + sm);
   return `${mins > 0 ? mins : 30}m`;
+}
+
+/** Minutes from midnight. Unparseable times sort last. */
+function startMinutes(time) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(time || "");
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/** Earlier range start first. Same hour keeps a stable id order. */
+function byRangeStart(a, b) {
+  return startMinutes(a.time) - startMinutes(b.time) || Number(a.id) - Number(b.id);
 }
 
 function mapBooking(row) {
@@ -66,6 +80,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const [noShowNotes, setNoShowNotes] = useState([]);
   const [filter, setFilter] = useState(initialFilter);
   const [collapsed, setCollapsed] = useState({});
+  const [vinFocus, setVinFocus] = useState(null);
   const load = () => {
     fetchStaffBookings(profile?.branchId)
       .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
@@ -87,7 +102,10 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       .catch(() => setNoShowNotes([]));
   }, [profile?.branchId]);
   const effectiveFilter = lockedStatus ?? filter;
-  /** Bookings grouped by service date, ascending. */
+  /**
+   * Completed days run oldest first. Every day lists the earlier range start first,
+   * not the booking's creation time.
+   */
   const grouped = useMemo(() => {
     const map = new Map();
     for (const b of data) {
@@ -95,6 +113,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       if (!map.has(b.date)) map.set(b.date, []);
       map.get(b.date).push(b);
     }
+    for (const items of map.values()) items.sort(byRangeStart);
+    // Completed: oldest day first. Other tabs keep the same day order.
     return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
   }, [data, effectiveFilter, filters.matches]);
   /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
@@ -104,6 +124,16 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       else if (status === "canceled") await rejectStaffBooking(id, payload || {});
       else if (status === "completed") await completeStaffBooking(id, payload);
       else if (status === "no_show") await noShowStaffBooking(id, payload || {});
+      load();
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "");
+      return false;
+    }
+  };
+  const hideBooking = async (id) => {
+    try {
+      await hideStaffBooking(id);
       load();
       return true;
     } catch (err) {
@@ -183,6 +213,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
                       cancelNotes={cancelNotes}
                       noShowNotes={noShowNotes}
                       onStatusChange={(status, payload) => updateStatus(b.id, status, payload)}
+                      onHide={() => hideBooking(b.id)}
+                      onVinClick={setVinFocus}
                     />
                   ))}
                 </div>
@@ -191,6 +223,15 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           );
         })}
       </div>
+
+      <VinHistorySheet
+        focus={vinFocus}
+        bookings={data}
+        branchName={profile?.name || ""}
+        onOpenChange={(open) => {
+          if (!open) setVinFocus(null);
+        }}
+      />
     </div>
   );
 }

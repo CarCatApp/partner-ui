@@ -30,13 +30,13 @@ export function categoryLook(code) {
 
 export const REPAIR_DIAGNOSTICS = {
   title: {
-    az: "Təmir diaqnostika",
-    en: "Repair diagnostics",
+    az: "Təmir və diaqnostika",
+    en: "Repair and diagnostics",
     ru: "Ремонт и диагностика",
   },
   description: {
-    az: "Təmir diaqnostika",
-    en: "Repair diagnostics",
+    az: "Təmir və diaqnostika",
+    en: "Repair and diagnostics",
     ru: "Ремонт и диагностика",
   },
 };
