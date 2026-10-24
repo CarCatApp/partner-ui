@@ -58,6 +58,7 @@ function mapBooking(row) {
     individualServices: row.individualServices || [],
     inspection: row.inspection,
     vin: row.vin || "",
+    carId: row.carId ?? null,
     brand: row.carBrand || row.car?.brand || "",
     model: row.carModel || row.car?.model || "",
     plate: row.plateNumber || row.car?.plateNumber || "",
@@ -228,7 +229,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
 
       <VinHistorySheet
         focus={vinFocus}
-        bookings={data}
+        branchId={profile?.branchId}
         branchName={profile?.name || ""}
         onOpenChange={(open) => {
           if (!open) setVinFocus(null);

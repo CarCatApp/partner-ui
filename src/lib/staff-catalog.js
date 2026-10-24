@@ -319,6 +319,18 @@ export function openBookingLive(branchId, signal) {
   });
 }
 
+export async function fetchStaffCarHistory({ vin, carId, branchId }) {
+  const query = new URLSearchParams();
+  if (vin) query.set("vin", vin);
+  if (carId != null && carId !== "") query.set("carId", String(carId));
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/cars/history?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchStaffBookings(branchId) {
   const query = new URLSearchParams({ status: "board", page: "1", pageSize: "200" });
   if (branchId != null) query.set("branchId", String(branchId));

@@ -96,19 +96,54 @@ const dict = {
   // Advanced filters
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },
   "vin.history.open": {
-    az: "Bu VIN-in rezervləri",
-    en: "Bookings for this VIN",
-    ru: "Записи с этим VIN",
+    az: "Bu VIN-in servis tarixçəsi",
+    en: "Service history for this VIN",
+    ru: "История сервиса по этому VIN",
   },
   "vin.history.lead": {
-    az: "Bu filialdakı rezervlər",
-    en: "Bookings at this branch",
-    ru: "Записи в этом филиале",
+    az: "Bu filialın servis tarixçəsi",
+    en: "Service history at this branch",
+    ru: "История сервиса в этом филиале",
   },
   "vin.history.empty": {
-    az: "Bu statusda rezerv yoxdur.",
-    en: "No bookings in this status.",
-    ru: "В этом статусе записей нет.",
+    az: "Bu filialda servis tarixçəsi yoxdur.",
+    en: "No service history at this branch.",
+    ru: "В этом филиале нет истории сервиса.",
+  },
+  "vin.history.title": {
+    az: "Servis tarixçəsi",
+    en: "Service history",
+    ru: "История сервиса",
+  },
+  "vin.history.newtab": {
+    az: "Yeni vərəqdə aç",
+    en: "Open in a new tab",
+    ru: "Открыть в новой вкладке",
+  },
+  "vin.history.loading": {
+    az: "Yüklənir",
+    en: "Loading",
+    ru: "Загрузка",
+  },
+  "vin.history.mileage": {
+    az: "Son km",
+    en: "Last mileage",
+    ru: "Последний пробег",
+  },
+  "vin.history.nextMileage": {
+    az: "Növbəti km",
+    en: "Next mileage",
+    ru: "Следующий пробег",
+  },
+  "vin.history.invoice": {
+    az: "İnvoys",
+    en: "Invoice",
+    ru: "Счёт",
+  },
+  "vin.history.parts": {
+    az: "Hissələr",
+    en: "Parts",
+    ru: "Запчасти",
   },
   "filter.plate": { az: "Avtomobil nömrəsi", en: "License plate", ru: "Номер автомобиля" },
   // Vehicle detail dialog
