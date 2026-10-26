@@ -104,7 +104,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   }, [profile?.branchId]);
   const effectiveFilter = lockedStatus ?? filter;
   /**
-   * Completed days run newest first. Every day still lists the earlier range start first,
+   * Completed and rejected days run newest first. Every day still lists the earlier range start first,
    * not the booking's creation time.
    */
   const grouped = useMemo(() => {
@@ -116,9 +116,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     }
     for (const items of map.values()) items.sort(byRangeStart);
     const byDay = ([a], [b]) => a.localeCompare(b);
-    return Array.from(map.entries()).sort(
-      effectiveFilter === "completed" ? (a, b) => byDay(b, a) : byDay,
-    );
+    const newestDayFirst = effectiveFilter === "completed" || effectiveFilter === "rejected";
+    return Array.from(map.entries()).sort(newestDayFirst ? (a, b) => byDay(b, a) : byDay);
   }, [data, effectiveFilter, filters.matches]);
   /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
   const updateStatus = async (id, status, payload) => {
