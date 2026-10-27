@@ -432,6 +432,21 @@ export async function deleteStaffCalendar(calendarId, target) {
   if (!res.ok) throw new Error(await apiMessage(res));
 }
 
+/** Deletes that service's hours from today on. Returns `{ message }`. */
+export async function deleteStaffSlotsFromToday(target, branchId) {
+  const query = new URLSearchParams();
+  if (branchId != null) query.set("branchId", String(branchId));
+  for (const [key, value] of Object.entries(target ?? {})) {
+    if (value != null) query.set(key, String(value));
+  }
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/slots/from-today?${query}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchStaffSlotCoverage(branchId) {
   const query = new URLSearchParams();
   if (branchId != null) query.set("branchId", String(branchId));

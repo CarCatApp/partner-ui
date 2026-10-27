@@ -6,7 +6,6 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -23,6 +22,7 @@ export function SlotDateBar({
   onToggleDay,
   dayToggleDisabled,
   onDeleteDay,
+  onDeleteAll,
   deleteDisabled,
   dayHasBookings,
   serviceName,
@@ -137,25 +137,37 @@ export function SlotDateBar({
           <AlertDialogHeader>
             <AlertDialogTitle>{serviceName} slotları silinsin?</AlertDialogTitle>
             <AlertDialogDescription>
-              {formatDayLabel(date)} tarixində yalnız «{serviceName}» xidmətinin vaxt intervalları
-              silinəcək. Digər xidmətlərin slotlarına toxunulmur. Bu əməliyyat geri qaytarılmır.
+              «Yalnız bu gün» {formatDayLabel(date)} tarixində «{serviceName}» vaxt intervallarını
+              silir. «Bütün günlər» bu gün və bundan sonrakı bütün günlərdə həmin xidmətin vaxt
+              intervallarını silir. Digər xidmətlərə toxunulmur. Bu əməliyyat geri qaytarılmır.
             </AlertDialogDescription>
             {dayHasBookings ? (
               <p className="rounded-xl border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
-                Bu xidmətin həmin gündə rezervasiyası var. Gözləyən və təsdiqlənmiş rezervasiyalar
-                avtomatik rədd ediləcək, müştərilərə «Xidmət təqvimi silindi» bildirişi göndəriləcək.
+                Bu xidmətin həmin gündə rezervasiyası var. «Yalnız bu gün» seçilərsə, gözləyən və
+                təsdiqlənmiş rezervasiyalar avtomatik rədd ediləcək, müştərilərə «Xidmət təqvimi
+                silindi» bildirişi göndəriləcək.
               </p>
             ) : null}
+            <p className="rounded-xl border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
+              «Bütün günlər» seçilərsə, bu xidmətin bugünkü və sonrakı günlərdəki gözləyən və
+              təsdiqlənmiş rezervasiyaları da eyni qayda ilə rədd edilir.
+            </p>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Ləğv et</AlertDialogCancel>
+          <div className="flex flex-col gap-2">
             <AlertDialogAction
-              className="bg-red-600 text-white hover:bg-red-700"
+              className="w-full border border-red-600/40 bg-background text-red-600 shadow-none hover:bg-red-600/10 hover:text-red-600 dark:border-red-400/40 dark:text-red-400 dark:hover:text-red-300"
               onClick={onDeleteDay}
             >
-              Sil
+              Yalnız bu gün
             </AlertDialogAction>
-          </AlertDialogFooter>
+            <AlertDialogAction
+              className="w-full bg-red-600 text-white shadow-none hover:bg-red-700"
+              onClick={onDeleteAll}
+            >
+              Bütün günlər
+            </AlertDialogAction>
+            <AlertDialogCancel className="mt-0 w-full">Ləğv et</AlertDialogCancel>
+          </div>
         </AlertDialogContent>
       </AlertDialog>
     </div>

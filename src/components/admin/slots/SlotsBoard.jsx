@@ -12,6 +12,7 @@ import { subscribeIndividualServices } from "@/lib/individual-services";
 import {
   changeStaffSlotCapacity,
   deleteStaffCalendar,
+  deleteStaffSlotsFromToday,
   fetchStaffSlotCoverage,
   fetchStaffSlots,
   setStaffSlotDayHidden,
@@ -247,6 +248,14 @@ export function SlotsBoard() {
                   ? "Xidmətin slotları silindi, rezervasiyalar rədd edildi"
                   : "Xidmətin slotları silindi",
               );
+            });
+          }}
+          onDeleteAll={() => {
+            const target = dayTarget(activeService);
+            if (!target) return;
+            change(async () => {
+              const body = await deleteStaffSlotsFromToday(target, profile?.branchId);
+              if (body?.message) toast.success(body.message);
             });
           }}
         />
