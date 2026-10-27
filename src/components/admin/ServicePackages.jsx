@@ -15,12 +15,13 @@ import {
 import { useLang } from "@/components/admin/LanguageProvider";
 
 function emptyCreate() {
-  return { name: "", price: "", active: true, selected: new Set() };
+  return { name: "", packageInfo: "", price: "", active: true, selected: new Set() };
 }
 
 function formFromPackage(pkg) {
   return {
     name: pkg.name || "",
+    packageInfo: pkg.packageInfo || "",
     price: pkg.price == null ? "" : String(pkg.price),
     active: pkg.active !== false,
     selected: new Set(
@@ -37,6 +38,7 @@ function sameIds(left, right) {
 
 function packageDirty(pkg, form) {
   if ((form.name || "") !== (pkg.name || "")) return true;
+  if ((form.packageInfo || "").trim() !== (pkg.packageInfo || "").trim()) return true;
   const savedPrice = pkg.price == null ? "" : String(pkg.price);
   if (String(form.price) !== savedPrice) return true;
   const savedSelected = new Set(
@@ -50,10 +52,12 @@ function PackageHead({
   variant,
   badge,
   name,
+  packageInfo,
   price,
   active,
   busy,
   onName,
+  onPackageInfo,
   onPrice,
   onActive,
 }) {
@@ -85,6 +89,18 @@ function PackageHead({
           )}
         />
       </div>
+      <textarea
+        value={packageInfo}
+        onChange={(e) => onPackageInfo(e.target.value.slice(0, 400))}
+        rows={2}
+        maxLength={400}
+        placeholder={uiText(lang, "Təsvir", "Description", "Описание")}
+        aria-label={uiText(lang, "Paket təsviri", "Package description", "Описание пакета")}
+        className={cn(
+          "w-full resize-none rounded-md border px-2 py-1 text-center text-[12px] leading-snug outline-none transition placeholder:font-medium",
+          "border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-foreground",
+        )}
+      />
       <div className="relative w-full max-w-[150px]">
         <Input
           type="number"
@@ -230,6 +246,7 @@ export function ServicePackages() {
     setError("");
     const body = {
       name: form.name.trim(),
+      packageInfo: form.packageInfo.trim(),
       price: priceNumber,
       serviceIds: [...form.selected],
     };
@@ -322,10 +339,14 @@ export function ServicePackages() {
                     variant={pkg ? "saved" : "create"}
                     badge={pkg ? savedBadge : createBadge}
                     name={form.name}
+                    packageInfo={form.packageInfo}
                     price={form.price}
                     active={pkg ? pkg.active !== false : form.active}
                     busy={pkg ? busyId === pkg.id : false}
                     onName={(name) => (pkg ? patchEdit(pkg, { name }) : patchCreate({ name }))}
+                    onPackageInfo={(packageInfo) =>
+                      pkg ? patchEdit(pkg, { packageInfo }) : patchCreate({ packageInfo })
+                    }
                     onPrice={(price) => (pkg ? patchEdit(pkg, { price }) : patchCreate({ price }))}
                     onActive={(active) =>
                       pkg ? setSavedActive(pkg, active) : patchCreate({ active })
