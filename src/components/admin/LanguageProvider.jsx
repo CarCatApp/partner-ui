@@ -586,6 +586,11 @@ const dict = {
     ru: "Сотрудничество с этим филиалом приостановлено",
   },
   "branches.switch": { az: "Şöbəni dəyiş", en: "Switch branch", ru: "Сменить филиал" },
+  "branches.back": {
+    az: "Şöbə cədvəlinə qayıt",
+    en: "Back to the branch list",
+    ru: "Вернуться к списку филиалов",
+  },
   "branches.empty": { az: "Şöbə tapılmadı", en: "No branches found", ru: "Филиалы не найдены" },
   "branches.loading": { az: "Şöbələr yüklənir", en: "Loading branches", ru: "Филиалы загружаются" },
   // Staff auth (carland_auth): login identity, forgot password, own password

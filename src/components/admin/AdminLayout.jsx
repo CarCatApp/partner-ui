@@ -3,6 +3,7 @@ import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider } from "./StaffProfileProvider";
 import { BookingArrivals } from "./BookingArrivals";
 import {
+  ArrowLeft,
   Bell,
   Building2,
   Moon,
@@ -65,6 +66,20 @@ export function AdminLayout({ children }) {
           <div className="mx-auto w-full max-w-[1760px] h-[88px] lg:h-[104px] px-4 sm:px-6 lg:px-10 grid grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[1fr_auto_1fr] items-center gap-3">
             {/* left: mobile menu + logo */}
             <div className="flex items-center gap-3 min-w-0">
+              {readSession().role === "PARTNER_ADMIN" &&
+              (pathname === "/dashboard" || pathname === "/") ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearSelectedBranch();
+                    window.location.href = appHref("/branches");
+                  }}
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {t("branches.back")}
+                </button>
+              ) : null}
               <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
                 <SheetTrigger asChild>
                   <button
