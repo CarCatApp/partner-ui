@@ -10,7 +10,7 @@ import {
   AuthSubmit,
   authInputClass,
 } from "@/components/auth/AuthLayout";
-import { login, saveLogin } from "@/lib/auth";
+import { login, panelEntryPath, saveLogin } from "@/lib/auth";
 import { ArrivalCard } from "@/components/admin/BookingArrivals";
 import { useTheme } from "@/components/admin/ThemeProvider";
 export const Route = createFileRoute("/login")({
@@ -68,7 +68,7 @@ function LoginPage() {
     try {
       const data = await login(loginValue, password);
       saveLogin(data, password);
-      window.location.replace(appHref(data.mustChangePassword ? "/change-password" : "/dashboard"));
+      window.location.replace(appHref(panelEntryPath()));
     } catch (err) {
       setError(err.message || "");
     } finally {

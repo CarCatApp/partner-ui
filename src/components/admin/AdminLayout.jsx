@@ -4,6 +4,7 @@ import { StaffProfileProvider } from "./StaffProfileProvider";
 import { BookingArrivals } from "./BookingArrivals";
 import {
   Bell,
+  Building2,
   Moon,
   Sun,
   Contrast,
@@ -18,8 +19,11 @@ import { useLang } from "./LanguageProvider";
 import { useEffect, useState } from "react";
 import { appHref } from "@/config";
 import {
+  clearSelectedBranch,
   isAuthed,
   needsPasswordChange,
+  readSelectedBranchId,
+  readSession,
   redirectIfAccessExpired,
   watchAccessExpiry,
 } from "@/lib/auth";
@@ -42,6 +46,10 @@ export function AdminLayout({ children }) {
     if (redirectIfAccessExpired()) return;
     if (!isAuthed()) {
       window.location.href = appHref(needsPasswordChange() ? "/change-password" : "/login");
+      return;
+    }
+    if (readSession().role === "PARTNER_ADMIN" && readSelectedBranchId() == null) {
+      window.location.href = appHref("/branches");
       return;
     }
     setReady(true);
@@ -163,6 +171,19 @@ export function AdminLayout({ children }) {
                     <StaffNameFields />
                   </div>
                   <div className="h-px bg-border my-1" />
+                  {readSession().role === "PARTNER_ADMIN" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearSelectedBranch();
+                        window.location.href = appHref("/branches");
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] transition-colors hover:bg-accent"
+                    >
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
+                      {t("branches.switch")}
+                    </button>
+                  ) : null}
                   <Link
                     to="/settings"
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] hover:bg-accent transition-colors"

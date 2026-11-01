@@ -12,6 +12,7 @@ import {
 } from "@/components/auth/AuthLayout";
 import {
   changePassword,
+  panelEntryPath,
   readSession,
   redirectIfAccessExpired,
   savePasswordChanged,
@@ -46,7 +47,7 @@ function ChangePasswordPage() {
     try {
       const data = await changePassword(session.token, session.currentPassword, newPassword);
       savePasswordChanged(data);
-      window.location.replace(appHref("/dashboard"));
+      window.location.replace(appHref(panelEntryPath()));
     } catch (err) {
       setError(err.message || "");
     } finally {

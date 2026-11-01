@@ -1,5 +1,11 @@
 import { apiBaseUrl } from "@/config";
-import { isCooperationSuspended, readSession, redirectIfAccessExpired, redirectToLogin } from "@/lib/auth";
+import {
+  isCooperationSuspended,
+  readSelectedBranchId,
+  readSession,
+  redirectIfAccessExpired,
+  redirectToLogin,
+} from "@/lib/auth";
 
 function readLang() {
   if (typeof window === "undefined") return "az";
@@ -28,9 +34,25 @@ async function apiMessage(res) {
   }
 }
 
+function withSelectedBranch(url) {
+  if (typeof url !== "string" || url.includes("/booking/staff/branches")) return url;
+  if (readSession().role !== "PARTNER_ADMIN") return url;
+  const branchId = readSelectedBranchId();
+  if (branchId == null) return url;
+  const hashAt = url.indexOf("#");
+  const bare = hashAt === -1 ? url : url.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : url.slice(hashAt);
+  const queryAt = bare.indexOf("?");
+  const path = queryAt === -1 ? bare : bare.slice(0, queryAt);
+  const params = new URLSearchParams(queryAt === -1 ? "" : bare.slice(queryAt + 1));
+  params.set("branchId", String(branchId));
+  const query = params.toString();
+  return query ? `${path}?${query}${hash}` : `${path}${hash}`;
+}
+
 async function staffFetch(url, options) {
   if (redirectIfAccessExpired()) return new Promise(() => {});
-  const res = await fetch(url, options);
+  const res = await fetch(withSelectedBranch(url), options);
   if (res.status === 401) {
     redirectToLogin();
     return new Promise(() => {});

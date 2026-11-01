@@ -8,6 +8,7 @@ const MUST_CHANGE = "staffMustChange";
 const CURRENT = "staffCurrentPassword";
 const NAME = "staffName";
 const ROLE = "staffRole";
+const BRANCH = "staffBranchId";
 
 function storage() {
   return typeof window === "undefined" ? null : window.sessionStorage;
@@ -56,6 +57,7 @@ export function saveLogin(data, password) {
   const name = [data.name, data.surname].filter(Boolean).join(" ");
   if (name) s.setItem(NAME, name);
   if (data.role) s.setItem(ROLE, data.role);
+  s.removeItem(BRANCH);
 }
 
 export function savePasswordChanged(data) {
@@ -73,6 +75,31 @@ export function clearSession() {
   s.removeItem(CURRENT);
   s.removeItem(NAME);
   s.removeItem(ROLE);
+  s.removeItem(BRANCH);
+}
+
+export function readSelectedBranchId() {
+  const raw = storage()?.getItem(BRANCH) || "";
+  if (!/^\d+$/.test(raw)) return null;
+  return Number(raw);
+}
+
+export function saveSelectedBranch(branchId) {
+  const s = storage();
+  if (!s || branchId == null) return;
+  s.setItem(BRANCH, String(branchId));
+}
+
+export function clearSelectedBranch() {
+  storage()?.removeItem(BRANCH);
+}
+
+/** First screen after a valid staff session. Partner admin picks a branch before the panel. */
+export function panelEntryPath() {
+  const session = readSession();
+  if (session.mustChange) return "/change-password";
+  if (session.role === "PARTNER_ADMIN" && readSelectedBranchId() == null) return "/branches";
+  return "/dashboard";
 }
 
 export function signOut() {

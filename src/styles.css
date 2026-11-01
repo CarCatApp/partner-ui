@@ -261,6 +261,11 @@
     color: var(--primary-foreground);
     border-color: var(--primary);
   }
+
+  .cursor-suspended,
+  .cursor-suspended * {
+    cursor: url("./assets/cursor-suspended.png") 16 16, not-allowed;
+  }
 }
 
 @keyframes accordion-down {

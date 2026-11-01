@@ -574,6 +574,20 @@ const dict = {
     en: "© 2026 CarCat · Premium service scheduling",
     ru: "© 2026 CarCat · Планирование сервиса",
   },
+  "branches.title": { az: "Şöbə seçin", en: "Choose a branch", ru: "Выберите филиал" },
+  "branches.subtitle": {
+    az: "Davam etmək üçün şöbəyə daxil olun.",
+    en: "Enter a branch to continue.",
+    ru: "Войдите в филиал, чтобы продолжить.",
+  },
+  "branches.suspended": {
+    az: "Bu şöbəniz ilə əməkdaşlıq dondurulub",
+    en: "Cooperation with this branch is suspended",
+    ru: "Сотрудничество с этим филиалом приостановлено",
+  },
+  "branches.switch": { az: "Şöbəni dəyiş", en: "Switch branch", ru: "Сменить филиал" },
+  "branches.empty": { az: "Şöbə tapılmadı", en: "No branches found", ru: "Филиалы не найдены" },
+  "branches.loading": { az: "Şöbələr yüklənir", en: "Loading branches", ru: "Филиалы загружаются" },
   // Staff auth (carland_auth): login identity, forgot password, own password
   "login.identity": {
     az: "Telefon və ya e-poçt",
