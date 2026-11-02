@@ -93,6 +93,9 @@ const dict = {
   },
   "bookings.count.one": { az: "rezerv", en: "booking", ru: "запись" },
   "bookings.count.many": { az: "rezerv", en: "bookings", ru: "записей" },
+  "bookings.prev": { az: "Əvvəlki səhifə", en: "Previous page", ru: "Предыдущая страница" },
+  "bookings.next": { az: "Növbəti səhifə", en: "Next page", ru: "Следующая страница" },
+  "bookings.page": { az: "Səhifə", en: "Page", ru: "Страница" },
   // Advanced filters
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },
   "vin.history.open": {

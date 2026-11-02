@@ -353,9 +353,24 @@ export async function fetchStaffCarHistory({ vin, carId, branchId }) {
   return res.json();
 }
 
-export async function fetchStaffBookings(branchId) {
-  const query = new URLSearchParams({ status: "board", page: "1", pageSize: "200" });
+export async function fetchStaffBookings({
+  branchId,
+  status = "pending",
+  page = 1,
+  vin,
+  plate,
+  firstName,
+  lastName,
+  phone,
+  dateFrom,
+  dateTo,
+} = {}) {
+  const query = new URLSearchParams({ status, page: String(page) });
   if (branchId != null) query.set("branchId", String(branchId));
+  const text = { vin, plate, firstName, lastName, phone, dateFrom, dateTo };
+  for (const [key, value] of Object.entries(text)) {
+    if (value != null && String(value).trim() !== "") query.set(key, String(value).trim());
+  }
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings?${query}`, {
     headers: authHeaders(),
   });

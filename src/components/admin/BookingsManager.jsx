@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Calendar, ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateLabel, weekdayLabel } from "@/lib/bookings-data";
 import {
@@ -16,7 +16,7 @@ import { useStaffProfile } from "./StaffProfileProvider";
 import { BookingFilters } from "./bookings/BookingFilters";
 import { BookingRow } from "./bookings/BookingRow";
 import { VinHistorySheet } from "./bookings/VinHistorySheet";
-import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
+import { useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 import { isHeadAdmin } from "@/lib/auth";
 
@@ -26,18 +26,6 @@ function durationOf(start, end) {
   const [eh, em] = end.split(":").map(Number);
   const mins = eh * 60 + em - (sh * 60 + sm);
   return `${mins > 0 ? mins : 30}m`;
-}
-
-/** Minutes from midnight. Unparseable times sort last. */
-function startMinutes(time) {
-  const match = /^(\d{1,2}):(\d{2})/.exec(time || "");
-  if (!match) return Number.MAX_SAFE_INTEGER;
-  return Number(match[1]) * 60 + Number(match[2]);
-}
-
-/** Earlier range start first. Same hour keeps a stable id order. */
-function byRangeStart(a, b) {
-  return startMinutes(a.time) - startMinutes(b.time) || Number(a.id) - Number(b.id);
 }
 
 function mapBooking(row) {
@@ -82,25 +70,72 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const { t, lang } = useLang();
   const { profile } = useStaffProfile();
   const filters = useBookingFilters();
+  const { vin, plate, firstName, lastName, phone, dateFrom, dateTo } = filters.values;
   const [data, setData] = useState([]);
+  const [counts, setCounts] = useState({ pending: 0, confirmed: 0, completed: 0, rejected: 0 });
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [reloadTick, setReloadTick] = useState(0);
   const [cancelNotes, setCancelNotes] = useState([]);
   const [noShowNotes, setNoShowNotes] = useState([]);
   const [filter, setFilter] = useState(initialFilter);
   const [collapsed, setCollapsed] = useState({});
   const [vinFocus, setVinFocus] = useState(null);
   const head = isHeadAdmin();
-  const load = () => {
-    fetchStaffBookings(head ? undefined : profile?.branchId)
-      .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
+  const effectiveFilter = lockedStatus ?? filter;
+  const filterKey = [vin, plate, firstName, lastName, phone, dateFrom, dateTo].join("\u0000");
+  const [debouncedKey, setDebouncedKey] = useState(filterKey);
+  const scopeKey = `${head ? "h" : profile?.branchId ?? ""}|${effectiveFilter}|${debouncedKey}`;
+  const prevScope = useRef(scopeKey);
+  const reload = () => setReloadTick((n) => n + 1);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedKey(filterKey), 300);
+    return () => clearTimeout(timer);
+  }, [filterKey]);
+  useEffect(() => subscribeBookingRefresh(reload), []);
+  useEffect(() => {
+    if (prevScope.current !== scopeKey) {
+      prevScope.current = scopeKey;
+      if (page !== 1) {
+        setPage(1);
+        return undefined;
+      }
+    }
+    let alive = true;
+    const [dVin, dPlate, dFirst, dLast, dPhone, dFrom, dTo] = debouncedKey.split("\u0000");
+    fetchStaffBookings({
+      branchId: head ? undefined : profile?.branchId,
+      status: effectiveFilter,
+      page,
+      vin: dVin,
+      plate: dPlate,
+      firstName: dFirst,
+      lastName: dLast,
+      phone: dPhone,
+      dateFrom: dFrom,
+      dateTo: dTo,
+    })
+      .then((body) => {
+        if (!alive) return;
+        setData((body?.items ?? []).map(mapBooking));
+        setCounts({
+          pending: body?.pending ?? 0,
+          confirmed: body?.confirmed ?? 0,
+          completed: body?.completed ?? 0,
+          rejected: body?.rejected ?? 0,
+        });
+        setTotalPages(body?.totalPages || 1);
+        if (body?.page && body.page !== page) setPage(body.page);
+      })
       .catch((err) => {
+        if (!alive) return;
         setData([]);
         toast.error(err instanceof Error ? err.message : "");
       });
-  };
-  useEffect(() => {
-    load();
-    return subscribeBookingRefresh(load);
-  }, [head, profile?.branchId]);
+    return () => {
+      alive = false;
+    };
+  }, [scopeKey, page, reloadTick, debouncedKey, effectiveFilter, head, profile?.branchId]);
   useEffect(() => {
     fetchStaffNotes("reject")
       .then((body) => setCancelNotes(body?.items ?? []))
@@ -109,23 +144,17 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       .then((body) => setNoShowNotes(body?.items ?? []))
       .catch(() => setNoShowNotes([]));
   }, [profile?.branchId]);
-  const effectiveFilter = lockedStatus ?? filter;
-  /**
-   * Completed and rejected days run newest first. Every day still lists the earlier range start first,
-   * not the booking's creation time.
-   */
+  /** Server order: appointment day, then range start. Completed and rejected days are newest first. */
   const grouped = useMemo(() => {
-    const map = new Map();
+    const groups = [];
     for (const b of data) {
-      if (!matchesStatus(b, effectiveFilter) || !filters.matches(b)) continue;
-      if (!map.has(b.date)) map.set(b.date, []);
-      map.get(b.date).push(b);
+      const key = b.date || "";
+      const last = groups[groups.length - 1];
+      if (!last || last[0] !== key) groups.push([key, [b]]);
+      else last[1].push(b);
     }
-    for (const items of map.values()) items.sort(byRangeStart);
-    const byDay = ([a], [b]) => a.localeCompare(b);
-    const newestDayFirst = effectiveFilter === "completed" || effectiveFilter === "rejected";
-    return Array.from(map.entries()).sort(newestDayFirst ? (a, b) => byDay(b, a) : byDay);
-  }, [data, effectiveFilter, filters.matches]);
+    return groups;
+  }, [data]);
   /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
   const updateStatus = async (id, status, payload) => {
     try {
@@ -133,7 +162,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       else if (status === "canceled") await rejectStaffBooking(id, payload || {});
       else if (status === "completed") await completeStaffBooking(id, payload);
       else if (status === "no_show") await noShowStaffBooking(id, payload || {});
-      load();
+      reload();
       return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "");
@@ -143,7 +172,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const hideBooking = async (id) => {
     try {
       await hideStaffBooking(id);
-      load();
+      reload();
       return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "");
@@ -157,7 +186,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           filters={filters}
           filter={filter}
           onFilterChange={setFilter}
-          data={data}
+          counts={counts}
           t={t}
         />
       )}
@@ -193,11 +222,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
                 </div>
                 <div className="min-w-0">
                   <div className="text-[14.5px] font-semibold tracking-tight truncate">
-                    {formatDateLabel(date, lang)}
+                    {date ? formatDateLabel(date, lang) : "—"}
                   </div>
                   <div className="text-[11.5px] text-muted-foreground">
-                    {weekdayLabel(date, lang)}
-                    <span className="sm:hidden"> · {countLabel}</span>
+                    {date ? weekdayLabel(date, lang) : null}
+                    {date ? <span className="sm:hidden"> · {countLabel}</span> : <span className="sm:hidden">{countLabel}</span>}
                   </div>
                 </div>
                 <div className="ml-auto flex items-center gap-3 shrink-0">
@@ -232,6 +261,32 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           );
         })}
       </div>
+
+      {totalPages > 1 && (
+        <nav aria-label={t("bookings.page")} className="flex items-center justify-center gap-3">
+          <button
+            type="button"
+            aria-label={t("bookings.prev")}
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent disabled:opacity-40"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <span className="min-w-24 text-center text-[13px] font-semibold tabular-nums text-foreground">
+            {t("bookings.page")} {page} / {totalPages}
+          </span>
+          <button
+            type="button"
+            aria-label={t("bookings.next")}
+            disabled={page >= totalPages}
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-accent disabled:opacity-40"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </nav>
+      )}
 
       <VinHistorySheet
         focus={vinFocus}
