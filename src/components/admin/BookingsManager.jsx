@@ -140,13 +140,19 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     })
       .then((body) => {
         if (!alive) return;
-        setData((body?.items ?? []).map(mapBooking));
-        setCounts({
-          pending: body?.pending ?? 0,
-          confirmed: body?.confirmed ?? 0,
-          completed: body?.completed ?? 0,
-          rejected: body?.rejected ?? 0,
-        });
+        const rows = (body?.items ?? []).map(mapBooking);
+        const next = {
+          pending: Number(body?.pending ?? 0),
+          confirmed: Number(body?.confirmed ?? 0),
+          completed: Number(body?.completed ?? 0),
+          rejected: Number(body?.rejected ?? 0),
+        };
+        if (next[effectiveFilter] != null) {
+          const onPage = rows.filter((row) => matchesStatus(row, effectiveFilter)).length;
+          next[effectiveFilter] = Math.max(next[effectiveFilter], onPage);
+        }
+        setData(rows);
+        setCounts(next);
         setTotalPages(body?.totalPages || 1);
         if (body?.page && body.page !== page) setPage(body.page);
       })
