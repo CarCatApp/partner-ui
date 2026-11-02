@@ -100,24 +100,26 @@ export function requestOf(booking) {
     ...(packageName ? { packageName } : {}),
     ...(services.length ? { services } : {}),
     ...(repair ? { detail: inspection.message } : {}),
-    createdAt: inspection?.createdAt || null,
   };
 }
-/**
- * Deterministic "sorğu yaradıldı" timestamp: a few days/hours before the
- * service date, derived from the booking id so it never changes between renders.
- */
-export function requestCreatedAt(id, serviceDate) {
-  const h = hash(`${id}:created`);
-  const daysBefore = 1 + (h % 12);
-  const hour = 8 + ((h >>> 4) % 12);
-  const minute = (h >>> 9) % 60;
-  const d = new Date(`${serviceDate}T00:00:00`);
-  d.setDate(d.getDate() - daysBefore);
-  d.setHours(hour, minute, 0, 0);
-  return d;
-}
-/** "14 Aug 2026, 11:35" */
-export function formatCreatedAt(d) {
-  return `${d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+/** "02 Nov 2026, 06:16" in the branch timezone. 24-hour clock. */
+export function formatCreatedAt(value, timeZone = "Asia/Baku") {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const zone = timeZone || "Asia/Baku";
+  const date = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: zone,
+  }).format(d);
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: zone,
+  }).formatToParts(d);
+  const hour = (parts.find((part) => part.type === "hour")?.value ?? "00").padStart(2, "0");
+  const minute = (parts.find((part) => part.type === "minute")?.value ?? "00").padStart(2, "0");
+  return `${date}, ${hour}:${minute}`;
 }

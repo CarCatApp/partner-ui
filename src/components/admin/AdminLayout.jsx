@@ -22,6 +22,7 @@ import { appHref } from "@/config";
 import {
   clearSelectedBranch,
   isAuthed,
+  isHeadAdmin,
   needsPasswordChange,
   readSelectedBranchId,
   readSession,
@@ -37,6 +38,12 @@ const tabs = [
   { to: "/slots", labelKey: "sidebar.slots", icon: CalendarClock },
   { to: "/catalog", labelKey: "sidebar.catalog", icon: Settings },
 ];
+
+function headMayOpen(pathname) {
+  const path = String(pathname || "").replace(/\/$/, "") || "/";
+  return path === "/" || path === "/dashboard" || path.endsWith("/dashboard")
+    || path === "/vin-history" || path.endsWith("/vin-history");
+}
 export function AdminLayout({ children }) {
   const { theme, toggle } = useTheme();
   const { lang, setLang, t } = useLang();
@@ -56,10 +63,16 @@ export function AdminLayout({ children }) {
     setReady(true);
     return watchAccessExpiry();
   }, []);
+  useEffect(() => {
+    if (!ready || !isHeadAdmin()) return;
+    if (!headMayOpen(pathname)) window.location.href = appHref("/dashboard");
+  }, [ready, pathname]);
   if (!ready) return null;
+  const head = isHeadAdmin();
+  const visibleTabs = head ? tabs.filter((tab) => tab.to === "/dashboard") : tabs;
   return (
     <StaffProfileProvider>
-      <BookingArrivals />
+      {head ? null : <BookingArrivals />}
       <div className="min-h-screen w-full flex flex-col bg-background">
         {/* Airbnb-style top navigation */}
         <header className="sticky top-0 z-30 border-b border-border bg-background">
@@ -104,7 +117,7 @@ export function AdminLayout({ children }) {
 
             {/* center: tabs (desktop) */}
             <nav className="hidden lg:flex items-center justify-center gap-8">
-              {tabs.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const active = pathname === tab.to || (tab.to === "/dashboard" && pathname === "/");
                 return (
                   <Link
@@ -199,6 +212,7 @@ export function AdminLayout({ children }) {
                       {t("branches.switch")}
                     </button>
                   ) : null}
+                  {head ? null : (
                   <Link
                     to="/settings"
                     className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] hover:bg-accent transition-colors"
@@ -206,6 +220,7 @@ export function AdminLayout({ children }) {
                     <Settings className="h-4 w-4 text-muted-foreground" />
                     {t("sidebar.settings")}
                   </Link>
+                  )}
                   <button
                     onClick={() => {
                       import("@/lib/auth").then((m) => {

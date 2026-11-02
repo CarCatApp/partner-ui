@@ -18,6 +18,7 @@ import { BookingRow } from "./bookings/BookingRow";
 import { VinHistorySheet } from "./bookings/VinHistorySheet";
 import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
+import { isHeadAdmin } from "@/lib/auth";
 
 function durationOf(start, end) {
   if (!start || !end) return "30m";
@@ -69,6 +70,11 @@ function mapBooking(row) {
     status,
     bookingMode: row.bookingMode,
     cancelReason: row.cancelNote || "",
+    createdAt: row.createdAt || null,
+    timezone: row.timezone || "Asia/Baku",
+    branchId: row.branchId ?? null,
+    branchName: row.branchName || "",
+    completionMode: row.completionMode || "",
   };
 }
 
@@ -82,8 +88,9 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const [filter, setFilter] = useState(initialFilter);
   const [collapsed, setCollapsed] = useState({});
   const [vinFocus, setVinFocus] = useState(null);
+  const head = isHeadAdmin();
   const load = () => {
-    fetchStaffBookings(profile?.branchId)
+    fetchStaffBookings(head ? undefined : profile?.branchId)
       .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
       .catch((err) => {
         setData([]);
@@ -93,7 +100,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   useEffect(() => {
     load();
     return subscribeBookingRefresh(load);
-  }, [profile?.branchId]);
+  }, [head, profile?.branchId]);
   useEffect(() => {
     fetchStaffNotes("reject")
       .then((body) => setCancelNotes(body?.items ?? []))
@@ -228,8 +235,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
 
       <VinHistorySheet
         focus={vinFocus}
-        branchId={profile?.branchId}
-        branchName={profile?.name || ""}
+        branchId={head ? vinFocus?.branchId : profile?.branchId}
+        branchName={head ? vinFocus?.branchName || "" : profile?.name || ""}
         onOpenChange={(open) => {
           if (!open) setVinFocus(null);
         }}

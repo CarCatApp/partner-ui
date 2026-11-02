@@ -94,10 +94,15 @@ export function clearSelectedBranch() {
   storage()?.removeItem(BRANCH);
 }
 
+export function isHeadAdmin() {
+  return readSession().role === "HEAD_ADMIN";
+}
+
 /** First screen after a valid staff session. Partner admin picks a branch before the panel. */
 export function panelEntryPath() {
   const session = readSession();
   if (session.mustChange) return "/change-password";
+  if (session.role === "HEAD_ADMIN") return "/dashboard";
   if (session.role === "PARTNER_ADMIN" && readSelectedBranchId() == null) return "/branches";
   return "/dashboard";
 }

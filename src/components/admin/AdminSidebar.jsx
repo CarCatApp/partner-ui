@@ -3,7 +3,7 @@ import { CompanyMark } from "./CompanyMark";
 import { Building2, LayoutDashboard, Settings, LogOut, CalendarClock, SlidersHorizontal } from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { appHref } from "@/config";
-import { clearSelectedBranch, readSession } from "@/lib/auth";
+import { clearSelectedBranch, isHeadAdmin, readSession } from "@/lib/auth";
 import { StaffIdentity } from "./StaffIdentity";
 const items = [
   { to: "/dashboard", labelKey: "sidebar.dashboard", icon: LayoutDashboard },
@@ -21,7 +21,7 @@ export function SidebarContent({ onNavigate } = {}) {
       </div>
 
       <nav className="flex-1 px-3 py-5 space-y-1">
-        {items.map((it) => {
+        {(isHeadAdmin() ? items.filter((it) => it.to === "/dashboard") : items).map((it) => {
           const active = pathname === it.to || (it.to === "/dashboard" && pathname === "/");
           const Icon = it.icon;
           return (

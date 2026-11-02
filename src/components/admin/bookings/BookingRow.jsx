@@ -22,6 +22,7 @@ import { ServiceKindBadge, ServicePopover } from "./ServicePopover";
 import { VehiclePopover } from "./VehiclePopover";
 import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
+import { isHeadAdmin } from "@/lib/auth";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
   const instant = mode === "instant";
@@ -109,6 +110,11 @@ function HideButton({ t, disabled, onClick }) {
 }
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide } = props;
+  const branchMark = isHeadAdmin() && b.branchName ? (
+    <span className="inline-flex max-w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+      {b.branchName}
+    </span>
+  ) : null;
   const openVin = b.vin?.trim() && onVinClick ? () => onVinClick(b) : undefined;
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
@@ -177,8 +183,11 @@ export function BookingRow(props) {
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
               {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
             </div>
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20">
-              <span className="text-[12.5px] font-bold tabular-nums text-primary">{b.time}</span>
+            <div className="inline-flex flex-col items-start gap-1">
+              {branchMark}
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/20">
+                <span className="text-[12.5px] font-bold tabular-nums text-primary">{b.time}</span>
+              </div>
             </div>
           </div>
           <div className="shrink-0 flex items-center gap-2">
@@ -237,7 +246,8 @@ export function BookingRow(props) {
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
         </div>
-        <div className="w-[96px] shrink-0">
+        <div className="w-[128px] shrink-0 flex flex-col gap-1">
+          {branchMark}
           <span className="text-[13.5px] font-semibold tabular-nums">{b.time}</span>
         </div>
         <div className="w-[210px] shrink-0">

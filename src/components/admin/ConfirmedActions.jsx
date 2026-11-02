@@ -17,7 +17,7 @@ import { MenuItem } from "./confirmed/fields";
 export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
   const { profile } = useStaffProfile();
-  const detailed = profile?.completionMode === "detailed";
+  const detailed = (booking.completionMode || profile?.completionMode) === "detailed";
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
   const close = () => setMode(null);

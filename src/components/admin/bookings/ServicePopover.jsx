@@ -1,7 +1,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { PopoverArrow, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatCreatedAt, requestCreatedAt, requestOf } from "@/lib/booking-request";
+import { formatCreatedAt, requestOf } from "@/lib/booking-request";
 import { HoverPopover } from "./HoverPopover";
 
 /** Shared popover that shows the service details for a booking. */
@@ -36,11 +36,7 @@ export function ServiceKindBadge({ booking }) {
 
 function ServiceDetails({ booking, showKind }) {
   const req = requestOf(booking);
-  const createdAt = req.createdAt
-    ? formatCreatedAt(new Date(req.createdAt))
-    : booking.date
-      ? formatCreatedAt(requestCreatedAt(booking.id, booking.date))
-      : null;
+  const createdAt = booking.createdAt ? formatCreatedAt(booking.createdAt, booking.timezone) : null;
   const hasBody = Boolean(showKind || req.packageName || req.services?.length || req.detail);
   return (
     <div>
