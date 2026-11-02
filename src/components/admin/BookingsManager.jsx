@@ -5,6 +5,7 @@ import { formatDateLabel, weekdayLabel } from "@/lib/bookings-data";
 import {
   acceptStaffBooking,
   completeStaffBooking,
+  fetchHeadBookings,
   fetchStaffBookings,
   fetchStaffNotes,
   hideStaffBooking,
@@ -16,7 +17,7 @@ import { useStaffProfile } from "./StaffProfileProvider";
 import { BookingFilters } from "./bookings/BookingFilters";
 import { BookingRow } from "./bookings/BookingRow";
 import { VinHistorySheet } from "./bookings/VinHistorySheet";
-import { useBookingFilters } from "./bookings/useBookingFilters";
+import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 import { isHeadAdmin } from "@/lib/auth";
 
@@ -26,6 +27,16 @@ function durationOf(start, end) {
   const [eh, em] = end.split(":").map(Number);
   const mins = eh * 60 + em - (sh * 60 + sm);
   return `${mins > 0 ? mins : 30}m`;
+}
+
+function startMinutes(time) {
+  const match = /^(\d{1,2}):(\d{2})/.exec(time || "");
+  if (!match) return Number.MAX_SAFE_INTEGER;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function byRangeStart(a, b) {
+  return startMinutes(a.time) - startMinutes(b.time) || Number(a.id) - Number(b.id);
 }
 
 function mapBooking(row) {
@@ -85,15 +96,28 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const effectiveFilter = lockedStatus ?? filter;
   const filterKey = [vin, plate, firstName, lastName, phone, dateFrom, dateTo].join("\u0000");
   const [debouncedKey, setDebouncedKey] = useState(filterKey);
-  const scopeKey = `${head ? "h" : profile?.branchId ?? ""}|${effectiveFilter}|${debouncedKey}`;
+  const scopeKey = `${effectiveFilter}|${debouncedKey}`;
   const prevScope = useRef(scopeKey);
-  const reload = () => setReloadTick((n) => n + 1);
   useEffect(() => {
+    if (!head) return undefined;
     const timer = setTimeout(() => setDebouncedKey(filterKey), 300);
     return () => clearTimeout(timer);
-  }, [filterKey]);
-  useEffect(() => subscribeBookingRefresh(reload), []);
+  }, [head, filterKey]);
   useEffect(() => {
+    if (head) return undefined;
+    const load = () => {
+      fetchStaffBookings(profile?.branchId)
+        .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
+        .catch((err) => {
+          setData([]);
+          toast.error(err instanceof Error ? err.message : "");
+        });
+    };
+    load();
+    return subscribeBookingRefresh(load);
+  }, [head, profile?.branchId]);
+  useEffect(() => {
+    if (!head) return undefined;
     if (prevScope.current !== scopeKey) {
       prevScope.current = scopeKey;
       if (page !== 1) {
@@ -103,8 +127,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     }
     let alive = true;
     const [dVin, dPlate, dFirst, dLast, dPhone, dFrom, dTo] = debouncedKey.split("\u0000");
-    fetchStaffBookings({
-      branchId: head ? undefined : profile?.branchId,
+    fetchHeadBookings({
       status: effectiveFilter,
       page,
       vin: dVin,
@@ -135,7 +158,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     return () => {
       alive = false;
     };
-  }, [scopeKey, page, reloadTick, debouncedKey, effectiveFilter, head, profile?.branchId]);
+  }, [head, scopeKey, page, reloadTick, debouncedKey, effectiveFilter]);
+  useEffect(() => {
+    if (!head) return undefined;
+    return subscribeBookingRefresh(() => setReloadTick((n) => n + 1));
+  }, [head]);
   useEffect(() => {
     fetchStaffNotes("reject")
       .then((body) => setCancelNotes(body?.items ?? []))
@@ -144,17 +171,40 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       .then((body) => setNoShowNotes(body?.items ?? []))
       .catch(() => setNoShowNotes([]));
   }, [profile?.branchId]);
-  /** Server order: appointment day, then range start. Completed and rejected days are newest first. */
-  const grouped = useMemo(() => {
-    const groups = [];
-    for (const b of data) {
-      const key = b.date || "";
-      const last = groups[groups.length - 1];
-      if (!last || last[0] !== key) groups.push([key, [b]]);
-      else last[1].push(b);
+  const refreshList = () => {
+    if (isHeadAdmin()) {
+      setReloadTick((n) => n + 1);
+      return;
     }
-    return groups;
-  }, [data]);
+    fetchStaffBookings(profile?.branchId)
+      .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
+      .catch((err) => {
+        setData([]);
+        toast.error(err instanceof Error ? err.message : "");
+      });
+  };
+  const grouped = useMemo(() => {
+    if (head) {
+      const groups = [];
+      for (const b of data) {
+        const key = b.date || "";
+        const last = groups[groups.length - 1];
+        if (!last || last[0] !== key) groups.push([key, [b]]);
+        else last[1].push(b);
+      }
+      return groups;
+    }
+    const map = new Map();
+    for (const b of data) {
+      if (!b.date || !matchesStatus(b, effectiveFilter) || !filters.matches(b)) continue;
+      if (!map.has(b.date)) map.set(b.date, []);
+      map.get(b.date).push(b);
+    }
+    for (const items of map.values()) items.sort(byRangeStart);
+    const byDay = ([a], [b]) => a.localeCompare(b);
+    const newestDayFirst = effectiveFilter === "completed" || effectiveFilter === "rejected";
+    return Array.from(map.entries()).sort(newestDayFirst ? (a, b) => byDay(b, a) : byDay);
+  }, [data, effectiveFilter, filters.matches, head]);
   /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
   const updateStatus = async (id, status, payload) => {
     try {
@@ -162,7 +212,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       else if (status === "canceled") await rejectStaffBooking(id, payload || {});
       else if (status === "completed") await completeStaffBooking(id, payload);
       else if (status === "no_show") await noShowStaffBooking(id, payload || {});
-      reload();
+      refreshList();
       return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "");
@@ -172,7 +222,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const hideBooking = async (id) => {
     try {
       await hideStaffBooking(id);
-      reload();
+      refreshList();
       return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "");
@@ -186,7 +236,9 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           filters={filters}
           filter={filter}
           onFilterChange={setFilter}
+          data={head ? null : data}
           counts={counts}
+          serverCounts={head}
           t={t}
         />
       )}
@@ -262,7 +314,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
         })}
       </div>
 
-      {totalPages > 1 && (
+      {head && totalPages > 1 && (
         <nav aria-label={t("bookings.page")} className="flex items-center justify-center gap-3">
           <button
             type="button"

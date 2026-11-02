@@ -8,19 +8,21 @@ import {
   Search as SearchIcon,
   User,
 } from "lucide-react";
-import { FILTER_DEFS } from "./useBookingFilters";
+import { FILTER_DEFS, matchesStatus } from "./useBookingFilters";
 const INPUT =
   "h-11 w-full rounded-xl bg-background/60 border border-border px-3.5 text-[13px] outline-none placeholder:text-muted-foreground focus:border-primary/60 focus:ring-2 focus:ring-primary/15 transition-all";
 const ICON =
   "absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none";
-export function BookingFilters({ filters, filter, onFilterChange, counts, t }) {
+export function BookingFilters({ filters, filter, onFilterChange, data, counts, serverCounts = false, t }) {
   const [open, setOpen] = useState(false);
-  const { values, setters, reset } = filters;
+  const { values, setters, matches, reset } = filters;
   const resetAll = () => {
     reset();
     onFilterChange("all");
   };
-  const countFor = (f) => Number(counts?.[f.value] ?? 0);
+  const countFor = (f) => serverCounts
+    ? Number(counts?.[f.value] ?? 0)
+    : (data || []).filter((b) => matchesStatus(b, f) && matches(b)).length;
   return (
     <div className="glass rounded-2xl p-4 sm:p-5 space-y-4">
       {/* Mobile: filter toggle bar */}
