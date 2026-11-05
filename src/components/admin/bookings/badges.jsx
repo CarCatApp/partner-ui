@@ -15,21 +15,27 @@ export function ResCode({ booking }) {
     </button>
   );
 }
-export function PlateBadge({ value }) {
+export function PlateBadge({ value, className = "" }) {
   return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-foreground/[0.06] border border-border font-mono text-[12px] font-semibold tracking-wider text-foreground">
-      {value}
+    <span
+      title={value}
+      className={cn(
+        "inline-flex min-w-0 items-center overflow-hidden rounded-md border border-border bg-foreground/[0.06] px-2 py-0.5 font-mono text-[12px] font-semibold tracking-wider text-foreground",
+        className,
+      )}
+    >
+      <span className="min-w-0 truncate">{value}</span>
     </span>
   );
 }
 export function VinBadge({ value, className = "", onClick, ...rest }) {
   const cls = cn(
-    "inline-flex items-center px-2 py-0.5 rounded-md bg-foreground/[0.06] border border-foreground/15 font-mono text-[11.5px] font-semibold tracking-wider text-foreground",
+    "inline-flex min-w-0 items-center overflow-hidden rounded-md border border-foreground/15 bg-foreground/[0.06] px-2 py-0.5 font-mono text-[11.5px] font-semibold tracking-wider text-foreground",
     onClick &&
       "cursor-pointer transition-colors hover:border-primary/50 hover:bg-foreground/10 hover:text-primary",
     className,
   );
-  const label = <span className="truncate">{value}</span>;
+  const label = <span className="min-w-0 truncate">{value}</span>;
   if (!onClick) return <span className={cls}>{label}</span>;
   return (
     <button type="button" onClick={onClick} className={cls} {...rest}>

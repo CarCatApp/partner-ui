@@ -28,15 +28,19 @@ import { isHeadAdmin } from "@/lib/auth";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
   const instant = mode === "instant";
+  const label = instant ? t("mode.instant") : t("mode.approval");
   return (
     <span
+      title={label}
       className={cn(
-        "text-[10px] font-semibold inline-flex items-center gap-1.5",
+        "inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 text-[10px] font-semibold",
         instant ? "text-blue-600" : "text-pink-600",
       )}
     >
-      <span className={cn("w-1.5 h-1.5 rounded-full", instant ? "bg-blue-500" : "bg-pink-500")} />
-      {instant ? t("mode.instant") : t("mode.approval")}
+      <span
+        className={cn("h-1.5 w-1.5 shrink-0 rounded-full", instant ? "bg-blue-500" : "bg-pink-500")}
+      />
+      <span className="truncate">{label}</span>
     </span>
   );
 }
@@ -134,7 +138,10 @@ function RestoreButton({ t, disabled, onClick }) {
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide, onRestore } = props;
   const branchMark = isHeadAdmin() && b.branchName ? (
-    <span className="inline-flex max-w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
+    <span
+      title={b.branchName}
+      className="block w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-foreground"
+    >
       {b.branchName}
     </span>
   ) : null;
@@ -193,13 +200,18 @@ export function BookingRow(props) {
       </button>
     </CustomerPopover>
   );
-  const vehicle = (
+  const vehicle = (className) => (
     <VehiclePopover booking={b}>
-      <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left rounded-lg px-1 -mx-1 py-0.5 hover:bg-accent/40 transition-colors">
+      <button
+        className={cn(
+          "flex min-w-0 items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-accent/40 transition-colors",
+          className,
+        )}
+      >
         <BrandBadge brand={b.brand} brandId={b.car?.brandId} />
-        <div className="min-w-0 flex-1">
-          <div className="text-[13px] font-semibold truncate leading-tight">{b.brand}</div>
-          <div className="text-[11px] text-muted-foreground truncate leading-tight">{b.model}</div>
+        <div className="min-w-0">
+          <div className="truncate text-[13px] font-semibold leading-tight">{b.brand}</div>
+          <div className="truncate text-[11px] leading-tight text-muted-foreground">{b.model}</div>
         </div>
       </button>
     </VehiclePopover>
@@ -255,7 +267,7 @@ export function BookingRow(props) {
 
         <div className="rounded-xl border border-border bg-background/40 p-2.5 space-y-2">
           <div className="flex items-center gap-2.5">
-            {vehicle}
+            {vehicle("flex-1 text-left")}
             <PlateBadge value={b.plate} />
             <CopyBtn value={b.plate} />
           </div>
@@ -274,51 +286,62 @@ export function BookingRow(props) {
         </div>
       </div>
 
-      {/* DESKTOP ROW */}
-      <div className="hidden sm:flex w-full px-5 py-4 items-center gap-4 hover:bg-accent/20 transition-colors">
-        {lead}
-        <div className="w-[112px] shrink-0 flex flex-col gap-1">
+      {/* DESKTOP ROW. Fixed columns so a long label cannot push the next field. */}
+      <div
+        className="hidden w-max min-w-full items-center gap-x-3 px-5 py-4 hover:bg-accent/20 sm:grid"
+        style={{
+          gridTemplateColumns: "72px 132px 120px 176px 148px 168px 148px 196px 176px",
+        }}
+      >
+        <div className="flex min-w-0 items-center justify-center overflow-hidden">{lead}</div>
+        <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
           <ServicePopover booking={b} showKind>
             <ResCode booking={b} />
           </ServicePopover>
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
         </div>
-        <div className="w-[128px] shrink-0 flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
           {branchMark}
-          <span className="text-[13.5px] font-semibold tabular-nums">{b.time}</span>
+          <span className="text-center text-[13.5px] font-semibold tabular-nums">{b.time}</span>
         </div>
-        <div className="w-[210px] shrink-0">
-          <ServiceKindBadge booking={b} />
+        <div className="min-w-0 overflow-hidden">
+          <ServiceKindBadge booking={b} truncate />
         </div>
-        <CustomerStatusBadge status={b.customerStatus} />
-
-        {avatar(40)}
-
-        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_215px] gap-3 items-center">
-          <div className="min-w-0">
-            <CustomerPopover booking={b} t={t}>
-              <button className="text-left text-[13.5px] font-medium truncate hover:text-primary transition-colors max-w-full">
-                {label}
-              </button>
-            </CustomerPopover>
+        <div className="min-w-0 overflow-hidden">
+          <CustomerStatusBadge status={b.customerStatus} className="w-full" />
+        </div>
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+          {avatar(40)}
+          <CustomerPopover booking={b} t={t}>
+            <button
+              title={label}
+              className="min-w-0 flex-1 truncate text-center text-[13.5px] font-medium hover:text-primary"
+            >
+              {label}
+            </button>
+          </CustomerPopover>
+        </div>
+        <div className="min-w-0 overflow-hidden">
+          {vehicle("w-full justify-center text-center")}
+        </div>
+        <div className="flex min-w-0 flex-col items-center gap-1.5 overflow-hidden">
+          <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
+            <VinBadge
+              value={b.vin}
+              title={b.vin}
+              className="max-w-[calc(100%-1.75rem)]"
+              onClick={openVin}
+              aria-label={t("vin.history.open")}
+            />
+            <CopyBtn value={b.vin} />
           </div>
-
-          <div className="min-w-0 hidden md:flex">{vehicle}</div>
-
-          <div className="min-w-0 hidden md:flex flex-col gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <VinBadge value={b.vin} onClick={openVin} aria-label={t("vin.history.open")} />
-              <CopyBtn value={b.vin} />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <PlateBadge value={b.plate} />
-              <CopyBtn value={b.plate} />
-            </div>
+          <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
+            <PlateBadge value={b.plate} className="max-w-[calc(100%-1.75rem)]" />
+            <CopyBtn value={b.plate} />
           </div>
         </div>
-
-        <div className="w-[150px] shrink-0 flex items-center justify-end gap-2">
+        <div className="flex min-w-0 items-center justify-center gap-2 overflow-hidden">
           {chatBtn}
           {status}
         </div>

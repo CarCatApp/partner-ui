@@ -7,15 +7,18 @@ const TONE = {
 };
 
 /** Green new, yellow old, gray when the VIN has no decision yet. */
-export function CustomerStatusBadge({ status }) {
+export function CustomerStatusBadge({ status, className }) {
+  const label = customerStatusLabel(status);
   return (
     <span
+      title={label}
       className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 py-1 text-[12px] font-semibold leading-none",
+        "inline-flex min-w-0 items-center justify-center rounded-lg px-2.5 py-1 text-[12px] font-semibold leading-none",
         TONE[status] || "bg-neutral-200 text-neutral-950 dark:bg-neutral-700 dark:text-neutral-50",
+        className,
       )}
     >
-      {customerStatusLabel(status)}
+      <span className="min-w-0 max-w-full truncate">{label}</span>
     </span>
   );
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { Check } from "lucide-react";
 import { PopoverArrow, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatCreatedAt, requestOf } from "@/lib/booking-request";
+import { cn } from "@/lib/utils";
 import { HoverPopover } from "./HoverPopover";
 
 /** Shared popover that shows the service details for a booking. */
@@ -23,12 +24,18 @@ export function ServicePopover({ booking, children, showKind = false }) {
 }
 
 /** Which of the two bookable service types this reservation belongs to. */
-export function ServiceKindBadge({ booking }) {
+export function ServiceKindBadge({ booking, truncate = false }) {
   const req = requestOf(booking);
   return (
     <ServicePopover booking={booking}>
-      <button className="inline-flex max-w-full items-center text-left text-[13.5px] font-medium leading-snug text-foreground underline decoration-dotted decoration-foreground/70 underline-offset-[5px] transition-colors hover:text-foreground">
-        <span className="line-clamp-2">{req.label}</span>
+      <button
+        title={req.label}
+        className={cn(
+          "max-w-full text-[13.5px] font-medium text-foreground underline decoration-dotted decoration-foreground/70 underline-offset-[5px] transition-colors hover:text-foreground",
+          truncate ? "block w-full truncate text-center" : "inline-flex items-center text-left",
+        )}
+      >
+        {truncate ? req.label : <span className="line-clamp-2">{req.label}</span>}
       </button>
     </ServicePopover>
   );
