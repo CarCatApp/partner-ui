@@ -286,11 +286,12 @@ export function BookingRow(props) {
         </div>
       </div>
 
-      {/* DESKTOP ROW. Fixed columns so a long label cannot push the next field. */}
+      {/* DESKTOP ROW. Shares the card width. A long label truncates inside its column. */}
       <div
-        className="hidden w-max min-w-full items-center gap-x-3 px-5 py-4 hover:bg-accent/20 sm:grid"
+        className="hidden w-full min-w-0 items-center gap-x-3 px-5 py-4 hover:bg-accent/20 sm:grid"
         style={{
-          gridTemplateColumns: "72px 132px 120px 176px 148px 168px 148px 196px 176px",
+          gridTemplateColumns:
+            "minmax(0,18fr) minmax(0,33fr) minmax(0,30fr) minmax(0,44fr) minmax(0,37fr) minmax(0,42fr) minmax(0,37fr) minmax(0,49fr) minmax(0,44fr)",
         }}
       >
         <div className="flex min-w-0 items-center justify-center overflow-hidden">{lead}</div>

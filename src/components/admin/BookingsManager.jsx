@@ -298,7 +298,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
               </button>
 
               {open && (
-                <div className="overflow-x-auto border-t border-border divide-y divide-border">
+                <div className="border-t border-border divide-y divide-border">
                   {items.map((b) => (
                     <BookingRow
                       key={b.id}
