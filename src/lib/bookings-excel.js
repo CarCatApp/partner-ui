@@ -1,6 +1,7 @@
 import { requestOf } from "@/lib/booking-request";
 import { formatDateLabel } from "@/lib/bookings/format";
 import { hasCustomerName } from "@/lib/customer-label";
+import { customerStatusLabel } from "@/lib/customer-status";
 import { formatPhone } from "@/lib/phone";
 import { slotCode } from "@/lib/slots/store";
 
@@ -34,12 +35,6 @@ function modeAz(booking) {
   return "";
 }
 
-function customerAz(status) {
-  if (status === "old") return "köhnə müştəri";
-  if (status === "new") return "yeni müştəri";
-  return "";
-}
-
 function rowValues(booking, head) {
   const values = [
     booking.date ? formatDateLabel(booking.date) : "",
@@ -51,7 +46,7 @@ function rowValues(booking, head) {
   if (head) values.push(booking.branchName || "");
   values.push(
     requestOf(booking).label || "",
-    customerAz(booking.customerStatus),
+    customerStatusLabel(booking.customerStatus),
     hasCustomerName(booking.customerName) ? String(booking.customerName).trim() : "",
     formatPhone(booking.phone) || "",
     booking.brand || "",
