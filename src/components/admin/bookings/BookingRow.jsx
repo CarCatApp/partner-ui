@@ -209,7 +209,7 @@ export function BookingRow(props) {
         )}
       >
         <BrandBadge brand={b.brand} brandId={b.car?.brandId} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 text-left">
           <div className="truncate text-[13px] font-semibold leading-tight">{b.brand}</div>
           <div className="truncate text-[11px] leading-tight text-muted-foreground">{b.model}</div>
         </div>
@@ -324,7 +324,7 @@ export function BookingRow(props) {
           </CustomerPopover>
         </div>
         <div className="min-w-0 overflow-hidden">
-          {vehicle("w-full justify-center text-center")}
+          {vehicle("w-full justify-start pl-1.5 text-left")}
         </div>
         <div className="flex min-w-0 flex-col items-center gap-1.5 overflow-hidden">
           <div className="flex w-full min-w-0 items-center justify-center gap-1.5">
