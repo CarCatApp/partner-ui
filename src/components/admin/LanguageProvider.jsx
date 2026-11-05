@@ -69,11 +69,17 @@ const dict = {
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.rejected": { az: "Rədd edilmiş", en: "Rejected", ru: "Отклонено" },
+  "filter.hidden": { az: "Silinmiş", en: "Deleted", ru: "Удалённые" },
   // Booking mode
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },
   "mode.approval": { az: "Təsdiqli bron", en: "Approval", ru: "С подтверждением" },
   "status.noShow": { az: "Gəlmədi", en: "Didn't come", ru: "Не пришёл" },
   "hide.cta": { az: "Sil", en: "Remove", ru: "Удалить" },
+  "restore.hint": {
+    az: "Silinmişlərdən çıxar, geri qaytar",
+    en: "Take it out of deleted and restore",
+    ru: "Убрать из удалённых и вернуть",
+  },
   "hide.title": {
     az: "Rezerv siyahıdan silinsin?",
     en: "Remove this booking from the list?",
@@ -96,6 +102,7 @@ const dict = {
   "bookings.prev": { az: "Əvvəlki səhifə", en: "Previous page", ru: "Предыдущая страница" },
   "bookings.next": { az: "Növbəti səhifə", en: "Next page", ru: "Следующая страница" },
   "bookings.page": { az: "Səhifə", en: "Page", ru: "Страница" },
+  "bookings.excel": { az: "Excel endir", en: "Download Excel", ru: "Скачать Excel" },
   // Advanced filters
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },
   "vin.history.open": {

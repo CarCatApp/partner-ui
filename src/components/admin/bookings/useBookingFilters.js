@@ -4,10 +4,14 @@ export const FILTER_DEFS = [
   { value: "confirmed", key: "filter.confirmed" },
   { value: "completed", key: "filter.completed" },
   { value: "rejected", key: "filter.rejected" },
+  { value: "hidden", key: "filter.hidden" },
 ];
 const REJECTED = new Set(["rejected", "canceled", "cancelled", "no_show"]);
-export const matchesStatus = (b, f) =>
-  f === "rejected" ? REJECTED.has(b.status) : f === "all" || b.status === f;
+export const matchesStatus = (b, f) => {
+  if (f === "hidden") return Boolean(b.staffHidden);
+  if (b.staffHidden) return false;
+  return f === "rejected" ? REJECTED.has(b.status) : f === "all" || b.status === f;
+};
 const norm = (s) => (s || "").toLowerCase().replace(/[\s-]/g, "");
 /** Text/date query state for the bookings list. */
 export function useBookingFilters() {

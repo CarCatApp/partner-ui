@@ -372,6 +372,7 @@
   .bk-completed { color: var(--slot-available); background-color: var(--slot-available-bg); border-color: color-mix(in oklch, var(--slot-available) 30%, transparent); }
   .bk-canceled { color: var(--slot-full); background-color: var(--slot-full-bg); border-color: color-mix(in oklch, var(--slot-full) 30%, transparent); }
   .bk-all { color: var(--slot-closed); background-color: var(--slot-closed-bg); border-color: color-mix(in oklch, var(--slot-closed) 30%, transparent); }
+  .bk-hidden { color: var(--slot-closed); background-color: var(--slot-closed-bg); border-color: color-mix(in oklch, var(--slot-closed) 30%, transparent); }
 
 
   .bk-active-pending { color: oklch(0.25 0.05 75); background-color: var(--bk-pending); border-color: var(--bk-pending); }
@@ -380,6 +381,7 @@
   .bk-active-completed { color: #fff; background-color: var(--slot-available); border-color: var(--slot-available); }
   .bk-active-canceled { color: #fff; background-color: var(--slot-full); border-color: var(--slot-full); }
   .bk-active-all { color: var(--primary-foreground); background-color: var(--primary); border-color: var(--primary); }
+  .bk-active-hidden { color: var(--background); background-color: var(--foreground); border-color: var(--foreground); }
 
 }
 

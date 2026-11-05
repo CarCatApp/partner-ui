@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, ChevronDown } from "lucide-react";
+import { Calendar, ChevronDown, Download } from "lucide-react";
 import { toast } from "sonner";
+import { downloadBookingsExcel } from "@/lib/bookings-excel";
 import { formatDateLabel, weekdayLabel } from "@/lib/bookings-data";
 import {
   acceptStaffBooking,
   completeStaffBooking,
   fetchHeadBookings,
   fetchStaffBookings,
+  fetchStaffHiddenBookings,
   fetchStaffNotes,
   hideStaffBooking,
   noShowStaffBooking,
   rejectStaffBooking,
+  unhideStaffBooking,
 } from "@/lib/staff-catalog";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
@@ -39,7 +42,7 @@ function byRangeStart(a, b) {
   return startMinutes(a.time) - startMinutes(b.time) || Number(a.id) - Number(b.id);
 }
 
-function mapBooking(row) {
+function mapBooking(row, staffHidden) {
   const status =
     row.status === "auto_accepted" || row.status === "accepted"
       ? "confirmed"
@@ -74,7 +77,29 @@ function mapBooking(row) {
     branchId: row.branchId ?? null,
     branchName: row.branchName || "",
     completionMode: row.completionMode || "",
+    customerStatus:
+      row.customerStatus === "new" || row.customerStatus === "old" ? row.customerStatus : null,
+    staffHidden: Boolean(staffHidden),
   };
+}
+
+function visibleRows(body) {
+  return (body?.items ?? []).filter((row) => row.day).map((row) => mapBooking(row, false));
+}
+
+/** Board and hidden are separate requests so the board cap does not drop deleted rows. */
+async function loadBookingRows({ head, branchId }) {
+  const [board, hidden] = await Promise.all([
+    head ? fetchHeadBookings({ status: "all", page: 1 }) : fetchStaffBookings(branchId),
+    fetchStaffHiddenBookings(head ? undefined : branchId),
+  ]);
+  const visible = visibleRows(board);
+  const ids = new Set(visible.map((row) => row.id));
+  const removed = (hidden?.items ?? [])
+    .filter((row) => row.day)
+    .map((row) => mapBooking(row, true))
+    .filter((row) => !ids.has(row.id));
+  return [...visible, ...removed];
 }
 
 export function BookingsManager({ initialFilter = "pending", hideFilters = false, lockedStatus }) {
@@ -93,8 +118,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   useEffect(() => {
     if (head) return undefined;
     const load = () => {
-      fetchStaffBookings(profile?.branchId)
-        .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
+      loadBookingRows({ head: false, branchId: profile?.branchId })
+        .then(setData)
         .catch((err) => {
           setData([]);
           toast.error(err instanceof Error ? err.message : "");
@@ -106,10 +131,10 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   useEffect(() => {
     if (!head) return undefined;
     let alive = true;
-    fetchHeadBookings({ status: "all", page: 1 })
-      .then((body) => {
+    loadBookingRows({ head: true })
+      .then((rows) => {
         if (!alive) return;
-        setData((body?.items ?? []).filter((row) => row.day).map(mapBooking));
+        setData(rows);
       })
       .catch((err) => {
         if (!alive) return;
@@ -137,8 +162,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       setReloadTick((n) => n + 1);
       return;
     }
-    fetchStaffBookings(profile?.branchId)
-      .then((body) => setData((body?.items ?? []).filter((row) => row.day).map(mapBooking)))
+    loadBookingRows({ head: false, branchId: profile?.branchId })
+      .then(setData)
       .catch((err) => {
         setData([]);
         toast.error(err instanceof Error ? err.message : "");
@@ -153,7 +178,10 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     }
     for (const items of map.values()) items.sort(byRangeStart);
     const byDay = ([a], [b]) => a.localeCompare(b);
-    const newestDayFirst = effectiveFilter === "completed" || effectiveFilter === "rejected";
+    const newestDayFirst =
+      effectiveFilter === "completed" ||
+      effectiveFilter === "rejected" ||
+      effectiveFilter === "hidden";
     return Array.from(map.entries()).sort(newestDayFirst ? (a, b) => byDay(b, a) : byDay);
   }, [data, effectiveFilter, filters.matches]);
   /** Resolves true on success so dialogs can stay open (and keep the form) on an API error. */
@@ -180,6 +208,16 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       return false;
     }
   };
+  const restoreBooking = async (id) => {
+    try {
+      await unhideStaffBooking(id);
+      refreshList();
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "");
+      return false;
+    }
+  };
   return (
     <div className="space-y-6">
       {!hideFilters && (
@@ -191,6 +229,23 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           t={t}
         />
       )}
+
+      <div className="flex justify-end">
+        <button
+          type="button"
+          onClick={() =>
+            downloadBookingsExcel(
+              grouped.flatMap(([date, items]) => (collapsed[date] ? [] : items)),
+              { head },
+            )
+          }
+          disabled={grouped.every(([date]) => collapsed[date])}
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-background px-4 text-[13px] font-semibold text-foreground hover:bg-accent disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          {t("bookings.excel")}
+        </button>
+      </div>
 
       <div className="space-y-4">
         {grouped.length === 0 && (
@@ -253,6 +308,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
                       noShowNotes={noShowNotes}
                       onStatusChange={(status, payload) => updateStatus(b.id, status, payload)}
                       onHide={() => hideBooking(b.id)}
+                      onRestore={() => restoreBooking(b.id)}
                       onVinClick={setVinFocus}
                     />
                   ))}

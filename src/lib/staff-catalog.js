@@ -363,6 +363,17 @@ export async function fetchStaffBookings(branchId) {
   return res.json();
 }
 
+/** Rows the partner hid. Separate from the board so the 200 cap does not drop them. */
+export async function fetchStaffHiddenBookings(branchId) {
+  const query = new URLSearchParams({ status: "hidden", page: "1", pageSize: "200" });
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchHeadBookings({
   status = "pending",
   page = 1,
@@ -435,6 +446,11 @@ export function noShowStaffBooking(bookingId, body) {
 /** Hides the row from the partner list. Status and the customer side stay the same. */
 export function hideStaffBooking(bookingId) {
   return postBookingAction(bookingId, "hide");
+}
+
+/** Puts a hidden row back on its status tab. Status stays the same. */
+export function unhideStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "unhide");
 }
 
 export async function changeStaffSlotCapacity(slotId, delta) {

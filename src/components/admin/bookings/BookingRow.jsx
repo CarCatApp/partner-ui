@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Info, MessageSquare, Phone, Trash2 } from "lucide-react";
+import { Info, MessageSquare, Phone, Trash2, Undo2 } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import {
   AlertDialog,
@@ -12,12 +12,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BookingActions } from "../BookingActions";
 import { ConfirmedActions } from "../ConfirmedActions";
 import { BrandBadge, CopyBtn, PlateBadge, ResCode, VinBadge } from "./badges";
 import { CustomerPopover } from "./CustomerPopover";
 import { CustomerPhoto } from "./CustomerPhoto";
+import { CustomerStatusBadge } from "./CustomerStatusBadge";
 import { ServiceKindBadge, ServicePopover } from "./ServicePopover";
 import { VehiclePopover } from "./VehiclePopover";
 import { customerLabel } from "@/lib/customer-label";
@@ -108,8 +110,29 @@ function HideButton({ t, disabled, onClick }) {
     </button>
   );
 }
+function RestoreButton({ t, disabled, onClick }) {
+  const hint = t("restore.hint");
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={hint}
+            className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-accent disabled:opacity-50"
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top">{hint}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 export function BookingRow(props) {
-  const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide } = props;
+  const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide, onRestore } = props;
   const branchMark = isHeadAdmin() && b.branchName ? (
     <span className="inline-flex max-w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
       {b.branchName}
@@ -120,6 +143,7 @@ export function BookingRow(props) {
   const [chatOpen, setChatOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
   const [hiding, setHiding] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const confirmHide = async (event) => {
     event.preventDefault();
     if (hiding || !onHide) return;
@@ -128,6 +152,17 @@ export function BookingRow(props) {
     setHiding(false);
     if (ok) setHideOpen(false);
   };
+  const restore = async () => {
+    if (restoring || !onRestore) return;
+    setRestoring(true);
+    await onRestore();
+    setRestoring(false);
+  };
+  const lead = b.staffHidden ? (
+    <RestoreButton t={t} disabled={restoring} onClick={restore} />
+  ) : (
+    <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
+  );
   const status = (
     <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
   );
@@ -175,7 +210,7 @@ export function BookingRow(props) {
       <div className="sm:hidden px-4 py-4 hover:bg-accent/20 transition-colors space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
+            {lead}
             <div className="flex flex-col gap-1">
               <ServicePopover booking={b} showKind>
                 <ResCode booking={b} />
@@ -196,7 +231,10 @@ export function BookingRow(props) {
           </div>
         </div>
 
-        <ServiceKindBadge booking={b} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ServiceKindBadge booking={b} />
+          <CustomerStatusBadge status={b.customerStatus} />
+        </div>
 
         <div className="flex items-center gap-3">
           {avatar(38)}
@@ -238,7 +276,7 @@ export function BookingRow(props) {
 
       {/* DESKTOP ROW */}
       <div className="hidden sm:flex w-full px-5 py-4 items-center gap-4 hover:bg-accent/20 transition-colors">
-        <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
+        {lead}
         <div className="w-[112px] shrink-0 flex flex-col gap-1">
           <ServicePopover booking={b} showKind>
             <ResCode booking={b} />
@@ -253,6 +291,7 @@ export function BookingRow(props) {
         <div className="w-[210px] shrink-0">
           <ServiceKindBadge booking={b} />
         </div>
+        <CustomerStatusBadge status={b.customerStatus} />
 
         {avatar(40)}
 
