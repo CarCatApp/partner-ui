@@ -190,8 +190,6 @@ export function SlotsBoard() {
   );
   const dayClosed = daySlots.length > 0 && daySlots.every((s) => s.dayHidden);
   const calendarId = daySlots.find((s) => s.calendarId != null)?.calendarId ?? null;
-  // Delete touches only the active service's hours, so only its bookings matter.
-  const dayHasBookings = daySlots.some((s) => s.hasBookings);
   const findSlot = (id) => (id ? (slots.find((s) => s.id === id) ?? null) : null);
   return (
     <TooltipProvider delayDuration={150}>
@@ -236,18 +234,13 @@ export function SlotsBoard() {
             );
           }}
           deleteDisabled={busy || calendarId == null || !dayTarget(activeService)}
-          dayHasBookings={dayHasBookings}
           serviceName={serviceLabel(activeService, lang)}
           onDeleteDay={() => {
             const target = dayTarget(activeService);
             if (calendarId == null || !target) return;
             change(async () => {
               await deleteStaffCalendar(calendarId, target);
-              toast.success(
-                dayHasBookings
-                  ? "Xidmətin slotları silindi, rezervasiyalar rədd edildi"
-                  : "Xidmətin slotları silindi",
-              );
+              toast.success("Xidmətin slotları silindi");
             });
           }}
           onDeleteAll={() => {

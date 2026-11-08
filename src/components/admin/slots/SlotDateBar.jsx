@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, LockOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, LockOpen, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +24,6 @@ export function SlotDateBar({
   onDeleteDay,
   onDeleteAll,
   deleteDisabled,
-  dayHasBookings,
   serviceName,
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -120,6 +119,16 @@ export function SlotDateBar({
           )}
           {dayClosed ? "Günü aç" : "Günlük tam bağla"}
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-red-600/40 text-red-600 hover:bg-red-600/10 hover:text-red-600 dark:border-red-400/40 dark:text-red-400 dark:hover:bg-red-400/10 dark:hover:text-red-300"
+          onClick={() => setConfirmDelete(true)}
+          disabled={deleteDisabled}
+        >
+          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+          Sil
+        </Button>
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -129,19 +138,9 @@ export function SlotDateBar({
             <AlertDialogDescription>
               «Yalnız bu gün» {formatDayLabel(date)} tarixində «{serviceName}» vaxt intervallarını
               silir. «Bütün günlər» bu gün və bundan sonrakı bütün günlərdə həmin xidmətin vaxt
-              intervallarını silir. Digər xidmətlərə toxunulmur. Bu əməliyyat geri qaytarılmır.
+              intervallarını silir. Digər xidmətlərə toxunulmur. Mövcud rezervasiyalar olduğu kimi
+              qalır, müştəriyə bildiriş getmir. Bu əməliyyat geri qaytarılmır.
             </AlertDialogDescription>
-            {dayHasBookings ? (
-              <p className="rounded-xl border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
-                Bu xidmətin həmin gündə rezervasiyası var. «Yalnız bu gün» seçilərsə, gözləyən və
-                təsdiqlənmiş rezervasiyalar avtomatik rədd ediləcək, müştərilərə «Xidmət təqvimi
-                silindi» bildirişi göndəriləcək.
-              </p>
-            ) : null}
-            <p className="rounded-xl border border-red-600/30 bg-red-600/10 px-3 py-2 text-[13px] text-red-700 dark:text-red-400">
-              «Bütün günlər» seçilərsə, bu xidmətin bugünkü və sonrakı günlərdəki gözləyən və
-              təsdiqlənmiş rezervasiyaları da eyni qayda ilə rədd edilir.
-            </p>
           </AlertDialogHeader>
           <div className="flex flex-col gap-2">
             <AlertDialogAction
