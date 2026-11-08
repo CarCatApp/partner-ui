@@ -8,14 +8,70 @@ import { useStaffProfile } from "../StaffProfileProvider";
 const inputCls =
   "h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition";
 
+const acceptImages = "image/jpeg,image/png,image/webp,image/gif";
+
+function BranchImageField({ url, canUpload, addLabel, changeLabel, info, onUpload }) {
+  const fileRef = useRef(null);
+
+  const onFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      await onUpload(file);
+    } catch (err) {
+      toast.error(err.message || "Upload failed");
+    }
+  };
+
+  if (!url && !canUpload) return null;
+
+  return (
+    <div className="mt-5">
+      {url ? (
+        <div className="inline-block h-44 max-w-full overflow-hidden rounded-xl border border-border bg-white">
+          <img src={url} alt="" className="h-full w-auto max-w-full object-contain" />
+        </div>
+      ) : null}
+      {canUpload ? (
+        url ? (
+          <div className="mt-3">
+            <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
+              <ImagePlus className="h-4 w-4" />
+              {changeLabel}
+            </Button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="flex h-28 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background text-[13px] text-foreground hover:bg-accent"
+          >
+            <ImagePlus className="h-4 w-4" />
+            {addLabel}
+          </button>
+        )
+      ) : null}
+      {canUpload ? (
+        <>
+          <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
+            <Info className="h-3.5 w-3.5 shrink-0" />
+            {info}
+          </p>
+          <input ref={fileRef} type="file" accept={acceptImages} className="hidden" onChange={onFile} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 export function AboutServiceCard() {
   const { t } = useLang();
-  const { profile, branchPhotoUrl, saveBranch, uploadBranch } = useStaffProfile();
+  const { profile, branchPhotoUrl, branchBadgeUrl, saveBranch, uploadBranch, uploadBadge } = useStaffProfile();
   const [name, setName] = useState("");
   const [instagram, setInstagram] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef(null);
 
   useEffect(() => {
     setName(profile?.name || "");
@@ -43,16 +99,8 @@ export function AboutServiceCard() {
     }
   };
 
-  const onPhoto = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    try {
-      await uploadBranch(file);
-    } catch (err) {
-      toast.error(err.message || "Upload failed");
-    }
-  };
+  const photoInfo = t("settings.about.photoInfo");
+  const canUpload = Boolean(profile?.canUploadBranchPhoto);
 
   return (
     <div className="glass rounded-2xl p-6">
@@ -97,47 +145,22 @@ export function AboutServiceCard() {
         </Button>
       </div>
 
-      <div className="mt-5">
-        {branchPhotoUrl ? (
-          <div className="inline-block h-44 max-w-full overflow-hidden rounded-xl border border-border bg-white">
-            <img src={branchPhotoUrl} alt="" className="h-full w-auto max-w-full object-contain" />
-          </div>
-        ) : null}
-        {profile?.canUploadBranchPhoto ? (
-          branchPhotoUrl ? (
-            <div className="mt-3">
-              <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
-                <ImagePlus className="h-4 w-4" />
-                {t("settings.about.changePhoto")}
-              </Button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="flex h-28 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background text-[13px] text-foreground hover:bg-accent"
-            >
-              <ImagePlus className="h-4 w-4" />
-              {t("settings.about.addPhoto")}
-            </button>
-          )
-        ) : null}
-        {profile?.canUploadBranchPhoto ? (
-          <>
-            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-              <Info className="h-3.5 w-3.5 shrink-0" />
-              {t("settings.about.photoInfo")}
-            </p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              className="hidden"
-              onChange={onPhoto}
-            />
-          </>
-        ) : null}
-      </div>
+      <BranchImageField
+        url={branchPhotoUrl}
+        canUpload={canUpload}
+        addLabel={t("settings.about.addPhoto")}
+        changeLabel={t("settings.about.changePhoto")}
+        info={photoInfo}
+        onUpload={uploadBranch}
+      />
+      <BranchImageField
+        url={branchBadgeUrl}
+        canUpload={canUpload}
+        addLabel={t("settings.about.addBadge")}
+        changeLabel={t("settings.about.changeBadge")}
+        info={photoInfo}
+        onUpload={uploadBadge}
+      />
     </div>
   );
 }

@@ -295,6 +295,10 @@ export function uploadBranchPhoto(file) {
   return uploadPhoto("/api/v1/photo/for/branch/upload", file);
 }
 
+export function uploadBranchBadge(file) {
+  return uploadPhoto("/api/v1/photo/for/branch/badge/upload", file);
+}
+
 export function uploadStaffPhoto(file) {
   return uploadPhoto("/api/v1/photo/for/staff/upload", file);
 }

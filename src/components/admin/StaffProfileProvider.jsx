@@ -12,6 +12,7 @@ import {
   patchBranchProfile,
   patchStaffName,
   patchWorkingHours,
+  uploadBranchBadge,
   uploadBranchPhoto,
   uploadStaffPhoto,
 } from "@/lib/staff-catalog";
@@ -129,6 +130,7 @@ export function StaffProfileProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [staffPhotoUrl, setStaffPhotoUrl] = useState(null);
   const [branchPhotoUrl, setBranchPhotoUrl] = useState(null);
+  const [branchBadgeUrl, setBranchBadgeUrl] = useState(null);
   const [branchPhotoReady, setBranchPhotoReady] = useState(false);
   const [partnerPhotoUrl, setPartnerPhotoUrl] = useState(null);
   const [partnerPhotoReady, setPartnerPhotoReady] = useState(false);
@@ -232,6 +234,27 @@ export function StaffProfileProvider({ children }) {
   }, [profile != null, profile?.branchId, photoTick]);
 
   useEffect(() => {
+    if (!profile?.branchId) {
+      setBranchBadgeUrl(null);
+      return undefined;
+    }
+    let alive = true;
+    let url = null;
+    fetchAuthedBlob(`/api/v1/photo/for/branch/badge-logo/get/${profile.branchId}`).then((next) => {
+      if (!alive) {
+        if (next) URL.revokeObjectURL(next);
+        return;
+      }
+      url = next;
+      setBranchBadgeUrl(next);
+    });
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [profile != null, profile?.branchId, photoTick]);
+
+  useEffect(() => {
     if (!branchPhotoReady) {
       setPartnerPhotoReady(false);
       return undefined;
@@ -277,6 +300,7 @@ export function StaffProfileProvider({ children }) {
     profile,
     staffPhotoUrl,
     branchPhotoUrl,
+    branchBadgeUrl,
     partnerPhotoUrl,
     logoReady: branchPhotoReady && (Boolean(branchPhotoUrl) || partnerPhotoReady),
     reload,
@@ -289,6 +313,10 @@ export function StaffProfileProvider({ children }) {
     uploadBranch: async (file) => {
       await uploadBranchPhoto(file);
       setProfile((prev) => (prev ? { ...prev, hasPhoto: true } : prev));
+      setPhotoTick((n) => n + 1);
+    },
+    uploadBadge: async (file) => {
+      await uploadBranchBadge(file);
       setPhotoTick((n) => n + 1);
     },
     uploadStaff: async (file) => {

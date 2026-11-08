@@ -476,12 +476,14 @@ const dict = {
     ru: "О нашем сервисе",
   },
   "settings.about.desc": {
-    az: "Servis adı, sosial şəbəkə və şəkil.",
-    en: "Service name, social account and photo.",
-    ru: "Название, соцсеть и фото.",
+    az: "Servis adı, sosial şəbəkə, şəkil və nişan.",
+    en: "Service name, social account, photo and badge.",
+    ru: "Название, соцсеть, фото и значок.",
   },
   "settings.about.addPhoto": { az: "Şəkil əlavə et", en: "Add photo", ru: "Добавить фото" },
   "settings.about.changePhoto": { az: "Şəkli dəyiş", en: "Change photo", ru: "Изменить фото" },
+  "settings.about.addBadge": { az: "Nişan yüklə", en: "Upload badge", ru: "Загрузить значок" },
+  "settings.about.changeBadge": { az: "Nişanı dəyiş", en: "Change badge", ru: "Изменить значок" },
   "settings.about.photoInfo": {
     az: "Yalnız JPEG, PNG, WebP və GIF. SVG qəbul edilmir.",
     en: "Only JPEG, PNG, WebP and GIF. SVG is not accepted.",
