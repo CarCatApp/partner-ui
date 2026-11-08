@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Lock, LockOpen, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, LockOpen } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -119,16 +119,6 @@ export function SlotDateBar({
             <Lock className="mr-1.5 h-3.5 w-3.5" />
           )}
           {dayClosed ? "Günü aç" : "Günlük tam bağla"}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-red-600/40 text-red-600 hover:bg-red-600/10 hover:text-red-600"
-          onClick={() => setConfirmDelete(true)}
-          disabled={deleteDisabled}
-        >
-          <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-          Sil
         </Button>
       </div>
 

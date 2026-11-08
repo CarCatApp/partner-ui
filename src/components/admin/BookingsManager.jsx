@@ -8,12 +8,9 @@ import {
   completeStaffBooking,
   fetchHeadBookings,
   fetchStaffBookings,
-  fetchStaffHiddenBookings,
   fetchStaffNotes,
-  hideStaffBooking,
   noShowStaffBooking,
   rejectStaffBooking,
-  unhideStaffBooking,
 } from "@/lib/staff-catalog";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
@@ -77,8 +74,7 @@ function mapBooking(row, staffHidden) {
     branchId: row.branchId ?? null,
     branchName: row.branchName || "",
     completionMode: row.completionMode || "",
-    customerStatus:
-      row.customerStatus === "new" || row.customerStatus === "old" ? row.customerStatus : null,
+    customerStatus: row.customerStatus === "old" ? "old" : "new",
     staffHidden: Boolean(staffHidden),
   };
 }
@@ -87,19 +83,11 @@ function visibleRows(body) {
   return (body?.items ?? []).filter((row) => row.day).map((row) => mapBooking(row, false));
 }
 
-/** Board and hidden are separate requests so the board cap does not drop deleted rows. */
 async function loadBookingRows({ head, branchId }) {
-  const [board, hidden] = await Promise.all([
-    head ? fetchHeadBookings({ status: "all", page: 1 }) : fetchStaffBookings(branchId),
-    fetchStaffHiddenBookings(head ? undefined : branchId),
-  ]);
-  const visible = visibleRows(board);
-  const ids = new Set(visible.map((row) => row.id));
-  const removed = (hidden?.items ?? [])
-    .filter((row) => row.day)
-    .map((row) => mapBooking(row, true))
-    .filter((row) => !ids.has(row.id));
-  return [...visible, ...removed];
+  const board = head
+    ? await fetchHeadBookings({ status: "all", page: 1 })
+    : await fetchStaffBookings(branchId);
+  return visibleRows(board);
 }
 
 export function BookingsManager({ initialFilter = "pending", hideFilters = false, lockedStatus }) {
@@ -198,26 +186,6 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       return false;
     }
   };
-  const hideBooking = async (id) => {
-    try {
-      await hideStaffBooking(id);
-      refreshList();
-      return true;
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "");
-      return false;
-    }
-  };
-  const restoreBooking = async (id) => {
-    try {
-      await unhideStaffBooking(id);
-      refreshList();
-      return true;
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "");
-      return false;
-    }
-  };
   return (
     <div className="space-y-6">
       {!hideFilters && (
@@ -307,8 +275,6 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
                       cancelNotes={cancelNotes}
                       noShowNotes={noShowNotes}
                       onStatusChange={(status, payload) => updateStatus(b.id, status, payload)}
-                      onHide={() => hideBooking(b.id)}
-                      onRestore={() => restoreBooking(b.id)}
                       onVinClick={setVinFocus}
                     />
                   ))}

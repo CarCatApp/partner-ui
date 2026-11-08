@@ -4,7 +4,6 @@ export const FILTER_DEFS = [
   { value: "confirmed", key: "filter.confirmed" },
   { value: "completed", key: "filter.completed" },
   { value: "rejected", key: "filter.rejected" },
-  { value: "hidden", key: "filter.hidden" },
 ];
 const REJECTED = new Set(["rejected", "canceled", "cancelled", "no_show"]);
 export const matchesStatus = (b, f) => {

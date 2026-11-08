@@ -1,18 +1,7 @@
 import { useState } from "react";
-import { Info, MessageSquare, Phone, Trash2, Undo2 } from "lucide-react";
+import { Info, MessageSquare, Phone } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { BookingActions } from "../BookingActions";
 import { ConfirmedActions } from "../ConfirmedActions";
@@ -100,43 +89,8 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
-function HideButton({ t, disabled, onClick }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={t("hide.cta")}
-      className="shrink-0 h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-[12px] font-semibold hover:bg-destructive/15 disabled:opacity-50"
-    >
-      <Trash2 className="h-3.5 w-3.5" />
-      {t("hide.cta")}
-    </button>
-  );
-}
-function RestoreButton({ t, disabled, onClick }) {
-  const hint = t("restore.hint");
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            onClick={onClick}
-            disabled={disabled}
-            aria-label={hint}
-            className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-background text-foreground hover:bg-accent disabled:opacity-50"
-          >
-            <Undo2 className="h-4 w-4" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top">{hint}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
 export function BookingRow(props) {
-  const { booking: b, t, cancelNotes, noShowNotes, onVinClick, onHide, onRestore } = props;
+  const { booking: b, t, cancelNotes, noShowNotes, onVinClick } = props;
   const branchMark = isHeadAdmin() && b.branchName ? (
     <span
       title={b.branchName}
@@ -148,28 +102,6 @@ export function BookingRow(props) {
   const openVin = b.vin?.trim() && onVinClick ? () => onVinClick(b) : undefined;
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
-  const [hideOpen, setHideOpen] = useState(false);
-  const [hiding, setHiding] = useState(false);
-  const [restoring, setRestoring] = useState(false);
-  const confirmHide = async (event) => {
-    event.preventDefault();
-    if (hiding || !onHide) return;
-    setHiding(true);
-    const ok = await onHide();
-    setHiding(false);
-    if (ok) setHideOpen(false);
-  };
-  const restore = async () => {
-    if (restoring || !onRestore) return;
-    setRestoring(true);
-    await onRestore();
-    setRestoring(false);
-  };
-  const lead = b.staffHidden ? (
-    <RestoreButton t={t} disabled={restoring} onClick={restore} />
-  ) : (
-    <HideButton t={t} disabled={hiding} onClick={() => setHideOpen(true)} />
-  );
   const status = (
     <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
   );
@@ -222,7 +154,6 @@ export function BookingRow(props) {
       <div className="sm:hidden px-4 py-4 hover:bg-accent/20 transition-colors space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            {lead}
             <div className="flex flex-col gap-1">
               <ServicePopover booking={b} showKind>
                 <ResCode booking={b} />
@@ -291,10 +222,9 @@ export function BookingRow(props) {
         className="hidden w-full min-w-0 items-center gap-x-3 px-5 py-4 hover:bg-accent/20 sm:grid"
         style={{
           gridTemplateColumns:
-            "minmax(0,18fr) minmax(0,33fr) minmax(0,30fr) minmax(0,44fr) minmax(0,37fr) minmax(0,42fr) minmax(0,37fr) minmax(0,49fr) minmax(0,44fr)",
+            "minmax(0,33fr) minmax(0,30fr) minmax(0,44fr) minmax(0,37fr) minmax(0,42fr) minmax(0,37fr) minmax(0,49fr) minmax(0,44fr)",
         }}
       >
-        <div className="flex min-w-0 items-center justify-center overflow-hidden">{lead}</div>
         <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
           <ServicePopover booking={b} showKind>
             <ResCode booking={b} />
@@ -348,24 +278,6 @@ export function BookingRow(props) {
         </div>
       </div>
 
-      <AlertDialog open={hideOpen} onOpenChange={(open) => !hiding && setHideOpen(open)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("hide.title")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("hide.desc")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={hiding}>{t("act.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={hiding}
-              onClick={confirmHide}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {t("hide.cta")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
       <BookingChatDialog
         bookingRef={chatOpen ? b.id : null}
         customerName={label}

@@ -1,6 +1,5 @@
-/** Azerbaijani label for the VIN customer decision. Missing row is not a third customer type. */
+/** Azerbaijani label. Every booking is yeni or köhnə. */
 export function customerStatusLabel(status) {
   if (status === "old") return "köhnə müştəri";
-  if (status === "new") return "yeni müştəri";
-  return "təyin edilməyib";
+  return "yeni müştəri";
 }

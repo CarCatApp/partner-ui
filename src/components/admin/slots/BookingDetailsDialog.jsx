@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Car, MessageSquare, Phone, StickyNote, Trash2, UserRound } from "lucide-react";
+import { Car, MessageSquare, Phone, StickyNote, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -16,26 +16,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { removeBooking, setBookingStatus } from "@/lib/slots/store";
+import { setBookingStatus } from "@/lib/slots/store";
 import { customerLabel } from "@/lib/customer-label";
 import { formatPhone } from "@/lib/phone";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { BOOKING_STATUS_CLS, BOOKING_STATUS_LABELS, serviceLabel, SOURCE_LABELS } from "./labels";
 export function BookingDetailsDialog({ slot, onOpenChange }) {
-  const [deleteId, setDeleteId] = useState(null);
   const [chatFor, setChatFor] = useState(null);
-  const deleteBooking = slot?.bookings.find((b) => b.id === deleteId);
   return (
     <Dialog open={Boolean(slot)} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[560px]">
@@ -150,15 +138,6 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
                           Yazışma
                         </Button>
                       )}
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="ml-auto h-8 w-8 text-muted-foreground hover:text-destructive"
-                        aria-label="Rezervasiyanı sil"
-                        onClick={() => setDeleteId(b.id)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
                     </div>
                   </article>
                 );
@@ -173,35 +152,6 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
           subtitle={slot ? `${slot.date} · ${slot.start_time}` : undefined}
           onOpenChange={(open) => !open && setChatFor(null)}
         />
-
-        <AlertDialog open={Boolean(deleteId)} onOpenChange={(open) => !open && setDeleteId(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Rezervasiya silinsin?</AlertDialogTitle>
-              <AlertDialogDescription>
-                {deleteBooking
-                  ? `${customerLabel(deleteBooking.customer_name, deleteBooking.phone)} — ${deleteBooking.vehicle || "avtomobil"} rezervasiyasını silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.`
-                  : "Seçilmiş rezervasiyanı silmək istədiyinizə əminsiniz?"}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setDeleteId(null)}>Ləğv et</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={() => {
-                  if (deleteId && slot && removeBooking(slot.id, deleteId)) {
-                    toast.success("Rezervasiya ləğv edildi", {
-                      description: `${customerLabel(deleteBooking?.customer_name, deleteBooking?.phone)} — tutum bərpa olundu.`,
-                    });
-                  }
-                  setDeleteId(null);
-                }}
-              >
-                Sil
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </DialogContent>
     </Dialog>
   );
