@@ -69,6 +69,23 @@ const dict = {
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.rejected": { az: "Rədd edilmiş", en: "Rejected", ru: "Отклонено" },
+  "popover.accepted": { az: "Qəbul edildi", en: "Accepted", ru: "Принято" },
+  "popover.acceptWait": {
+    az: "Sifarişin qəbul müddəti",
+    en: "Time to accept",
+    ru: "Время до принятия",
+  },
+  "popover.completeWait": {
+    az: "Qəbul-tamamlama arası müddət",
+    en: "Time from acceptance to completion",
+    ru: "Время от принятия до завершения",
+  },
+  "popover.rejectWait": { az: "İmtina müddəti", en: "Time to rejection", ru: "Время до отказа" },
+  "popover.autoQueue": {
+    az: "Avto qəbul tipli növbə",
+    en: "Auto-accept queue",
+    ru: "Очередь с автопринятием",
+  },
   "filter.hidden": { az: "Silinmiş", en: "Deleted", ru: "Удалённые" },
   // Booking mode
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },

@@ -123,3 +123,47 @@ export function formatCreatedAt(value, timeZone = "Asia/Baku") {
   const minute = (parts.find((part) => part.type === "minute")?.value ?? "00").padStart(2, "0");
   return `${date}, ${hour}:${minute}`;
 }
+
+/** Whole minutes between two instants. Under a minute is 0. Negative or invalid is empty. */
+export function formatLeadTime(from, to, lang = "az") {
+  if (from == null || to == null || from === "" || to === "") return null;
+  const start = from instanceof Date ? from.getTime() : new Date(from).getTime();
+  const end = to instanceof Date ? to.getTime() : new Date(to).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return null;
+  const total = Math.floor((end - start) / 60000);
+  const language = lang === "en" || lang === "ru" ? lang : "az";
+  if (total < 1) return `0 ${leadUnit(language, "min", 0)}`;
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const mins = total % 60;
+  const parts = [];
+  if (days) parts.push(`${days} ${leadUnit(language, "day", days)}`);
+  if (hours) parts.push(`${hours} ${leadUnit(language, "hour", hours)}`);
+  if (mins) parts.push(`${mins} ${leadUnit(language, "min", mins)}`);
+  return parts.join(" ");
+}
+
+function leadUnit(lang, kind, n) {
+  if (kind === "min") {
+    if (lang === "ru") return "мин";
+    if (lang === "en") return n === 1 || n === 0 ? "min" : "mins";
+    return "dəq";
+  }
+  if (kind === "hour") {
+    if (lang === "ru") return ruPlural(n, "час", "часа", "часов");
+    if (lang === "en") return n === 1 ? "hour" : "hours";
+    return "saat";
+  }
+  if (lang === "ru") return ruPlural(n, "день", "дня", "дней");
+  if (lang === "en") return n === 1 ? "day" : "days";
+  return "gün";
+}
+
+function ruPlural(n, one, few, many) {
+  const abs = Math.abs(n) % 100;
+  const last = abs % 10;
+  if (abs > 10 && abs < 20) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}

@@ -1,8 +1,9 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { PopoverArrow, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatCreatedAt, requestOf } from "@/lib/booking-request";
+import { formatCreatedAt, formatLeadTime, requestOf } from "@/lib/booking-request";
 import { cn } from "@/lib/utils";
+import { useLang } from "../LanguageProvider";
 import { HoverPopover } from "./HoverPopover";
 
 /** Shared popover that shows the service details for a booking. */
@@ -42,9 +43,23 @@ export function ServiceKindBadge({ booking, truncate = false }) {
 }
 
 function ServiceDetails({ booking, showKind }) {
+  const { t, lang } = useLang();
   const req = requestOf(booking);
-  const createdAt = booking.createdAt ? formatCreatedAt(booking.createdAt, booking.timezone) : null;
+  const zone = booking.timezone;
+  const createdAt = booking.createdAt ? formatCreatedAt(booking.createdAt, zone) : null;
+  const auto = String(booking.bookingMode || "").toLowerCase() === "instant";
+  const ready = booking.status === "confirmed";
+  const done = booking.status === "completed";
+  const rejected = booking.status === "rejected";
+  const acceptedAt = !auto && (ready || done) && booking.acceptedTime
+    ? formatCreatedAt(booking.acceptedTime, zone)
+    : null;
+  const acceptWait = acceptedAt ? formatLeadTime(booking.createdAt, booking.acceptedTime, lang) : null;
+  const completeWait = done ? formatLeadTime(booking.acceptedTime, booking.completedTime, lang) : null;
+  const rejectWait = rejected ? formatLeadTime(booking.createdAt, booking.rejectedTime, lang) : null;
+  const showAuto = auto && (ready || done);
   const hasBody = Boolean(showKind || req.packageName || req.services?.length || req.detail);
+  const hasTimes = Boolean(createdAt || showAuto || acceptedAt || completeWait || rejectWait);
   return (
     <div>
       {hasBody && (
@@ -78,12 +93,28 @@ function ServiceDetails({ booking, showKind }) {
           )}
         </div>
       )}
-      {createdAt && (
-        <div className="border-t border-white/10 px-4 py-3">
-          <div className="text-[13px] text-neutral-400">Sorğu yaradıldı</div>
-          <div className="mt-0.5 text-[14px] font-medium tabular-nums text-white">{createdAt}</div>
+      {hasTimes && (
+        <div className="space-y-3 border-t border-white/10 px-4 py-3">
+          <TimeLine label="Sorğu yaradıldı" value={createdAt} />
+          {showAuto && (
+            <div className="text-[14px] font-medium leading-snug text-white">{t("popover.autoQueue")}</div>
+          )}
+          <TimeLine label={t("popover.accepted")} value={acceptedAt} />
+          <TimeLine label={t("popover.acceptWait")} value={acceptWait} />
+          <TimeLine label={t("popover.completeWait")} value={completeWait} />
+          <TimeLine label={t("popover.rejectWait")} value={rejectWait} />
         </div>
       )}
+    </div>
+  );
+}
+
+function TimeLine({ label, value }) {
+  if (!value) return null;
+  return (
+    <div>
+      <div className="text-[13px] text-neutral-400">{label}</div>
+      <div className="mt-0.5 text-[14px] font-medium tabular-nums text-white">{value}</div>
     </div>
   );
 }
