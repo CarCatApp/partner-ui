@@ -1,58 +1,117 @@
 import { uiText } from "@/lib/service-categories";
-import { inputClass } from "./fields";
-import { money, num, productAmount } from "./service-catalog";
+import { Field, inputClass } from "./fields";
+import { money, num, productFinal, productGross } from "./service-catalog";
+
+const errorRing = "border-destructive focus:border-destructive focus:ring-destructive/15";
 
 /**
- * Product used on the line: a brand from Settings → "Xidmətlərə uyğun marka və model" (with its unit price)
- * or a free-text product. Package lines: the product is recorded but its price is included in the package.
+ * Product on the line: brand/model from Settings (periodic) or free text (one-off).
+ * Own price / discount % / final triad — separate from the service triad.
  */
-export function ProductPicker({ card, goods, goodsById, lang, onChange }) {
-  const isOther = card.productMode === "other";
+export function ProductPicker({ card, goods, goodsById, lang, errors = [], onChange }) {
+  const oneOff = card.kind === "one_time" || card.kind === "inspection";
+  const isOther = oneOff || card.productMode === "other";
   const good = card.goodId ? goodsById.get(card.goodId) : null;
+  const hasProduct = isOther ? !!card.productName.trim() : !!good;
+  const locked = card.priceIncluded;
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
+  const box = `${inputClass} tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`;
+
+  const pickBrand = (v) => {
+    if (v === "__other__") {
+      onChange({
+        productMode: "other",
+        goodId: null,
+        productName: "",
+        productAmount: "",
+        productDiscount: "",
+        productFinalOverride: "",
+      });
+      return;
+    }
+    if (!v) {
+      onChange({
+        productMode: "preset",
+        goodId: null,
+        productName: "",
+        productAmount: "",
+        productDiscount: "",
+        productFinalOverride: "",
+      });
+      return;
+    }
+    const id = Number(v);
+    const brand = goodsById.get(id);
+    const qty = card.qty === "" ? 1 : num(card.qty);
+    const unit = brand?.price == null ? "" : String(roundMoney(num(brand.price) * qty));
+    onChange({
+      productMode: "preset",
+      goodId: id,
+      productName: brand?.name || "",
+      productAmount: unit,
+      productDiscount: "",
+      productFinalOverride: "",
+    });
+  };
+
+  const onQty = (v) => {
+    const patch = { qty: v };
+    if (!isOther && good?.price != null) {
+      const q = v === "" ? 1 : num(v);
+      patch.productAmount = String(roundMoney(num(good.price) * q));
+      patch.productFinalOverride = "";
+    }
+    onChange(patch);
+  };
+
+  const onProductFinal = (v) => {
+    const gross = productGross({ ...card, productFinalOverride: "" }, goodsById);
+    let productDiscount = card.productDiscount;
+    if (v === "") productDiscount = "";
+    else if (gross > 0) {
+      const f = parseFloat(v);
+      if (!Number.isNaN(f)) {
+        productDiscount = String(Math.round(Math.min(Math.max(((gross - f) / gross) * 100, 0), 100) * 100) / 100);
+      }
+    }
+    onChange({ productFinalOverride: v, productDiscount });
+  };
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div className="text-[12.5px] font-medium">
         {tx("İstifadə olunan məhsul", "Product used", "Использованный товар")}{" "}
         <span className="text-muted-foreground font-normal">
           {tx("(istəyə bağlı)", "(optional)", "(необязательно)")}
         </span>
       </div>
-      <select
-        value={isOther ? "__other__" : (card.goodId ?? "")}
-        onChange={(e) => {
-          const v = e.target.value;
-          if (v === "__other__")
-            onChange({ productMode: "other", goodId: null, productAmount: "" });
-          else
-            onChange({
-              productMode: "preset",
-              goodId: v ? Number(v) : null,
-              productName: "",
-              productAmount: "",
-            });
-        }}
-        className={inputClass}
-      >
-        <option value="">{tx("Məhsul seçin…", "Select product…", "Выберите товар…")}</option>
-        {goods.map((group) =>
-          (group.brands ?? []).length === 0 ? null : (
-            <optgroup key={group.id} label={group.title}>
-              {group.brands.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                  {b.price != null ? ` — ${num(b.price).toFixed(2)} ₼` : ""}
-                </option>
-              ))}
-            </optgroup>
-          ),
-        )}
-        <option value="__other__">
-          {tx("Digər (əl ilə daxil et)", "Other (enter manually)", "Другое (вручную)")}
-        </option>
-      </select>
 
-      {isOther && (
+      {!oneOff && (
+        <select
+          value={isOther ? "__other__" : (card.goodId ?? "")}
+          onChange={(e) => pickBrand(e.target.value)}
+          className={inputClass}
+        >
+          <option value="">{tx("Məhsul seçin…", "Select product…", "Выберите товар…")}</option>
+          {goods.map((group) =>
+            (group.brands ?? []).length === 0 ? null : (
+              <optgroup key={group.id} label={group.title}>
+                {group.brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                    {b.price != null ? ` — ${num(b.price).toFixed(2)} ₼` : ""}
+                  </option>
+                ))}
+              </optgroup>
+            ),
+          )}
+          <option value="__other__">
+            {tx("Digər (əl ilə daxil et)", "Other (enter manually)", "Другое (вручную)")}
+          </option>
+        </select>
+      )}
+
+      {(isOther || good) && (
         <input
           type="text"
           value={card.productName}
@@ -62,50 +121,85 @@ export function ProductPicker({ card, goods, goodsById, lang, onChange }) {
         />
       )}
 
-      {(good || (isOther && card.productName.trim())) && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[12px] text-muted-foreground">
-            {tx("Miqdar", "Quantity", "Количество")}
-          </span>
-          <input
-            type="number"
-            min={0}
-            step="0.5"
-            value={card.qty}
-            onChange={(e) => onChange({ qty: e.target.value })}
-            className="h-9 w-24 rounded-xl bg-background border border-border px-3 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
-          />
-          {isOther && !card.priceIncluded && (
-            <>
-              <span className="text-[12px] text-muted-foreground">
-                {tx("Məbləğ (₼)", "Amount (₼)", "Сумма (₼)")}
-              </span>
-              <input
-                type="number"
-                min={0}
-                inputMode="decimal"
-                placeholder="0.00"
-                value={card.productAmount}
-                onChange={(e) => onChange({ productAmount: e.target.value })}
-                className="h-9 w-28 rounded-xl bg-background border border-border px-3 text-[13px] tabular-nums outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
-              />
-            </>
-          )}
-          {!isOther && (
-            <span className="text-[12px] text-muted-foreground tabular-nums">
-              {card.priceIncluded
-                ? tx("· paket qiymətinə daxildir", "· included in the package", "· входит в пакет")
-                : good?.price == null
-                  ? tx(
-                      "· qiymət sazlamalarda yoxdur",
-                      "· no price in Settings",
-                      "· нет цены в настройках",
-                    )
-                  : `× ${num(good.price).toFixed(2)} ₼ = ${money(productAmount(card, goodsById))}`}
+      {hasProduct && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[12px] text-muted-foreground">
+              {tx("Miqdar", "Quantity", "Количество")}
             </span>
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={card.qty}
+              onChange={(e) => onQty(e.target.value)}
+              className="h-9 w-24 rounded-xl bg-background border border-border px-3 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
+            />
+            {locked && (
+              <span className="text-[12px] text-muted-foreground">
+                {tx("· paket qiymətinə daxildir", "· included in the package", "· входит в пакет")}
+              </span>
+            )}
+          </div>
+
+          {!locked && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Field label={tx("Məhsulun qiyməti (₼)", "Product price (₼)", "Цена товара (₼)")}>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  placeholder="0.00"
+                  value={card.productAmount}
+                  onChange={(e) =>
+                    onChange({ productAmount: e.target.value, productFinalOverride: "" })
+                  }
+                  className={`${box} ${errors.includes("productAmount") ? errorRing : ""}`}
+                />
+              </Field>
+              <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={100}
+                  placeholder="0"
+                  value={card.productDiscount}
+                  onChange={(e) =>
+                    onChange({ productDiscount: e.target.value, productFinalOverride: "" })
+                  }
+                  className={`${box} ${errors.includes("productDiscount") ? errorRing : ""}`}
+                />
+              </Field>
+              <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  placeholder="0.00"
+                  value={
+                    card.productFinalOverride !== ""
+                      ? card.productFinalOverride
+                      : productFinal(card, goodsById).toFixed(2)
+                  }
+                  onChange={(e) => onProductFinal(e.target.value)}
+                  className={`${box} font-semibold ${errors.includes("productFinalOverride") ? errorRing : ""}`}
+                />
+              </Field>
+            </div>
           )}
-        </div>
+          {!locked && productGross(card, goodsById) > 0 && (
+            <div className="text-[11.5px] text-muted-foreground tabular-nums">
+              {tx("Məhsul yekunu", "Product total", "Итого по товару")}:{" "}
+              {money(productFinal(card, goodsById))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
+}
+
+function roundMoney(n) {
+  return Math.round(n * 100) / 100;
 }

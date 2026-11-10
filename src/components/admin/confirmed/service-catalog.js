@@ -26,8 +26,8 @@ export const applyPercent = (amount, percent) => {
   return round2(amount - (amount * d) / 100);
 };
 
-/** Product total: manual value, else unit price × qty. Package lines: included → 0. */
-export function productAmount(card, goodsById) {
+/** Product total before its own discount: manual value, else unit price × qty. Package → 0. */
+export function productGross(card, goodsById) {
   if (card.priceIncluded) return 0;
   if (card.productAmount !== "") return num(card.productAmount);
   const good = card.goodId ? goodsById.get(card.goodId) : null;
@@ -35,16 +35,38 @@ export function productAmount(card, goodsById) {
   return round2(num(good.price) * (card.qty === "" ? 1 : num(card.qty)));
 }
 
-/** Service + product, before discount. */
-export function lineGross(card, goodsById) {
-  if (card.priceIncluded) return 0;
-  return round2(num(card.price) + productAmount(card, goodsById));
+/** @deprecated use productGross */
+export function productAmount(card, goodsById) {
+  return productGross(card, goodsById);
 }
 
-export function lineFinal(card, goodsById) {
+export function productFinal(card, goodsById) {
+  if (card.priceIncluded) return 0;
+  if (card.productFinalOverride !== "") return num(card.productFinalOverride);
+  return applyPercent(productGross(card, goodsById), card.productDiscount);
+}
+
+export function serviceGross(card) {
+  if (card.priceIncluded) return 0;
+  return num(card.price);
+}
+
+export function serviceFinal(card) {
   if (card.priceIncluded) return 0;
   if (card.finalOverride !== "") return num(card.finalOverride);
-  return applyPercent(lineGross(card, goodsById), card.discount);
+  return applyPercent(serviceGross(card), card.discount);
+}
+
+/** Service + product, before discounts. */
+export function lineGross(card, goodsById) {
+  if (card.priceIncluded) return 0;
+  return round2(serviceGross(card) + productGross(card, goodsById));
+}
+
+/** Discounted service + discounted product. */
+export function lineFinal(card, goodsById) {
+  if (card.priceIncluded) return 0;
+  return round2(serviceFinal(card) + productFinal(card, goodsById));
 }
 
 /** Visit totals as the mobile "Service summary" shows them. */

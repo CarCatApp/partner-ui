@@ -33,7 +33,7 @@ export function MileageInput({ value, onChange, placeholder, disabled }) {
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed`}
+        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`}
       />
       <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground font-medium pointer-events-none">
         km

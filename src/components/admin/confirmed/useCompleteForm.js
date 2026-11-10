@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchCompletionDraft } from "@/lib/staff-catalog";
-import { lineGross, num, todayIso, totals } from "./service-catalog";
+import { num, productGross, todayIso, totals } from "./service-catalog";
 
 /** Kinds that repeat: they get next date / next km and feed reminders. */
 export const PERIODIC_KINDS = new Set(["package", "individual"]);
 
 let seq = 0;
 
-/** One card of the dialog. date/mileage "" = same as the visit. */
+/** One card of the dialog. date/mileage inherit the visit (frozen on the card). */
 function toCard(view, added = false) {
   seq += 1;
+  const nextDateOpen = view.nextDateOpen !== false;
+  const nextMileageOpen = view.nextMileageOpen !== false;
   return {
     uid: `c${seq}`,
     added,
@@ -26,21 +28,23 @@ function toCard(view, added = false) {
     discount: "",
     finalOverride: "",
     goodId: null,
-    productMode: "preset",
+    productMode: view.kind === "one_time" || view.kind === "inspection" ? "other" : "preset",
     productName: "",
     productAmount: "",
+    productDiscount: "",
+    productFinalOverride: "",
     qty: "1",
-    date: "",
-    mileage: "",
     nextDate: "",
-    nextDateOff: false,
+    nextDateOff: !nextDateOpen,
+    nextDateOpen,
     nextMileage: "",
-    nextMileageOff: false,
+    nextMileageOff: !nextMileageOpen,
+    nextMileageOpen,
     notes: "",
   };
 }
 
-const blankOneTime = () => toCard({ kind: "one_time", title: "" }, true);
+const blankOneTime = () => toCard({ kind: "one_time", title: "", nextDateOpen: false, nextMileageOpen: false }, true);
 
 /** All state of the "Xidməti tamamla" dialog, loaded from GET …/completion-draft. */
 export function useCompleteForm(booking) {
@@ -50,6 +54,7 @@ export function useCompleteForm(booking) {
   const [date, setDate] = useState(todayIso());
   const [mileage, setMileage] = useState("");
   const [discountPercent, setDiscountPercent] = useState("");
+  const [notes, setNotes] = useState("");
   const [cards, setCards] = useState([]);
   const [addKind, setAddKind] = useState("periodic");
   const [pickId, setPickId] = useState("");
@@ -64,6 +69,7 @@ export function useCompleteForm(booking) {
         setDraft(body);
         setCards((body?.cards ?? []).map((c) => toCard(c)));
         setMileage(body?.carMileage == null ? "" : String(body.carMileage));
+        setNotes("");
         setStatus("ready");
       })
       .catch((err) => {
@@ -76,7 +82,7 @@ export function useCompleteForm(booking) {
     };
   }, [booking.id]);
 
-  /** Goods by id, flattened from the heading groups. */
+  /** Brand models by id, flattened from the heading groups. */
   const goodsById = useMemo(() => {
     const map = new Map();
     for (const group of draft?.goods ?? []) {
@@ -115,16 +121,27 @@ export function useCompleteForm(booking) {
     const out = [];
     if ((card.kind === "one_time" || card.kind === "inspection") && !card.title.trim())
       out.push("title");
-    for (const key of ["price", "discount", "finalOverride", "qty", "productAmount"]) {
+    for (const key of [
+      "price",
+      "discount",
+      "finalOverride",
+      "qty",
+      "productAmount",
+      "productDiscount",
+      "productFinalOverride",
+    ]) {
       if (card[key] !== "" && num(card[key]) < 0) out.push(key);
     }
     if (card.discount !== "" && num(card.discount) > 100) out.push("discount");
+    if (card.productDiscount !== "" && num(card.productDiscount) > 100) out.push("productDiscount");
+    if (!card.priceIncluded && card.finalOverride !== "" && num(card.finalOverride) > num(card.price || 0))
+      out.push("finalOverride");
     if (
       !card.priceIncluded &&
-      card.finalOverride !== "" &&
-      num(card.finalOverride) > lineGross(card, goodsById)
+      card.productFinalOverride !== "" &&
+      num(card.productFinalOverride) > productGross(card, goodsById)
     )
-      out.push("finalOverride");
+      out.push("productFinalOverride");
     return out;
   };
   const mileageMissing = mileage === "" || num(mileage) < 0;
@@ -138,29 +155,41 @@ export function useCompleteForm(booking) {
     date,
     mileage: Math.round(num(mileage)),
     discountPercent: discountPercent === "" ? null : num(discountPercent),
+    notes: notes.trim() || null,
     lines: cards.map((c) => {
       const periodic = PERIODIC_KINDS.has(c.kind);
       const otherProduct = c.productMode === "other";
+      const hasProduct = otherProduct ? !!c.productName.trim() : !!c.goodId;
       return {
         kind: c.kind,
         offeredServiceId: c.offeredServiceId,
         individualServiceId: c.individualServiceId,
         title: c.title.trim() || null,
-        date: c.date || date,
-        mileage: c.mileage === "" ? Math.round(num(mileage)) : Math.round(num(c.mileage)),
+        date,
+        mileage: Math.round(num(mileage)),
         nextDate: periodic && !c.nextDateOff && c.nextDate ? c.nextDate : null,
         nextMileage:
           periodic && !c.nextMileageOff && c.nextMileage !== ""
             ? Math.round(num(c.nextMileage))
             : null,
-        goodId: otherProduct ? null : c.goodId,
-        productName: otherProduct ? c.productName.trim() || null : null,
-        productQty: c.goodId || (otherProduct && c.productName.trim()) ? num(c.qty || 1) : null,
-        productAmount: c.productAmount === "" ? null : num(c.productAmount),
+        brandModelId: otherProduct ? null : c.goodId,
+        productName: hasProduct ? c.productName.trim() || null : null,
+        productQty: hasProduct ? num(c.qty || 1) : null,
+        productAmount:
+          c.priceIncluded || !hasProduct
+            ? null
+            : c.productAmount === ""
+              ? productGross(c, goodsById) || null
+              : num(c.productAmount),
+        productDiscountPercent:
+          c.priceIncluded || !hasProduct || c.productDiscount === "" ? null : num(c.productDiscount),
+        productFinalAmount:
+          c.priceIncluded || !hasProduct || c.productFinalOverride === ""
+            ? null
+            : num(c.productFinalOverride),
         price: c.priceIncluded || c.price === "" ? null : num(c.price),
         discountPercent: c.priceIncluded || c.discount === "" ? null : num(c.discount),
         finalAmount: c.priceIncluded || c.finalOverride === "" ? null : num(c.finalOverride),
-        notes: c.notes.trim() || null,
       };
     }),
   });
@@ -176,6 +205,8 @@ export function useCompleteForm(booking) {
     setMileage,
     discountPercent,
     setDiscountPercent,
+    notes,
+    setNotes,
     cards,
     update,
     removeCard,

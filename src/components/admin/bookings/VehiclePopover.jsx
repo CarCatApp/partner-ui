@@ -10,11 +10,11 @@ function shown(value) {
   return text === "" ? "—" : text;
 }
 
-/** Vehicle details from the cars row. Empty columns stay empty. */
+/** Vehicle details from booking.car (create-time snap; live cars only when snap is empty). */
 export function VehiclePopover({ booking, children }) {
   const car = booking.car || {};
-  const brand = car.brand || booking.brand || "";
-  const model = car.model || booking.model || "";
+  const brand = car.brand || "";
+  const model = car.model || "";
   const rows = [
     ["Marka", shown(brand)],
     ["Model", shown(model)],

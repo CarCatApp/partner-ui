@@ -11,10 +11,13 @@ import {
   lineFinal,
   lineGross,
   num,
+  serviceFinal,
 } from "./service-catalog";
 import { PERIODIC_KINDS } from "./useCompleteForm";
 
 const errorRing = "border-destructive focus:border-destructive focus:ring-destructive/15";
+const frozenBox =
+  "w-full h-11 rounded-xl bg-muted border border-border px-3.5 text-[13px] text-foreground/80 cursor-default tabular-nums";
 
 /** Dövri / Birdəfəlik badge (AC11) + where the card came from. */
 function KindBadges({ card, tx }) {
@@ -53,7 +56,7 @@ function KindBadges({ card, tx }) {
  */
 function PriceRow({ card, goodsById, tx, errors, onChange }) {
   const locked = card.priceIncluded;
-  const gross = lineGross(card, goodsById);
+  const gross = num(card.price);
   /** Editing the final amount recalculates the discount percentage. */
   const onFinalChange = (v) => {
     const f = parseFloat(v);
@@ -136,16 +139,17 @@ function PriceRow({ card, goodsById, tx, errors, onChange }) {
                 ? ""
                 : card.finalOverride !== ""
                   ? card.finalOverride
-                  : lineFinal(card, goodsById).toFixed(2)
+                  : serviceFinal(card).toFixed(2)
             }
             onChange={(e) => onFinalChange(e.target.value)}
             className={`${box} font-semibold ${errors.includes("finalOverride") ? errorRing : ""}`}
           />
         </Field>
       </div>
-      {!locked && gross > 0 && (
+      {!locked && lineGross(card, goodsById) > 0 && (
         <div className="mt-1.5 text-[11.5px] text-muted-foreground tabular-nums">
-          {tx("Xidmət + məhsul", "Service + product", "Услуга + товар")}: {gross.toFixed(2)} ₼
+          {tx("Xidmət + məhsul yekunu", "Service + product total", "Итого услуга + товар")}:{" "}
+          {lineFinal(card, goodsById).toFixed(2)} ₼
           {range ? ` · ${tx("şöbə qiyməti", "branch price", "цена филиала")} ${range}` : ""}
         </div>
       )}
@@ -168,8 +172,10 @@ export function ServiceCard({
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
   const periodic = PERIODIC_KINDS.has(card.kind);
   const typedTitle = card.kind === "one_time" || card.kind === "inspection";
-  const doneDate = card.date || visitDate;
-  const doneKm = card.mileage !== "" ? card.mileage : visitMileage;
+  const doneDate = visitDate;
+  const doneKm = visitMileage;
+  const dateOpen = card.nextDateOpen !== false;
+  const mileageOpen = card.nextMileageOpen !== false;
   return (
     <div className="rounded-2xl border border-border bg-muted/30 p-5 space-y-5">
       <div className="flex items-start justify-between gap-3">
@@ -196,7 +202,7 @@ export function ServiceCard({
       <Field
         label={
           typedTitle
-            ? tx("Məhsulun / işin adı", "Product / work name", "Название товара / работы")
+            ? tx("Xidmət / işin adı", "Service / work name", "Название услуги / работы")
             : tx("Xidmət adı", "Service name", "Название услуги")
         }
         required={typedTitle}
@@ -234,72 +240,71 @@ export function ServiceCard({
         goods={goods}
         goodsById={goodsById}
         lang={lang}
+        errors={errors}
         onChange={onChange}
       />
 
       <PriceRow card={card} goodsById={goodsById} tx={tx} errors={errors} onChange={onChange} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Field label={tx("Dəyişmə / görülmə tarixi", "Done on", "Дата выполнения")} required>
-          <input
-            type="date"
-            value={doneDate}
-            onChange={(e) => onChange({ date: e.target.value === visitDate ? "" : e.target.value })}
-            className={inputClass}
-          />
+        <Field label={tx("Dəyişmə / görülmə tarixi", "Done on", "Дата выполнения")}>
+          <input type="date" readOnly disabled value={doneDate || ""} className={frozenBox} />
         </Field>
-        <Field
-          label={tx("Cari yürüş (km)", "Current mileage (km)", "Текущий пробег (км)")}
-          required
-        >
-          <MileageInput
-            value={doneKm}
-            onChange={(v) => onChange({ mileage: v === visitMileage ? "" : v })}
-            placeholder={visitMileage || "45000"}
+        <Field label={tx("Cari yürüş (km)", "Current mileage (km)", "Текущий пробег (км)")}>
+          <input
+            readOnly
+            disabled
+            value={doneKm || ""}
+            className={frozenBox}
+            placeholder={tx("Yuxarıdakı yürüş", "Visit mileage above", "Пробег визита выше")}
           />
         </Field>
 
         {periodic && (
-          <div className={card.nextDateOff ? "opacity-50" : ""}>
+          <div className={!dateOpen || card.nextDateOff ? "opacity-50" : ""}>
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-[12.5px] font-medium">
                 {tx("Növbəti dəyişmə tarixi", "Next change date", "Дата следующей замены")}
               </div>
-              <Switch
-                checked={!card.nextDateOff}
-                onCheckedChange={(on) =>
-                  onChange({ nextDateOff: !on, nextDate: on ? card.nextDate : "" })
-                }
-                className="scale-90"
-              />
+              {dateOpen && (
+                <Switch
+                  checked={!card.nextDateOff}
+                  onCheckedChange={(on) =>
+                    onChange({ nextDateOff: !on, nextDate: on ? card.nextDate : "" })
+                  }
+                  className="scale-90"
+                />
+              )}
             </div>
             <input
               type="date"
-              disabled={card.nextDateOff}
+              disabled={!dateOpen || card.nextDateOff}
               value={card.nextDate}
               onChange={(e) => onChange({ nextDate: e.target.value })}
-              className={`${inputClass} disabled:cursor-not-allowed`}
+              className={`${inputClass} disabled:cursor-not-allowed disabled:bg-muted`}
             />
-            <div className="grid grid-cols-4 gap-2 mt-2">
-              {MONTH_PRESETS.map((m) => (
-                <PresetBtn
-                  key={m}
-                  disabled={card.nextDateOff}
-                  onClick={() => onChange({ nextDate: addMonths(doneDate, m) })}
-                >
-                  +{m}
-                  <br />
-                  <span className="text-[10px] font-normal text-muted-foreground">
-                    {tx("ay", "months", "мес.")}
-                  </span>
-                </PresetBtn>
-              ))}
-            </div>
+            {dateOpen && (
+              <div className="grid grid-cols-4 gap-2 mt-2">
+                {MONTH_PRESETS.map((m) => (
+                  <PresetBtn
+                    key={m}
+                    disabled={card.nextDateOff}
+                    onClick={() => onChange({ nextDate: addMonths(doneDate, m) })}
+                  >
+                    +{m}
+                    <br />
+                    <span className="text-[10px] font-normal text-muted-foreground">
+                      {tx("ay", "months", "мес.")}
+                    </span>
+                  </PresetBtn>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {periodic && (
-          <div className={card.nextMileageOff ? "opacity-50" : ""}>
+          <div className={!mileageOpen || card.nextMileageOff ? "opacity-50" : ""}>
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-[12.5px] font-medium">
                 {tx(
@@ -308,55 +313,39 @@ export function ServiceCard({
                   "Пробег следующей замены (км)",
                 )}
               </div>
-              <Switch
-                checked={!card.nextMileageOff}
-                onCheckedChange={(on) =>
-                  onChange({ nextMileageOff: !on, nextMileage: on ? card.nextMileage : "" })
-                }
-                className="scale-90"
-              />
+              {mileageOpen && (
+                <Switch
+                  checked={!card.nextMileageOff}
+                  onCheckedChange={(on) =>
+                    onChange({ nextMileageOff: !on, nextMileage: on ? card.nextMileage : "" })
+                  }
+                  className="scale-90"
+                />
+              )}
             </div>
             <MileageInput
               value={card.nextMileage}
               onChange={(v) => onChange({ nextMileage: v })}
               placeholder="50000"
-              disabled={card.nextMileageOff}
+              disabled={!mileageOpen || card.nextMileageOff}
             />
-            <div className="grid grid-cols-4 gap-2 mt-2">
-              {MILEAGE_PRESETS.map((km) => (
-                <PresetBtn
-                  key={km}
-                  disabled={card.nextMileageOff}
-                  onClick={() => onChange({ nextMileage: String(Math.round(num(doneKm)) + km) })}
-                >
-                  +{km.toLocaleString("en-US").replace(/,/g, " ")}
-                  <br />
-                  <span className="text-[10px] font-normal text-muted-foreground">km</span>
-                </PresetBtn>
-              ))}
-            </div>
+            {mileageOpen && (
+              <div className="grid grid-cols-4 gap-2 mt-2">
+                {MILEAGE_PRESETS.map((km) => (
+                  <PresetBtn
+                    key={km}
+                    disabled={card.nextMileageOff}
+                    onClick={() => onChange({ nextMileage: String(Math.round(num(doneKm)) + km) })}
+                  >
+                    +{km.toLocaleString("en-US").replace(/,/g, " ")}
+                    <br />
+                    <span className="text-[10px] font-normal text-muted-foreground">km</span>
+                  </PresetBtn>
+                ))}
+              </div>
+            )}
           </div>
         )}
-      </div>
-
-      <div>
-        <div className="text-[12.5px] font-medium mb-1.5">
-          {tx("Qeyd", "Notes", "Заметки")}{" "}
-          <span className="text-muted-foreground font-normal">
-            {tx("(istəyə bağlı)", "(optional)", "(необязательно)")}
-          </span>
-        </div>
-        <textarea
-          value={card.notes}
-          onChange={(e) => onChange({ notes: e.target.value })}
-          rows={2}
-          placeholder={tx(
-            "Bu xidmət haqqında qeyd…",
-            "Notes about this service…",
-            "Заметки об услуге…",
-          )}
-          className="w-full rounded-xl border border-border bg-background p-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 resize-none"
-        />
       </div>
     </div>
   );

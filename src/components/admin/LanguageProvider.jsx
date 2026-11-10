@@ -527,9 +527,9 @@ const dict = {
     ru: "Марки и модели",
   },
   "settings.brands.desc": {
-    az: "Başlıqlar ortaqdır. Hər başlığın altına öz marka və modelinizi əlavə edin.",
-    en: "Headings are shared. Add your own brand and model under each heading.",
-    ru: "Заголовки общие. Добавляйте свою марку и модель в каждый заголовок.",
+    az: "Başlıqlar ortaqdır. Marka, model və vahid qiymət (₼) \"Xidməti tamamla\" zamanı məhsul siyahısından gəlir.",
+    en: "Headings are shared. Brand, model and unit price (₼) feed the product list in \"Complete service\".",
+    ru: "Заголовки общие. Марка, модель и цена (₼) попадают в список товаров в «Завершить услугу».",
   },
   "settings.brands.search": { az: "Xidmət axtar…", en: "Search service…", ru: "Поиск услуги…" },
   "settings.brands.column": { az: "Marka / model", en: "Brand / model", ru: "Марка / модель" },
@@ -545,6 +545,7 @@ const dict = {
   "settings.brands.series": { az: "Seriya", en: "Series", ru: "Серия" },
   "settings.brands.viscosity": { az: "Özüllük", en: "Viscosity", ru: "Вязкость" },
   "settings.brands.unit": { az: "Vahid", en: "Unit", ru: "Единица" },
+  "settings.brands.price": { az: "Qiymət (₼)", en: "Price (₼)", ru: "Цена (₼)" },
   "settings.brands.addModel": { az: "Marka əlavə et", en: "Add brand", ru: "Добавить марку" },
   "settings.brands.save": { az: "Saxla", en: "Save", ru: "Сохранить" },
   "settings.booking.title": {

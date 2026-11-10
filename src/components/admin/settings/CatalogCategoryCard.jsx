@@ -25,7 +25,7 @@ function UnitSelect({ value, onChange, lang, label }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 rounded-md border border-input bg-background px-2 text-[12.5px] text-foreground"
+      className="h-9 min-w-0 rounded-md border border-input bg-background px-1.5 text-[12px] text-foreground"
       aria-label={label}
     >
       {UNITS.map((unit) => (
@@ -37,25 +37,39 @@ function UnitSelect({ value, onChange, lang, label }) {
   );
 }
 
+function priceStr(v) {
+  return v == null || v === "" ? "" : String(v);
+}
+
+function toPriceBody(raw) {
+  if (raw === "" || raw == null) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
 function ModelRow({ model, oil, lang, onSave, onRemove, labels }) {
   const [name, setName] = useState(model.name || "");
   const [series, setSeries] = useState(model.series || "");
   const [viscosity, setViscosity] = useState(model.viscosity || "");
   const [unit, setUnit] = useState(model.unit || (oil ? "litr" : "eded"));
+  const [price, setPrice] = useState(priceStr(model.price));
 
   useEffect(() => {
     setName(model.name || "");
     setSeries(model.series || "");
     setViscosity(model.viscosity || "");
     setUnit(model.unit || (oil ? "litr" : "eded"));
-  }, [model.id, model.name, model.series, model.viscosity, model.unit, oil]);
+    setPrice(priceStr(model.price));
+  }, [model.id, model.name, model.series, model.viscosity, model.unit, model.price, oil]);
 
   const savedUnit = model.unit || (oil ? "litr" : "eded");
   const dirty =
     name !== (model.name || "") ||
     series !== (model.series || "") ||
     (oil && viscosity !== (model.viscosity || "")) ||
-    unit !== savedUnit;
+    unit !== savedUnit ||
+    price !== priceStr(model.price);
   const valid = Boolean(name.trim() && series.trim() && unit && (!oil || viscosity.trim()));
 
   const save = () => {
@@ -65,35 +79,33 @@ function ModelRow({ model, oil, lang, onSave, onRemove, labels }) {
       series: series.trim(),
       viscosity: oil ? viscosity.trim() : null,
       unit,
+      price: toPriceBody(price),
     }).catch((err) => toast.error(err.message || "Save failed"));
   };
 
+  const cols = oil
+    ? "grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_72px_64px_72px_32px]"
+    : "grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_64px_72px_32px]";
+
   return (
     <div className="space-y-1.5">
-      <div
-        className={cn(
-          "grid items-center gap-2",
-          oil
-            ? "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_100px_88px_36px]"
-            : "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_88px_36px]",
-        )}
-      >
+      <div className={cn("grid items-center gap-1.5", cols)}>
         <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="h-9 text-[13px]"
+          className="h-9 min-w-0 text-[13px]"
         />
         <Input
           value={series}
           onChange={(e) => setSeries(e.target.value)}
           placeholder={labels.series}
-          className="h-9 text-[13px]"
+          className="h-9 min-w-0 text-[13px]"
         />
         {oil ? (
           <select
             value={viscosity}
             onChange={(e) => setViscosity(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background px-2 text-[12.5px] text-foreground"
+            className="h-9 min-w-0 rounded-md border border-input bg-background px-1 text-[12px] text-foreground"
             aria-label={labels.viscosity}
           >
             <option value="">{labels.viscosity}</option>
@@ -105,10 +117,21 @@ function ModelRow({ model, oil, lang, onSave, onRemove, labels }) {
           </select>
         ) : null}
         <UnitSelect value={unit} lang={lang} label={labels.unit} onChange={setUnit} />
+        <Input
+          type="number"
+          min={0}
+          step="0.01"
+          inputMode="decimal"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+          placeholder="0"
+          className="h-9 min-w-0 px-1.5 text-[12.5px] tabular-nums"
+          aria-label={labels.price}
+        />
         <button
           type="button"
           onClick={() => onRemove().catch((err) => toast.error(err.message))}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
+          className="flex h-9 w-8 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
           aria-label={name}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -132,14 +155,19 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
   const [series, setSeries] = useState("");
   const [viscosity, setViscosity] = useState("");
   const [unit, setUnit] = useState(heading.oil ? "litr" : "eded");
+  const [price, setPrice] = useState("");
   const oil = Boolean(heading.oil);
   const count = heading.models?.length || 0;
   const labels = {
     series: t("settings.brands.series"),
     viscosity: t("settings.brands.viscosity"),
     unit: t("settings.brands.unit"),
+    price: t("settings.brands.price"),
     save: t("settings.brands.save"),
   };
+  const cols = oil
+    ? "grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_72px_64px_72px_32px]"
+    : "grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)_64px_72px_32px]";
 
   const add = async () => {
     if (!name.trim() || !series.trim() || (oil && !viscosity.trim())) return;
@@ -149,11 +177,13 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
         series: series.trim(),
         viscosity: oil ? viscosity.trim() : null,
         unit,
+        price: toPriceBody(price),
       });
       setName("");
       setSeries("");
       setViscosity("");
       setUnit(oil ? "litr" : "eded");
+      setPrice("");
     } catch (err) {
       toast.error(err.message || "Save failed");
     }
@@ -180,19 +210,18 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
       </button>
 
       {open ? (
-        <div className="space-y-2 px-4 pb-4">
+        <div className="space-y-2 overflow-x-auto px-3 pb-4 sm:px-4">
           <div
             className={cn(
-              "grid gap-2 px-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground",
-              oil
-                ? "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_100px_88px_36px]"
-                : "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_88px_36px]",
+              "grid gap-1.5 px-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground",
+              cols,
             )}
           >
             <span>{t("settings.brands.column")}</span>
             <span>{t("settings.brands.series")}</span>
             {oil ? <span>{t("settings.brands.viscosity")}</span> : null}
             <span>{t("settings.brands.unit")}</span>
+            <span>{t("settings.brands.price")}</span>
             <span />
           </div>
           {(heading.models || []).map((model) => (
@@ -206,40 +235,33 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
               onRemove={() => onRemove(model.id)}
             />
           ))}
-          <div
-            className={cn(
-              "grid items-center gap-2",
-              oil
-                ? "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_100px_88px_36px]"
-                : "grid-cols-[minmax(0,1.1fr)_minmax(0,0.8fr)_88px_36px]",
-            )}
-          >
+          <div className={cn("grid items-center gap-1.5", cols)}>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("settings.brands.newModel")}
-              className="h-9 text-[13px]"
+              className="h-9 min-w-0 text-[13px]"
             />
             <Input
               value={series}
               onChange={(e) => setSeries(e.target.value)}
               placeholder={t("settings.brands.series")}
-              className="h-9 text-[13px]"
+              className="h-9 min-w-0 text-[13px]"
             />
             {oil ? (
-                <select
-                  value={viscosity}
-                  onChange={(e) => setViscosity(e.target.value)}
-                  className="h-9 rounded-md border border-input bg-background px-2 text-[12.5px] text-foreground"
-                  aria-label={t("settings.brands.viscosity")}
-                >
-                  <option value="">{t("settings.brands.viscosity")}</option>
-                  {VISCOSITY_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {opt}
-                    </option>
-                  ))}
-                </select>
+              <select
+                value={viscosity}
+                onChange={(e) => setViscosity(e.target.value)}
+                className="h-9 min-w-0 rounded-md border border-input bg-background px-1 text-[12px] text-foreground"
+                aria-label={t("settings.brands.viscosity")}
+              >
+                <option value="">{t("settings.brands.viscosity")}</option>
+                {VISCOSITY_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             ) : null}
             <UnitSelect
               value={unit}
@@ -247,10 +269,21 @@ export function BrandServiceCard({ heading, onAdd, onSave, onRemove }) {
               label={t("settings.brands.unit")}
               onChange={setUnit}
             />
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="0"
+              className="h-9 min-w-0 px-1.5 text-[12.5px] tabular-nums"
+              aria-label={t("settings.brands.price")}
+            />
             <button
               type="button"
               onClick={add}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background"
+              className="flex h-9 w-8 items-center justify-center rounded-full bg-foreground text-background"
               aria-label={t("settings.brands.addModel")}
             >
               <Plus className="h-4 w-4" />

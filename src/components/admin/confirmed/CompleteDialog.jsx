@@ -325,6 +325,26 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                 />
               </div>
             </div>
+
+            <div>
+              <div className="text-[12.5px] font-medium mb-1.5">
+                {tx("Qeyd", "Notes", "Заметки")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  {tx("(istəyə bağlı, bütün ziyarət)", "(optional, whole visit)", "(необязательно, весь визит)")}
+                </span>
+              </div>
+              <textarea
+                value={form.notes}
+                onChange={(e) => form.setNotes(e.target.value)}
+                rows={3}
+                placeholder={tx(
+                  "Bu ziyarət haqqında ümumi qeyd…",
+                  "General note about this visit…",
+                  "Общая заметка о визите…",
+                )}
+                className="w-full rounded-xl border border-border bg-background p-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15 resize-none"
+              />
+            </div>
           </div>
         )}
 
