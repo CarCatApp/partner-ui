@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { uiText } from "@/lib/service-categories";
 import { Field, inputClass } from "./fields";
 import { money, num, productFinal, productGross } from "./service-catalog";
@@ -6,6 +7,7 @@ const errorRing = "border-destructive focus:border-destructive focus:ring-destru
 
 /**
  * Product on the line: brand/model from Settings (periodic) or free text (one-off).
+ * One product max — after pick the select clears; attached row removes with X.
  * Own price / discount % / final triad — separate from the service triad.
  */
 export function ProductPicker({ card, goods, goodsById, lang, errors = [], onChange }) {
@@ -17,8 +19,21 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
   const box = `${inputClass} tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`;
 
+  const clearProduct = () => {
+    onChange({
+      productMode: oneOff ? "other" : "preset",
+      goodId: null,
+      productName: "",
+      productAmount: "",
+      productDiscount: "",
+      productFinalOverride: "",
+      qty: "1",
+    });
+  };
+
   const pickBrand = (v) => {
     if (v === "__other__") {
+      if (isOther) return;
       onChange({
         productMode: "other",
         goodId: null,
@@ -26,21 +41,16 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
         productAmount: "",
         productDiscount: "",
         productFinalOverride: "",
+        qty: "1",
       });
       return;
     }
     if (!v) {
-      onChange({
-        productMode: "preset",
-        goodId: null,
-        productName: "",
-        productAmount: "",
-        productDiscount: "",
-        productFinalOverride: "",
-      });
+      clearProduct();
       return;
     }
     const id = Number(v);
+    if (card.goodId === id) return;
     const brand = goodsById.get(id);
     const qty = card.qty === "" ? 1 : num(card.qty);
     const unit = brand?.price == null ? "" : String(roundMoney(num(brand.price) * qty));
@@ -77,6 +87,9 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
     onChange({ productFinalOverride: v, productDiscount });
   };
 
+  /** Select stays empty once a preset product is attached; Digər only while name is still blank. */
+  const selectValue = isOther && !hasProduct ? "__other__" : "";
+
   return (
     <div className="space-y-3">
       <div className="text-[12.5px] font-medium">
@@ -87,17 +100,13 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
       </div>
 
       {!oneOff && (
-        <select
-          value={isOther ? "__other__" : (card.goodId ?? "")}
-          onChange={(e) => pickBrand(e.target.value)}
-          className={inputClass}
-        >
+        <select value={selectValue} onChange={(e) => pickBrand(e.target.value)} className={inputClass}>
           <option value="">{tx("Məhsul seçin…", "Select product…", "Выберите товар…")}</option>
           {goods.map((group) =>
             (group.brands ?? []).length === 0 ? null : (
               <optgroup key={group.id} label={group.title}>
                 {group.brands.map((b) => (
-                  <option key={b.id} value={b.id}>
+                  <option key={b.id} value={b.id} disabled={card.goodId === b.id}>
                     {b.name}
                     {b.price != null ? ` — ${num(b.price).toFixed(2)} ₼` : ""}
                   </option>
@@ -111,14 +120,30 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
         </select>
       )}
 
-      {(isOther || good) && (
-        <input
-          type="text"
-          value={card.productName}
-          onChange={(e) => onChange({ productName: e.target.value })}
-          placeholder={tx("Məhsulun adı…", "Product name…", "Название товара…")}
-          className={inputClass}
+      {good && (
+        <AttachedRow
+          name={card.productName || good.name || ""}
+          onRemove={clearProduct}
+          removeLabel={tx("Məhsulu sil", "Remove product", "Удалить товар")}
         />
+      )}
+
+      {isOther && (
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={card.productName}
+            onChange={(e) => onChange({ productName: e.target.value })}
+            placeholder={tx("Məhsulun adı…", "Product name…", "Название товара…")}
+            className={`${inputClass} flex-1`}
+          />
+          {!!card.productName.trim() && (
+            <RemoveBtn
+              onClick={clearProduct}
+              label={tx("Məhsulu sil", "Remove product", "Удалить товар")}
+            />
+          )}
+        </div>
       )}
 
       {hasProduct && (
@@ -144,7 +169,10 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
 
           {!locked && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Field label={tx("Məhsulun qiyməti (₼)", "Product price (₼)", "Цена товара (₼)")}>
+              <Field
+                label={tx("Məhsulun qiyməti (₼)", "Product price (₼)", "Цена товара (₼)")}
+                required
+              >
                 <input
                   type="number"
                   inputMode="decimal"
@@ -156,6 +184,11 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
                   }
                   className={`${box} ${errors.includes("productAmount") ? errorRing : ""}`}
                 />
+                {errors.includes("productAmount") && (
+                  <div className="mt-1 text-[12px] font-medium text-destructive">
+                    {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
+                  </div>
+                )}
               </Field>
               <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
                 <input
@@ -197,6 +230,29 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
         </>
       )}
     </div>
+  );
+}
+
+function AttachedRow({ name, onRemove, removeLabel }) {
+  return (
+    <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5">
+      <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-card-foreground">{name}</span>
+      <RemoveBtn onClick={onRemove} label={removeLabel} />
+    </div>
+  );
+}
+
+function RemoveBtn({ onClick, label }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
+    >
+      <X className="h-4 w-4" />
+    </button>
   );
 }
 

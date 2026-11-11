@@ -10,7 +10,7 @@ function shown(value) {
   return text === "" ? "—" : text;
 }
 
-/** Vehicle details from booking.car (create-time snap; live cars only when snap is empty). */
+/** Vehicle details from booking.car (frozen at create; never refreshed from live cars). */
 export function VehiclePopover({ booking, children }) {
   const car = booking.car || {};
   const brand = car.brand || "";

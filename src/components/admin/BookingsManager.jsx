@@ -59,8 +59,9 @@ function mapBooking(row, staffHidden) {
     inspection: row.inspection,
     vin: row.vin || "",
     carId: row.carId ?? null,
-    brand: row.carBrand || row.car?.brand || "",
-    model: row.carModel || row.car?.model || "",
+    // car.* = booking-time snap; carBrand/carModel only for legacy rows without snap
+    brand: row.car?.brand || row.carBrand || "",
+    model: row.car?.model || row.carModel || "",
     plate: row.plateNumber || row.car?.plateNumber || "",
     car: row.car || null,
     customerName,

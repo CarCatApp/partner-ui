@@ -121,6 +121,11 @@ export function useCompleteForm(booking) {
     const out = [];
     if ((card.kind === "one_time" || card.kind === "inspection") && !card.title.trim())
       out.push("title");
+    const otherProduct = card.productMode === "other";
+    const hasProduct = otherProduct ? !!card.productName.trim() : !!card.goodId;
+    // Paket xaricində yazıla bilən qiymətlər məcburidir.
+    if (!card.priceIncluded && card.price === "") out.push("price");
+    if (!card.priceIncluded && hasProduct && card.productAmount === "") out.push("productAmount");
     for (const key of [
       "price",
       "discount",

@@ -102,7 +102,10 @@ function PriceRow({ card, goodsById, tx, errors, onChange }) {
       <div
         className={`grid grid-cols-1 sm:grid-cols-3 gap-4 ${locked ? "pointer-events-none" : ""}`}
       >
-        <Field label={tx("Xidmət qiyməti (₼)", "Service price (₼)", "Цена услуги (₼)")}>
+        <Field
+          label={tx("Xidmət qiyməti (₼)", "Service price (₼)", "Цена услуги (₼)")}
+          required={!locked}
+        >
           <input
             type="number"
             inputMode="decimal"
@@ -113,6 +116,11 @@ function PriceRow({ card, goodsById, tx, errors, onChange }) {
             onChange={(e) => onChange({ price: e.target.value, finalOverride: "" })}
             className={`${box} ${errors.includes("price") ? errorRing : ""}`}
           />
+          {!locked && errors.includes("price") && (
+            <div className="mt-1 text-[12px] font-medium text-destructive">
+              {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
+            </div>
+          )}
         </Field>
         <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
           <input
