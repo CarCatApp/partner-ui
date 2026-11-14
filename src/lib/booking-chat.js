@@ -58,6 +58,14 @@ function liveUrl(bookingId) {
   return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/messages/live`;
 }
 
+function readUrl(bookingId) {
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/read`;
+}
+
+function typingUrl(bookingId) {
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/typing`;
+}
+
 /** Map API message → dialog row (mine = branch). */
 export function mapChatMessage(m) {
   if (!m) return null;
@@ -69,8 +77,14 @@ export function mapChatMessage(m) {
     fromRole: m.fromRole,
     body: m.text || "",
     created_at: m.createdAt,
-    delivery: m.delivery,
+    delivery: m.delivery || "sent",
   };
+}
+
+export function deliveryLabel(delivery) {
+  if (delivery === "seen") return "görüldü";
+  if (delivery === "delivered") return "iletildi";
+  return "gönderildi";
 }
 
 /** Newest page first load; rows oldest→newest for UI. */
@@ -105,11 +119,32 @@ export async function sendMessage(bookingId, body) {
   return mapChatMessage(await res.json());
 }
 
+export async function markMessagesSeen(bookingId, clientMessageIds) {
+  const ids = (clientMessageIds || []).filter(Boolean);
+  if (!ids.length) return;
+  const res = await staffFetch(readUrl(bookingId), {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ clientMessageIds: ids }),
+  });
+  if (!res.ok && res.status !== 204) throw new Error(await apiMessage(res));
+}
+
+export async function sendTyping(bookingId, isTyping) {
+  const res = await staffFetch(typingUrl(bookingId), {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ isTyping: Boolean(isTyping) }),
+  });
+  if (!res.ok && res.status !== 204) {
+    /* typing best-effort */
+  }
+}
+
 /**
- * Live SSE for one booking. onMessage(mappedRow). Returns unsubscribe.
- * Same fetch+stream pattern as booking arrivals (auth header).
+ * Live SSE. onEvent({ type, message?, delivery?, clientMessageId?, clientMessageIds?, isTyping?, fromRole? })
  */
-export function subscribeMessages(bookingId, onMessage) {
+export function subscribeMessages(bookingId, onEvent) {
   const controller = new AbortController();
   let stopped = false;
   const run = async () => {
@@ -130,9 +165,30 @@ export function subscribeMessages(bookingId, onMessage) {
           const parsed = takeChatLive(buf);
           buf = parsed.rest;
           for (const payload of parsed.events) {
-            if (payload?.event !== "new_message" || !payload.message) continue;
-            const row = mapChatMessage(payload.message);
-            if (row) onMessage(row);
+            const type = payload?.event || parsed.name;
+            if (type === "new_message" && payload.message) {
+              const row = mapChatMessage(payload.message);
+              if (row) onEvent({ type: "new_message", message: row });
+            } else if (type === "message_delivery") {
+              onEvent({
+                type: "message_delivery",
+                clientMessageId: payload.clientMessageId,
+                delivery: payload.delivery,
+              });
+            } else if (type === "message_read") {
+              onEvent({
+                type: "message_read",
+                clientMessageIds: payload.clientMessageIds || [],
+                delivery: "seen",
+              });
+            } else if (type === "typing") {
+              onEvent({
+                type: "typing",
+                isTyping: Boolean(payload.isTyping),
+                fromRole: payload.fromRole,
+                authorId: payload.authorId,
+              });
+            }
           }
         }
       } catch (err) {
@@ -164,9 +220,19 @@ function takeChatLive(buffer) {
       if (line.startsWith("event:")) name = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).trim());
     }
-    if (name !== "new_message" || data.length === 0) continue;
+    if (data.length === 0) continue;
+    if (
+      name !== "new_message" &&
+      name !== "message_delivery" &&
+      name !== "message_read" &&
+      name !== "typing"
+    ) {
+      continue;
+    }
     try {
-      events.push(JSON.parse(data.join("\n")));
+      const payload = JSON.parse(data.join("\n"));
+      if (!payload.event) payload.event = name;
+      events.push(payload);
     } catch {
       /* skip broken frame */
     }
