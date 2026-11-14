@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CheckCheck, MessageSquare, Send, User } from "lucide-react";
+import { Check, CheckCheck, FileText, MessageSquare, Paperclip, Send, User } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -12,10 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
+  CHAT_ACCEPT,
   deliveryLabel,
+  fetchChatFileObjectUrl,
   fetchMessages,
   formatChatTime,
+  formatFileSize,
   markMessagesSeen,
+  sendMediaMessage,
   sendMessage,
   sendTyping,
   subscribeMessages,
@@ -30,6 +34,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [closed, setClosed] = useState(false);
   const [peerTyping, setPeerTyping] = useState(false);
   const endRef = useRef(null);
+  const fileRef = useRef(null);
   const typingTimer = useRef(null);
   const typingIdle = useRef(null);
   const lastTypingSent = useRef(false);
@@ -148,6 +153,36 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     }
   }
 
+  async function onPickFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !bookingRef || closed || sending) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Fayl 10 MB-dan böyük ola bilməz");
+      return;
+    }
+    setSending(true);
+    try {
+      let width;
+      let height;
+      if (file.type.startsWith("image/")) {
+        const dims = await readImageSize(file);
+        width = dims.width;
+        height = dims.height;
+      }
+      const row = await sendMediaMessage(bookingRef, file, { width, height });
+      if (row) {
+        setMessages((prev) =>
+          prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
+        );
+      }
+    } catch (err) {
+      toast.error(err?.message || "Fayl göndərilmədi");
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <Dialog open={Boolean(bookingRef)} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[520px]">
@@ -191,7 +226,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
                         <User className="h-3 w-3" /> Müştəri
                       </span>
                     )}
-                    <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                    <MessageBody bookingId={bookingRef} message={m} mine={mine} />
                     <span
                       className={cn(
                         "mt-1 flex items-center gap-1 text-[10px] tabular-nums",
@@ -219,6 +254,24 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
             </p>
           ) : (
             <>
+              <input
+                ref={fileRef}
+                type="file"
+                accept={CHAT_ACCEPT}
+                className="hidden"
+                onChange={(e) => void onPickFile(e)}
+              />
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-[42px] w-[42px] shrink-0 bg-card"
+                disabled={sending}
+                onClick={() => fileRef.current?.click()}
+                aria-label="Fayl göndər"
+              >
+                <Paperclip className="h-4 w-4" />
+              </Button>
               <Textarea
                 value={text}
                 onChange={(e) => onTextChange(e.target.value)}
@@ -248,13 +301,103 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   );
 }
 
+function MessageBody({ bookingId, message, mine }) {
+  if (message.kind === "image" && message.attachment?.uploadId) {
+    return (
+      <div className="space-y-1">
+        <ChatImage bookingId={bookingId} uploadId={message.attachment.uploadId} mine={mine} />
+        {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
+      </div>
+    );
+  }
+  if (message.kind === "file" && message.attachment?.uploadId) {
+    return (
+      <ChatFileLink
+        bookingId={bookingId}
+        uploadId={message.attachment.uploadId}
+        fileName={message.attachment.fileName}
+        sizeBytes={message.attachment.sizeBytes}
+        mine={mine}
+      />
+    );
+  }
+  return <p className="whitespace-pre-wrap break-words">{message.body}</p>;
+}
+
+function ChatImage({ bookingId, uploadId, mine }) {
+  const [src, setSrc] = useState(null);
+  useEffect(() => {
+    let url;
+    let alive = true;
+    fetchChatFileObjectUrl(bookingId, uploadId)
+      .then((u) => {
+        if (!alive) {
+          URL.revokeObjectURL(u);
+          return;
+        }
+        url = u;
+        setSrc(u);
+      })
+      .catch(() => alive && setSrc(null));
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [bookingId, uploadId]);
+  if (!src) {
+    return <p className={cn("text-[11px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>Şəkil…</p>;
+  }
+  return (
+    <a href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg">
+      <img src={src} alt="" className="max-h-56 max-w-full object-contain" />
+    </a>
+  );
+}
+
+function ChatFileLink({ bookingId, uploadId, fileName, sizeBytes, mine }) {
+  async function openFile() {
+    try {
+      const url = await fetchChatFileObjectUrl(bookingId, uploadId);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName || "file";
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch {
+      toast.error("Fayl açıla bilmədi");
+    }
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => void openFile()}
+      className={cn(
+        "flex max-w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[12px]",
+        mine ? "bg-primary-foreground/10 hover:bg-primary-foreground/15" : "bg-background/80 hover:bg-background",
+      )}
+    >
+      <FileText className="h-4 w-4 shrink-0" />
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{fileName || "fayl"}</span>
+        {sizeBytes != null && (
+          <span className={cn("text-[10px]", mine ? "text-primary-foreground/70" : "text-muted-foreground")}>
+            {formatFileSize(sizeBytes)}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 function DeliveryTicks({ delivery }) {
   const seen = delivery === "seen";
   const delivered = delivery === "delivered" || seen;
   const Icon = delivered ? CheckCheck : Check;
   return (
     <span className="inline-flex items-center gap-0.5" title={deliveryLabel(delivery)}>
-      <Icon className={cn("h-3 w-3", seen && "opacity-100")} aria-hidden />
+      <Icon className="h-3 w-3" aria-hidden />
     </span>
   );
 }
@@ -264,4 +407,20 @@ function rankDelivery(current, next) {
   const a = order[current] ?? 0;
   const b = order[next] ?? 0;
   return b >= a ? next : current;
+}
+
+function readImageSize(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve({});
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
 }

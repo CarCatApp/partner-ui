@@ -66,18 +66,47 @@ function typingUrl(bookingId) {
   return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/typing`;
 }
 
+function uploadsUrl(bookingId) {
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads`;
+}
+
+export function staffFileUrl(bookingId, uploadId) {
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads/${uploadId}/file`;
+}
+
+/** Auth-gated file bytes as object URL (revoke when done). */
+export async function fetchChatFileObjectUrl(bookingId, uploadId) {
+  const res = await staffFetch(staffFileUrl(bookingId, uploadId), { headers: authHeaders() });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
+}
+
 /** Map API message → dialog row (mine = branch). */
 export function mapChatMessage(m) {
   if (!m) return null;
   const mine = m.fromRole === "branch";
+  const att = m.attachment || null;
   return {
     id: m.serverId || m.clientMessageId,
     clientMessageId: m.clientMessageId,
     sender: mine ? "admin" : "customer",
     fromRole: m.fromRole,
+    kind: m.kind || "text",
     body: m.text || "",
     created_at: m.createdAt,
     delivery: m.delivery || "sent",
+    attachment: att
+      ? {
+          uploadId: att.uploadId,
+          kind: att.kind,
+          fileName: att.fileName,
+          sizeBytes: att.sizeBytes,
+          width: att.width,
+          height: att.height,
+          unavailable: Boolean(att.unavailable),
+        }
+      : null,
   };
 }
 
@@ -87,7 +116,14 @@ export function deliveryLabel(delivery) {
   return "gönderildi";
 }
 
-/** Newest page first load; rows oldest→newest for UI. */
+export function formatFileSize(bytes) {
+  if (bytes == null || Number.isNaN(Number(bytes))) return "";
+  const n = Number(bytes);
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export async function fetchMessages(bookingId) {
   const res = await staffFetch(`${messagesUrl(bookingId)}?limit=40`, {
     headers: authHeaders(),
@@ -119,6 +155,52 @@ export async function sendMessage(bookingId, body) {
   return mapChatMessage(await res.json());
 }
 
+function detectKind(file) {
+  const name = (file?.name || "").toLowerCase();
+  const type = (file?.type || "").toLowerCase();
+  if (type.startsWith("image/") || /\.(jpe?g|png|webp)$/.test(name)) return "image";
+  return "file";
+}
+
+/** Upload then send image/file message. */
+export async function sendMediaMessage(bookingId, file, { width, height } = {}) {
+  if (!file) return null;
+  const kind = detectKind(file);
+  const clientMessageId = newClientMessageId();
+  const form = new FormData();
+  form.append("file", file);
+  form.append("kind", kind);
+  form.append("clientMessageId", clientMessageId);
+  form.append("fileName", file.name || "file");
+  if (width != null) form.append("width", String(width));
+  if (height != null) form.append("height", String(height));
+
+  const up = await staffFetch(uploadsUrl(bookingId), {
+    method: "POST",
+    headers: authHeaders(),
+    body: form,
+  });
+  if (!up.ok) throw new Error(await apiMessage(up));
+  const attachment = await up.json();
+
+  const res = await staffFetch(messagesUrl(bookingId), {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      clientMessageId,
+      kind,
+      uploadId: attachment.uploadId,
+      fileName: attachment.fileName,
+      sizeBytes: attachment.sizeBytes,
+      width: width ?? attachment.width,
+      height: height ?? attachment.height,
+      createdAt: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return mapChatMessage(await res.json());
+}
+
 export async function markMessagesSeen(bookingId, clientMessageIds) {
   const ids = (clientMessageIds || []).filter(Boolean);
   if (!ids.length) return;
@@ -141,9 +223,6 @@ export async function sendTyping(bookingId, isTyping) {
   }
 }
 
-/**
- * Live SSE. onEvent({ type, message?, delivery?, clientMessageId?, clientMessageIds?, isTyping?, fromRole? })
- */
 export function subscribeMessages(bookingId, onEvent) {
   const controller = new AbortController();
   let stopped = false;
@@ -165,7 +244,7 @@ export function subscribeMessages(bookingId, onEvent) {
           const parsed = takeChatLive(buf);
           buf = parsed.rest;
           for (const payload of parsed.events) {
-            const type = payload?.event || parsed.name;
+            const type = payload?.event;
             if (type === "new_message" && payload.message) {
               const row = mapChatMessage(payload.message);
               if (row) onEvent({ type: "new_message", message: row });
@@ -234,7 +313,7 @@ function takeChatLive(buffer) {
       if (!payload.event) payload.event = name;
       events.push(payload);
     } catch {
-      /* skip broken frame */
+      /* skip */
     }
   }
   return { events, rest };
@@ -251,3 +330,6 @@ export function formatChatTime(iso) {
     hourCycle: "h23",
   });
 }
+
+export const CHAT_ACCEPT =
+  "image/jpeg,image/png,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.txt,application/pdf";
