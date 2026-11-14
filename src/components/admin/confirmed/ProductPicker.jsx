@@ -146,7 +146,7 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
         </div>
       )}
 
-      {hasProduct && (
+      {hasProduct && !locked && (
         <>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-muted-foreground">
@@ -160,68 +160,61 @@ export function ProductPicker({ card, goods, goodsById, lang, errors = [], onCha
               onChange={(e) => onQty(e.target.value)}
               className="h-9 w-24 rounded-xl bg-background border border-border px-3 text-[13px] outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15"
             />
-            {locked && (
-              <span className="text-[12px] text-muted-foreground">
-                {tx("· paket qiymətinə daxildir", "· included in the package", "· входит в пакет")}
-              </span>
-            )}
           </div>
 
-          {!locked && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Field
-                label={tx("Məhsulun qiyməti (₼)", "Product price (₼)", "Цена товара (₼)")}
-                required
-              >
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  placeholder="0.00"
-                  value={card.productAmount}
-                  onChange={(e) =>
-                    onChange({ productAmount: e.target.value, productFinalOverride: "" })
-                  }
-                  className={`${box} ${errors.includes("productAmount") ? errorRing : ""}`}
-                />
-                {errors.includes("productAmount") && (
-                  <div className="mt-1 text-[12px] font-medium text-destructive">
-                    {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
-                  </div>
-                )}
-              </Field>
-              <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  max={100}
-                  placeholder="0"
-                  value={card.productDiscount}
-                  onChange={(e) =>
-                    onChange({ productDiscount: e.target.value, productFinalOverride: "" })
-                  }
-                  className={`${box} ${errors.includes("productDiscount") ? errorRing : ""}`}
-                />
-              </Field>
-              <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  placeholder="0.00"
-                  value={
-                    card.productFinalOverride !== ""
-                      ? card.productFinalOverride
-                      : productFinal(card, goodsById).toFixed(2)
-                  }
-                  onChange={(e) => onProductFinal(e.target.value)}
-                  className={`${box} font-semibold ${errors.includes("productFinalOverride") ? errorRing : ""}`}
-                />
-              </Field>
-            </div>
-          )}
-          {!locked && productGross(card, goodsById) > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field
+              label={tx("Məhsulun qiyməti (₼)", "Product price (₼)", "Цена товара (₼)")}
+              required
+            >
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                placeholder="0.00"
+                value={card.productAmount}
+                onChange={(e) =>
+                  onChange({ productAmount: e.target.value, productFinalOverride: "" })
+                }
+                className={`${box} ${errors.includes("productAmount") ? errorRing : ""}`}
+              />
+              {errors.includes("productAmount") && (
+                <div className="mt-1 text-[12px] font-medium text-destructive">
+                  {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
+                </div>
+              )}
+            </Field>
+            <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                placeholder="0"
+                value={card.productDiscount}
+                onChange={(e) =>
+                  onChange({ productDiscount: e.target.value, productFinalOverride: "" })
+                }
+                className={`${box} ${errors.includes("productDiscount") ? errorRing : ""}`}
+              />
+            </Field>
+            <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                placeholder="0.00"
+                value={
+                  card.productFinalOverride !== ""
+                    ? card.productFinalOverride
+                    : productFinal(card, goodsById).toFixed(2)
+                }
+                onChange={(e) => onProductFinal(e.target.value)}
+                className={`${box} font-semibold ${errors.includes("productFinalOverride") ? errorRing : ""}`}
+              />
+            </Field>
+          </div>
+          {productGross(card, goodsById) > 0 && (
             <div className="text-[11.5px] text-muted-foreground tabular-nums">
               {tx("Məhsul yekunu", "Product total", "Итого по товару")}:{" "}
               {money(productFinal(card, goodsById))}
