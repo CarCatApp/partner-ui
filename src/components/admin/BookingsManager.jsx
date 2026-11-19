@@ -78,7 +78,17 @@ function mapBooking(row, staffHidden) {
     branchId: row.branchId ?? null,
     branchName: row.branchName || "",
     completionMode: row.completionMode || "",
-    customerStatus: row.customerStatus === "old" ? "old" : "new",
+    customerStatus:
+      row.customerStatus === "old" ||
+      row.customerStatus === "reactivated" ||
+      row.customerStatus === "new" ||
+      row.customerStatus === "failed" ||
+      row.customerStatus === "-" ||
+      row.customerStatus === "—"
+        ? row.customerStatus === "—"
+          ? "-"
+          : row.customerStatus
+        : "failed",
     staffHidden: Boolean(staffHidden),
   };
 }
