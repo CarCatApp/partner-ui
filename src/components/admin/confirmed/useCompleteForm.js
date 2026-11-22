@@ -1,9 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchCompletionDraft } from "@/lib/staff-catalog";
+import { catalogText } from "@/lib/service-categories";
+import { fetchCarePackages, fetchCompletionDraft } from "@/lib/staff-catalog";
 import { num, productGross, todayIso, totals } from "./service-catalog";
 
 /** Kinds that repeat: they get next date / next km and feed reminders. */
 export const PERIODIC_KINDS = new Set(["package", "individual"]);
+
+/** Booked package for the dialog. Price comes from the booking, or from the branch catalog when that copy is empty. */
+function packageFromDraft(body) {
+  if (!body) return null;
+  const catalog = (body.packageCatalog ?? []).find(
+    (row) => body.carePackageId != null && String(row.id) === String(body.carePackageId),
+  );
+  const booked = num(body.packagePrice);
+  const price = booked > 0 ? booked : num(catalog?.price);
+  const name = (body.packageName || catalog?.name || "").trim();
+  if (body.carePackageId == null && !name && price <= 0) return null;
+  return {
+    id: body.carePackageId ?? catalog?.id ?? null,
+    name,
+    price,
+    infoLines: body.packageInfoLines?.length ? body.packageInfoLines : (catalog?.infoLines ?? []),
+  };
+}
 
 let seq = 0;
 
@@ -48,8 +67,35 @@ function toCard(view, added = false) {
 const blankOneTime = () =>
   toCard({ kind: "one_time", title: "", nextDateOpen: false, nextMileageOpen: false }, true);
 
+/** Active branch package → the shape the complete dialog adds. */
+function carePackageOption(pkg, lang, draftOption) {
+  const services = (pkg.services ?? []).filter((row) => row.enabled !== false);
+  const info = services.filter((row) => row.periodic === false);
+  const lines = services.filter((row) => row.periodic !== false);
+  const option = {
+    id: pkg.id,
+    name: pkg.name ?? "",
+    price: num(pkg.price),
+    infoLines: info.map((row) => catalogText(row.title, lang)).filter(Boolean),
+    cards: lines.map((row) => ({
+      kind: "package",
+      offeredServiceId: row.offeredServiceId,
+      title: catalogText(row.title, lang),
+      groupTitle: catalogText(row.behaviorTitle, lang),
+      priceIncluded: true,
+    })),
+  };
+  if (!draftOption) return option;
+  return {
+    ...option,
+    price: option.price > 0 ? option.price : num(draftOption.price),
+    cards: draftOption.cards?.length ? draftOption.cards : option.cards,
+    infoLines: draftOption.infoLines?.length ? draftOption.infoLines : option.infoLines,
+  };
+}
+
 /** All state of the "Xidməti tamamla" dialog, loaded from GET …/completion-draft. */
-export function useCompleteForm(booking) {
+export function useCompleteForm(booking, lang) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState(null);
@@ -62,6 +108,7 @@ export function useCompleteForm(booking) {
   const [addKind, setAddKind] = useState("periodic");
   const [pickId, setPickId] = useState("");
   const [showErrors, setShowErrors] = useState(false);
+  const [carePackages, setCarePackages] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -72,16 +119,7 @@ export function useCompleteForm(booking) {
         setDraft(body);
         setCards((body?.cards ?? []).map((c) => toCard(c)));
         setMileage("");
-        setPkg(
-          body?.carePackageId == null
-            ? null
-            : {
-                id: body.carePackageId,
-                name: body.packageName ?? "",
-                price: num(body.packagePrice),
-                infoLines: body.packageInfoLines ?? [],
-              },
-        );
+        setPkg(packageFromDraft(body));
         setNotes("");
         setStatus("ready");
       })
@@ -94,6 +132,30 @@ export function useCompleteForm(booking) {
       alive = false;
     };
   }, [booking.id]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchCarePackages(booking.branchId)
+      .then((body) => {
+        if (!alive) return;
+        const rows = body?.packages ?? [];
+        if (rows.some((row) => row.active !== false) || booking.branchId == null) {
+          setCarePackages(rows);
+          return;
+        }
+        return fetchCarePackages().then((again) => {
+          if (!alive) return;
+          setCarePackages(again?.packages ?? rows);
+        });
+      })
+      .catch(() => {
+        if (!alive) return;
+        setCarePackages([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [booking.id, booking.branchId]);
 
   /** Brand models by id, flattened from the heading groups. */
   const goodsById = useMemo(() => {
@@ -115,16 +177,31 @@ export function useCompleteForm(booking) {
     setCards((prev) => prev.filter((c) => c.kind !== "package"));
   };
 
+  const packageOptions = useMemo(() => {
+    const draftOptions = draft?.packageCatalog ?? [];
+    const active = (carePackages ?? []).filter((row) => row.active !== false);
+    if (carePackages == null) return draftOptions;
+    if (active.length === 0) return draftOptions;
+    return active.map((pkg) =>
+      carePackageOption(
+        pkg,
+        lang,
+        draftOptions.find((row) => String(row.id) === String(pkg.id)),
+      ),
+    );
+  }, [carePackages, draft, lang]);
+
   /** One package on the form. Choosing another replaces the current one, including its lines and price. */
   const applyPackage = (id) => {
-    const item = (draft?.packageCatalog ?? []).find((row) => String(row.id) === String(id));
+    const item = packageOptions.find((row) => String(row.id) === String(id));
     if (!item) return;
     const sameBooked =
       draft?.carePackageId != null && String(draft.carePackageId) === String(item.id);
+    const bookedPrice = num(draft?.packagePrice);
     setPkg({
       id: item.id,
       name: sameBooked ? draft.packageName || item.name || "" : (item.name ?? ""),
-      price: sameBooked ? num(draft.packagePrice) : num(item.price),
+      price: sameBooked && bookedPrice > 0 ? bookedPrice : num(item.price),
       infoLines: sameBooked
         ? (draft.packageInfoLines ?? item.infoLines ?? [])
         : (item.infoLines ?? []),
@@ -166,22 +243,11 @@ export function useCompleteForm(booking) {
     const out = [];
     if ((card.kind === "one_time" || card.kind === "inspection") && !card.title.trim())
       out.push("title");
-    const manualProduct = !card.priceIncluded && card.kind !== "package";
-    const otherProduct = card.productMode === "other";
-    const hasProduct = manualProduct
-      ? !!card.productName.trim()
-      : otherProduct
-        ? !!card.productName.trim()
-        : !!card.goodId;
     if (!card.priceIncluded && card.price === "") out.push("price");
-    if (manualProduct) {
-      if (!card.productName.trim()) out.push("productName");
-      if (!card.productUnit) out.push("productUnit");
-      if (card.qty === "" || num(card.qty) <= 0) out.push("qty");
-      if (card.productAmount === "") out.push("productAmount");
-    } else if (!card.priceIncluded && hasProduct && card.productAmount === "") {
-      out.push("productAmount");
-    }
+    if (!card.productName.trim()) out.push("productName");
+    if (!card.productUnit) out.push("productUnit");
+    if (card.qty === "" || num(card.qty) <= 0) out.push("qty");
+    if (card.productAmount === "") out.push("productAmount");
     if (PERIODIC_KINDS.has(card.kind) && card.nextDateOpen && !card.nextDateOff && !card.nextDate) {
       out.push("nextDate");
     }
@@ -236,17 +302,11 @@ export function useCompleteForm(booking) {
     mileage: Math.round(num(mileage)),
     discountPercent: discountPercent === "" ? null : num(discountPercent),
     notes: notes.trim() || null,
-    syncPackage: true,
+    syncPackage: pkg == null || pkg.id != null,
     carePackageId: pkg?.id ?? null,
     lines: cards.map((c) => {
       const periodic = PERIODIC_KINDS.has(c.kind);
-      const packageLine = c.kind === "package";
-      const otherProduct = c.productMode === "other";
-      const hasProduct = packageLine
-        ? otherProduct
-          ? !!c.productName.trim()
-          : !!c.goodId
-        : !!c.productName.trim();
+      const hasProduct = !!c.productName.trim();
       return {
         kind: c.kind,
         offeredServiceId: c.offeredServiceId,
@@ -259,24 +319,15 @@ export function useCompleteForm(booking) {
           periodic && !c.nextMileageOff && c.nextMileage !== ""
             ? Math.round(num(c.nextMileage))
             : null,
-        brandModelId: packageLine && !otherProduct ? c.goodId : null,
+        brandModelId: null,
         productName: hasProduct ? c.productName.trim() || null : null,
         productQty: hasProduct ? num(c.qty || 1) : null,
-        productUnit: !packageLine && hasProduct ? c.productUnit || null : null,
-        productAmount:
-          packageLine || c.priceIncluded || !hasProduct
-            ? null
-            : c.productAmount === ""
-              ? null
-              : num(c.productAmount),
+        productUnit: hasProduct ? c.productUnit || null : null,
+        productAmount: !hasProduct || c.productAmount === "" ? null : num(c.productAmount),
         productDiscountPercent:
-          c.priceIncluded || !hasProduct || c.productDiscount === ""
-            ? null
-            : num(c.productDiscount),
+          !hasProduct || c.productDiscount === "" ? null : num(c.productDiscount),
         productFinalAmount:
-          c.priceIncluded || !hasProduct || c.productFinalOverride === ""
-            ? null
-            : num(c.productFinalOverride),
+          !hasProduct || c.productFinalOverride === "" ? null : num(c.productFinalOverride),
         price: c.priceIncluded || c.price === "" ? null : num(c.price),
         discountPercent: c.priceIncluded || c.discount === "" ? null : num(c.discount),
         finalAmount: c.priceIncluded || c.finalOverride === "" ? null : num(c.finalOverride),
@@ -307,6 +358,8 @@ export function useCompleteForm(booking) {
     pickId,
     setPickId,
     available,
+    packageOptions,
+    packagesLoading: carePackages == null,
     addService,
     sums,
     cardErrors,

@@ -60,7 +60,7 @@ function SummaryRow({ label, value, strong, accent }) {
 export function CompleteDialog({ booking, onClose, onDone }) {
   const { t, lang } = useLang();
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
-  const form = useCompleteForm(booking);
+  const form = useCompleteForm(booking, lang);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [scrollToken, setScrollToken] = useState(0);
@@ -300,15 +300,17 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                     className={`${inputClass} flex-1`}
                   >
                     <option value="">
-                      {(draft?.packageCatalog ?? []).length === 0
-                        ? tx(
-                            "Şöbədə aktiv paket yoxdur",
-                            "No active packages",
-                            "Нет активных пакетов",
-                          )
-                        : tx("Paket seçin…", "Select package…", "Выберите пакет…")}
+                      {form.packagesLoading
+                        ? tx("Yüklənir…", "Loading…", "Загрузка…")
+                        : form.packageOptions.length === 0
+                          ? tx(
+                              "Şöbədə aktiv paket yoxdur",
+                              "No active packages",
+                              "Нет активных пакетов",
+                            )
+                          : tx("Paket seçin…", "Select package…", "Выберите пакет…")}
                     </option>
-                    {(draft?.packageCatalog ?? []).map((item) => (
+                    {form.packageOptions.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
                         {item.price != null ? ` — ${money(num(item.price))}` : ""}
@@ -348,6 +350,12 @@ export function CompleteDialog({ booking, onClose, onDone }) {
             </div>
 
             <div className="rounded-2xl border border-border p-4 space-y-2">
+              {form.pkg && (
+                <SummaryRow
+                  label={`${tx("Paket", "Package", "Пакет")}${form.pkg.name ? `: ${form.pkg.name}` : ""}`}
+                  value={money(num(form.pkg.price))}
+                />
+              )}
               <SummaryRow
                 label={tx("Ara cəm", "Subtotal", "Подытог")}
                 value={money(form.sums.subtotal)}

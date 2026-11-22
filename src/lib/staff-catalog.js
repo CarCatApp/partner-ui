@@ -96,8 +96,9 @@ export async function fetchOfferedServices() {
   return res.json();
 }
 
-export async function fetchCarePackages() {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages`, {
+export async function fetchCarePackages(branchId) {
+  const query = branchId == null ? "" : `?${new URLSearchParams({ branchId: String(branchId) })}`;
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages${query}`, {
     headers: authHeaders(),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
@@ -241,11 +242,14 @@ export async function fetchServicedGoods() {
 
 /** price: unit price in AZN or null. */
 export async function addServicedGood(headingId, name, price = null) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}`, {
-    method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ name, price }),
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/branch/serviced-goods/${headingId}`,
+    {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ name, price }),
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
   return res.json();
 }
@@ -411,11 +415,14 @@ export async function fetchStaffNotes(kind) {
 }
 
 async function postBookingAction(bookingId, action, body) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/${action}`, {
-    method: "POST",
-    headers: body ? { ...authHeaders(), "Content-Type": "application/json" } : authHeaders(),
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/${action}`,
+    {
+      method: "POST",
+      headers: body ? { ...authHeaders(), "Content-Type": "application/json" } : authHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
   return res.json();
 }
@@ -490,10 +497,13 @@ export async function deleteStaffCalendar(calendarId, target) {
   for (const [key, value] of Object.entries(target ?? {})) {
     if (value != null) query.set(key, String(value));
   }
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/calendars/${calendarId}?${query}`, {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/calendars/${calendarId}?${query}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(),
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
 }
 
