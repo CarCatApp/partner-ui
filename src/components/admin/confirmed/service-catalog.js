@@ -34,8 +34,9 @@ export const applyPercent = (amount, percent) => {
   return round2(amount - (amount * d) / 100);
 };
 
-/** Product total before its own discount: the amount the operator typed, else unit price × qty. */
+/** Product total before its own discount. A package line has no product charge. */
 export function productGross(card, goodsById) {
+  if (card.priceIncluded) return 0;
   if (card.productAmount !== "") return num(card.productAmount);
   const good = card.goodId ? goodsById.get(card.goodId) : null;
   if (!good || good.price == null) return 0;
@@ -48,6 +49,7 @@ export function productAmount(card, goodsById) {
 }
 
 export function productFinal(card, goodsById) {
+  if (card.priceIncluded) return 0;
   if (card.productFinalOverride !== "") return num(card.productFinalOverride);
   return applyPercent(productGross(card, goodsById), card.productDiscount);
 }
@@ -63,7 +65,7 @@ export function serviceFinal(card) {
   return applyPercent(serviceGross(card), card.discount);
 }
 
-/** Service + product, before discounts. A package line contributes only its product; the service is the package price. */
+/** Service + product, before discounts. A package line contributes nothing; its price is the package price. */
 export function lineGross(card, goodsById) {
   return round2(serviceGross(card) + productGross(card, goodsById));
 }

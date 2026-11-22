@@ -55,6 +55,7 @@ function KindBadges({ card, tx }) {
  * icon explains why (the package price already covers this service).
  */
 function PriceRow({ card, goodsById, tx, errors, onChange }) {
+  if (card.priceIncluded || card.kind === "package") return null;
   const locked = card.priceIncluded;
   const gross = num(card.price);
   /** Editing the final amount recalculates the discount percentage. */

@@ -247,7 +247,7 @@ export function useCompleteForm(booking, lang) {
     if (!card.productName.trim()) out.push("productName");
     if (!card.productUnit) out.push("productUnit");
     if (card.qty === "" || num(card.qty) <= 0) out.push("qty");
-    if (card.productAmount === "") out.push("productAmount");
+    if (!card.priceIncluded && card.productAmount === "") out.push("productAmount");
     if (PERIODIC_KINDS.has(card.kind) && card.nextDateOpen && !card.nextDateOff && !card.nextDate) {
       out.push("nextDate");
     }
@@ -306,6 +306,7 @@ export function useCompleteForm(booking, lang) {
     carePackageId: pkg?.id ?? null,
     lines: cards.map((c) => {
       const periodic = PERIODIC_KINDS.has(c.kind);
+      const included = c.kind === "package" || c.priceIncluded;
       const hasProduct = !!c.productName.trim();
       return {
         kind: c.kind,
@@ -323,11 +324,14 @@ export function useCompleteForm(booking, lang) {
         productName: hasProduct ? c.productName.trim() || null : null,
         productQty: hasProduct ? num(c.qty || 1) : null,
         productUnit: hasProduct ? c.productUnit || null : null,
-        productAmount: !hasProduct || c.productAmount === "" ? null : num(c.productAmount),
+        productAmount:
+          included || !hasProduct || c.productAmount === "" ? null : num(c.productAmount),
         productDiscountPercent:
-          !hasProduct || c.productDiscount === "" ? null : num(c.productDiscount),
+          included || !hasProduct || c.productDiscount === "" ? null : num(c.productDiscount),
         productFinalAmount:
-          !hasProduct || c.productFinalOverride === "" ? null : num(c.productFinalOverride),
+          included || !hasProduct || c.productFinalOverride === ""
+            ? null
+            : num(c.productFinalOverride),
         price: c.priceIncluded || c.price === "" ? null : num(c.price),
         discountPercent: c.priceIncluded || c.discount === "" ? null : num(c.discount),
         finalAmount: c.priceIncluded || c.finalOverride === "" ? null : num(c.finalOverride),

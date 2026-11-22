@@ -11,6 +11,7 @@ export function ProductPicker(props) {
 
 function ManualProduct({ card, lang, errors = [], onChange }) {
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
+  const included = card.kind === "package" || card.priceIncluded;
   const nameEmpty = !card.productName.trim();
   const unitEmpty = !card.productUnit;
   const qtyEmpty = card.qty === "" || num(card.qty) <= 0;
@@ -108,64 +109,74 @@ function ManualProduct({ card, lang, errors = [], onChange }) {
         </Field>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Field
-          label={tx("Cəmi məhsul qiyməti (₼)", "Total product price (₼)", "Общая цена товара (₼)")}
-          required
-          invalid={errors.includes("productAmount")}
-        >
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            placeholder="0.00"
-            value={card.productAmount}
-            onChange={(e) => onChange({ productAmount: e.target.value, productFinalOverride: "" })}
-            className={`${box} ${emptyTone(amountEmpty, errors.includes("productAmount"))} ${
-              errors.includes("productAmount") ? errorRing : ""
-            }`}
-          />
-          {errors.includes("productAmount") && (
-            <div className="mt-1 text-[12px] font-medium text-destructive">
-              {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
+      {!included && (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Field
+              label={tx(
+                "Cəmi məhsul qiyməti (₼)",
+                "Total product price (₼)",
+                "Общая цена товара (₼)",
+              )}
+              required
+              invalid={errors.includes("productAmount")}
+            >
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                placeholder="0.00"
+                value={card.productAmount}
+                onChange={(e) =>
+                  onChange({ productAmount: e.target.value, productFinalOverride: "" })
+                }
+                className={`${box} ${emptyTone(amountEmpty, errors.includes("productAmount"))} ${
+                  errors.includes("productAmount") ? errorRing : ""
+                }`}
+              />
+              {errors.includes("productAmount") && (
+                <div className="mt-1 text-[12px] font-medium text-destructive">
+                  {tx("Qiymət mütləqdir.", "Price is required.", "Цена обязательна.")}
+                </div>
+              )}
+            </Field>
+            <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                placeholder="0"
+                value={card.productDiscount}
+                onChange={(e) =>
+                  onChange({ productDiscount: e.target.value, productFinalOverride: "" })
+                }
+                className={`${box} ${errors.includes("productDiscount") ? errorRing : ""}`}
+              />
+            </Field>
+            <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                placeholder="0.00"
+                value={
+                  card.productFinalOverride !== ""
+                    ? card.productFinalOverride
+                    : productFinal(card, new Map()).toFixed(2)
+                }
+                onChange={(e) => onProductFinal(e.target.value)}
+                className={`${box} font-semibold ${errors.includes("productFinalOverride") ? errorRing : ""}`}
+              />
+            </Field>
+          </div>
+          {num(card.productAmount) > 0 && (
+            <div className="text-[11.5px] text-muted-foreground tabular-nums">
+              {tx("Məhsul yekunu", "Product total", "Итого по товару")}:{" "}
+              {money(productFinal(card, new Map()))}
             </div>
           )}
-        </Field>
-        <Field label={tx("Endirim (%)", "Discount (%)", "Скидка (%)")}>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={100}
-            placeholder="0"
-            value={card.productDiscount}
-            onChange={(e) =>
-              onChange({ productDiscount: e.target.value, productFinalOverride: "" })
-            }
-            className={`${box} ${errors.includes("productDiscount") ? errorRing : ""}`}
-          />
-        </Field>
-        <Field label={tx("Yekun məbləğ (₼)", "Final amount (₼)", "Итоговая сумма (₼)")}>
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            placeholder="0.00"
-            value={
-              card.productFinalOverride !== ""
-                ? card.productFinalOverride
-                : productFinal(card, new Map()).toFixed(2)
-            }
-            onChange={(e) => onProductFinal(e.target.value)}
-            className={`${box} font-semibold ${errors.includes("productFinalOverride") ? errorRing : ""}`}
-          />
-        </Field>
-      </div>
-      {num(card.productAmount) > 0 && (
-        <div className="text-[11.5px] text-muted-foreground tabular-nums">
-          {tx("Məhsul yekunu", "Product total", "Итого по товару")}:{" "}
-          {money(productFinal(card, new Map()))}
-        </div>
+        </>
       )}
     </div>
   );
