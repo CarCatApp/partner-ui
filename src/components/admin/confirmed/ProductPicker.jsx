@@ -59,7 +59,29 @@ function ManualProduct({ card, lang, errors = [], onChange }) {
         )}
       </Field>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-start gap-3">
+        <Field
+          label={tx("Miqdar", "Quantity", "Количество")}
+          required
+          invalid={errors.includes("qty")}
+        >
+          <input
+            type="number"
+            min={0}
+            step="0.5"
+            value={card.qty}
+            onChange={(e) => onChange({ qty: e.target.value })}
+            className={`h-11 w-28 rounded-xl border border-border px-3 text-[13px] outline-none tabular-nums focus:ring-2 focus:ring-primary/15 ${emptyTone(
+              qtyEmpty,
+              errors.includes("qty"),
+            )} ${qtyEmpty ? "" : "bg-background text-foreground"} ${errors.includes("qty") ? errorRing : ""}`}
+          />
+          {errors.includes("qty") && (
+            <div className="mt-1 text-[12px] font-medium text-destructive">
+              {tx("Miqdar daxil edin.", "Enter the quantity.", "Укажите количество.")}
+            </div>
+          )}
+        </Field>
         <Field label={tx("Vahid", "Unit", "Ед.")} required invalid={errors.includes("productUnit")}>
           <select
             value={card.productUnit}
@@ -81,28 +103,6 @@ function ManualProduct({ card, lang, errors = [], onChange }) {
           {errors.includes("productUnit") && (
             <div className="mt-1 text-[12px] font-medium text-destructive">
               {tx("Vahid seçin.", "Select a unit.", "Выберите единицу.")}
-            </div>
-          )}
-        </Field>
-        <Field
-          label={tx("Miqdar", "Quantity", "Количество")}
-          required
-          invalid={errors.includes("qty")}
-        >
-          <input
-            type="number"
-            min={0}
-            step="0.5"
-            value={card.qty}
-            onChange={(e) => onChange({ qty: e.target.value })}
-            className={`h-11 w-28 rounded-xl border border-border px-3 text-[13px] outline-none tabular-nums focus:ring-2 focus:ring-primary/15 ${emptyTone(
-              qtyEmpty,
-              errors.includes("qty"),
-            )} ${qtyEmpty ? "" : "bg-background text-foreground"} ${errors.includes("qty") ? errorRing : ""}`}
-          />
-          {errors.includes("qty") && (
-            <div className="mt-1 text-[12px] font-medium text-destructive">
-              {tx("Miqdar daxil edin.", "Enter the quantity.", "Укажите количество.")}
             </div>
           )}
         </Field>
