@@ -20,7 +20,7 @@ function packageFromDraft(body) {
     id: body.carePackageId ?? catalog?.id ?? null,
     name,
     price,
-    infoLines: body.packageInfoLines?.length ? body.packageInfoLines : (catalog?.infoLines ?? []),
+    infoLines: [],
   };
 }
 
@@ -190,9 +190,14 @@ export function useCompleteForm(booking, lang) {
   }, [carePackages, draft, lang]);
 
   useEffect(() => {
-    if (!pkg?.id) return;
-    const full = packageOptions.find((row) => String(row.id) === String(pkg.id));
-    const specs = full?.cards ?? [];
+    if (!pkg || carePackages == null) return;
+    const live = carePackages.find(
+      (row) =>
+        (pkg.id != null && String(row.id) === String(pkg.id)) ||
+        (row.name && pkg.name && row.name.trim() === pkg.name.trim()),
+    );
+    if (!live) return;
+    const specs = carePackageOption(live, lang).cards;
     if (specs.length === 0) return;
     setCards((prev) => {
       const current = prev.filter((c) => c.kind === "package");
@@ -208,10 +213,12 @@ export function useCompleteForm(booking, lang) {
       return [...next, ...prev.filter((c) => c.kind !== "package")];
     });
     setPkg((prev) => {
-      if (!prev || String(prev.id) !== String(pkg.id) || !prev.infoLines?.length) return prev;
-      return { ...prev, infoLines: [] };
+      if (!prev) return prev;
+      const id = prev.id ?? live.id;
+      if (String(prev.id) === String(id) && !prev.infoLines?.length) return prev;
+      return { ...prev, id, infoLines: [] };
     });
-  }, [pkg?.id, packageOptions]);
+  }, [pkg, carePackages, lang]);
 
   /** One package on the form. Choosing another replaces the current one, including its lines and price. */
   const applyPackage = (id) => {
@@ -224,9 +231,7 @@ export function useCompleteForm(booking, lang) {
       id: item.id,
       name: sameBooked ? draft.packageName || item.name || "" : (item.name ?? ""),
       price: sameBooked && bookedPrice > 0 ? bookedPrice : num(item.price),
-      infoLines: sameBooked
-        ? (draft.packageInfoLines ?? item.infoLines ?? [])
-        : (item.infoLines ?? []),
+      infoLines: [],
     });
     setCards((prev) => [
       ...prev.filter((c) => c.kind !== "package"),

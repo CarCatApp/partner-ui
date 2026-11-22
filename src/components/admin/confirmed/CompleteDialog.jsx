@@ -198,16 +198,6 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                         {tx("Paket", "Package", "Пакет")}: {form.pkg?.name}
                       </span>
                     </div>
-                    {(form.pkg?.infoLines ?? []).length > 0 && (
-                      <div className="text-[12.5px] text-muted-foreground">
-                        {tx(
-                          "Paketə daxil (tarixçəyə qeyd olunur):",
-                          "Also in the package (saved to history):",
-                          "Также в пакете (в историю):",
-                        )}{" "}
-                        {form.pkg.infoLines.join(", ")}
-                      </div>
-                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <div className="text-[16px] font-bold tabular-nums">
