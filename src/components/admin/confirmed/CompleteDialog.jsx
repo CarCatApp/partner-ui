@@ -108,7 +108,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
   const repairCards = form.cards.filter((c) => !PERIODIC_KINDS.has(c.kind));
   const draft = form.draft;
 
-  const renderCard = (card) => (
+  const renderCard = (card, embedded = false) => (
     <ServiceCard
       key={card.uid}
       card={card}
@@ -121,6 +121,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
       errors={form.showErrors ? form.cardErrors(card) : []}
       onChange={(patch) => form.update(card.uid, patch)}
       onRemove={() => form.removeCard(card.uid)}
+      embedded={embedded}
     />
   );
 
@@ -226,7 +227,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                   </div>
                 </div>
                 {packageCards.length > 0 && (
-                  <div className="space-y-4">{packageCards.map(renderCard)}</div>
+                  <div>{packageCards.map((card) => renderCard(card, true))}</div>
                 )}
               </div>
             )}
@@ -245,7 +246,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                     )}
                   </div>
                 )}
-                {periodicCards.map(renderCard)}
+                {periodicCards.map((card) => renderCard(card))}
               </>
             )}
 
@@ -260,7 +261,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                 {draft.inspectionNote}
               </div>
             )}
-            {repairCards.map(renderCard)}
+            {repairCards.map((card) => renderCard(card))}
 
             <div className="rounded-2xl border border-dashed border-border bg-background/40 p-4 space-y-3">
               <div className="text-[12.5px] font-medium">

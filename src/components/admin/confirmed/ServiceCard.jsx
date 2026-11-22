@@ -177,6 +177,7 @@ export function ServiceCard({
   errors,
   onChange,
   onRemove,
+  embedded = false,
 }) {
   const tx = (az, en, ru) => uiText(lang, az, en, ru);
   const periodic = PERIODIC_KINDS.has(card.kind);
@@ -188,7 +189,13 @@ export function ServiceCard({
   const dateRequired = periodic && dateOpen && !card.nextDateOff;
   const mileageRequired = periodic && mileageOpen && !card.nextMileageOff;
   return (
-    <div className="rounded-2xl border border-border bg-muted/30 p-5 space-y-5">
+    <div
+      className={
+        embedded
+          ? "space-y-5 border-t border-border pt-4"
+          : "rounded-2xl border border-border bg-muted/30 p-5 space-y-5"
+      }
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1.5">
           <div className="text-[14px] font-semibold">
@@ -199,15 +206,17 @@ export function ServiceCard({
           </div>
           <KindBadges card={card} tx={tx} />
         </div>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={tx("Xidməti sil", "Remove service", "Удалить услугу")}
-          title={tx("Xidməti sil", "Remove service", "Удалить услугу")}
-          className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        {!embedded && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={tx("Xidməti sil", "Remove service", "Удалить услугу")}
+            title={tx("Xidməti sil", "Remove service", "Удалить услугу")}
+            className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       <Field
