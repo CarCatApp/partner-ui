@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Loader2, Package, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2, Package, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -22,7 +22,7 @@ import { customerLabel } from "@/lib/customer-label";
 import { uiText } from "@/lib/service-categories";
 import { useLang } from "../LanguageProvider";
 import { ServiceCard } from "./ServiceCard";
-import { Field, MileageInput, inputClass } from "./fields";
+import { Field, MileageInput, emptyTone, inputClass } from "./fields";
 import { money, num } from "./service-catalog";
 import { PERIODIC_KINDS, useCompleteForm } from "./useCompleteForm";
 
@@ -63,6 +63,14 @@ export function CompleteDialog({ booking, onClose, onDone }) {
   const form = useCompleteForm(booking);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [scrollToken, setScrollToken] = useState(0);
+
+  useEffect(() => {
+    if (scrollToken === 0) return;
+    document
+      .querySelector("[data-invalid='true']")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [scrollToken]);
 
   const submit = async () => {
     setSubmitting(true);
@@ -84,6 +92,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
           "Исправьте выделенные поля.",
         ),
       );
+      setScrollToken((n) => n + 1);
       return;
     }
     // AC18: heç bir xidmət qeyd edilməyibsə təsdiq soruşulur.
@@ -141,12 +150,16 @@ export function CompleteDialog({ booking, onClose, onDone }) {
         {form.status === "ready" && (
           <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-border p-4">
-              <Field label={tx("Ziyarət tarixi", "Visit date", "Дата визита")} required>
+              <Field
+                label={tx("Ziyarət tarixi", "Visit date", "Дата визита")}
+                required
+                invalid={form.showErrors && form.dateMissing}
+              >
                 <input
                   type="date"
                   value={form.date}
                   onChange={(e) => form.setDate(e.target.value)}
-                  className={inputClass}
+                  className={`${inputClass} ${emptyTone(form.dateMissing, form.showErrors && form.dateMissing)}`}
                 />
               </Field>
               <Field
@@ -156,8 +169,15 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                   "Пробег при поступлении",
                 )}
                 required
+                invalid={form.showErrors && form.mileageMissing}
               >
-                <MileageInput value={form.mileage} onChange={form.setMileage} placeholder="42580" />
+                <MileageInput
+                  value={form.mileage}
+                  onChange={form.setMileage}
+                  placeholder="42580"
+                  empty={form.mileageMissing}
+                  pulse={form.showErrors && form.mileageMissing}
+                />
                 {form.showErrors && form.mileageMissing && (
                   <div className="mt-1 text-[12px] font-medium text-destructive">
                     {tx("Yürüş daxil edin.", "Enter the mileage.", "Укажите пробег.")}
@@ -166,25 +186,36 @@ export function CompleteDialog({ booking, onClose, onDone }) {
               </Field>
             </div>
 
-            {draft?.packageName && (
+            {form.pkg && (
               <div className="rounded-2xl border border-border bg-background/60 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-[13.5px] font-semibold">
                     <Package className="h-4 w-4 text-muted-foreground" />
-                    {tx("Paket", "Package", "Пакет")}: {draft.packageName}
+                    {tx("Paket", "Package", "Пакет")}: {form.pkg.name}
                   </div>
-                  <div className="text-[13.5px] font-semibold tabular-nums">
-                    {money(num(draft.packagePrice))}
+                  <div className="flex items-center gap-2">
+                    <div className="text-[13.5px] font-semibold tabular-nums">
+                      {money(num(form.pkg.price))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={form.removePackage}
+                      aria-label={tx("Paketi sil", "Remove package", "Удалить пакет")}
+                      title={tx("Paketi sil", "Remove package", "Удалить пакет")}
+                      className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
-                {(draft.packageInfoLines ?? []).length > 0 && (
+                {(form.pkg.infoLines ?? []).length > 0 && (
                   <div className="mt-2 text-[12px] text-muted-foreground">
                     {tx(
                       "Paketə daxil (tarixçəyə qeyd olunur):",
                       "Also in the package (saved to history):",
                       "Также в пакете (в историю):",
                     )}{" "}
-                    {draft.packageInfoLines.join(", ")}
+                    {form.pkg.infoLines.join(", ")}
                   </div>
                 )}
               </div>
@@ -220,12 +251,16 @@ export function CompleteDialog({ booking, onClose, onDone }) {
               <div className="inline-flex rounded-xl border border-border p-1">
                 {[
                   ["periodic", tx("Dövri", "Periodic", "Периодическая")],
+                  ["package", tx("Paket", "Package", "Пакет")],
                   ["oneTime", tx("Birdəfəlik", "One-off", "Разовая")],
                 ].map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
-                    onClick={() => form.setAddKind(key)}
+                    onClick={() => {
+                      form.setAddKind(key);
+                      form.setPickId("");
+                    }}
                     className={`h-8 rounded-lg px-4 text-[12.5px] font-semibold transition-colors ${
                       form.addKind === key
                         ? "bg-primary text-primary-foreground"
@@ -258,6 +293,28 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                       </option>
                     ))}
                   </select>
+                ) : form.addKind === "package" ? (
+                  <select
+                    value={form.pickId}
+                    onChange={(e) => form.setPickId(e.target.value)}
+                    className={`${inputClass} flex-1`}
+                  >
+                    <option value="">
+                      {(draft?.packageCatalog ?? []).length === 0
+                        ? tx(
+                            "Şöbədə aktiv paket yoxdur",
+                            "No active packages",
+                            "Нет активных пакетов",
+                          )
+                        : tx("Paket seçin…", "Select package…", "Выберите пакет…")}
+                    </option>
+                    {(draft?.packageCatalog ?? []).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                        {item.price != null ? ` — ${money(num(item.price))}` : ""}
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <div className="flex-1 self-center text-[12.5px] text-muted-foreground">
                     {tx(
@@ -270,13 +327,24 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                 <button
                   type="button"
                   onClick={form.addService}
-                  disabled={form.addKind === "periodic" && !form.pickId}
+                  disabled={
+                    (form.addKind === "periodic" || form.addKind === "package") && !form.pickId
+                  }
                   className="h-11 px-4 inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-[13px] font-semibold disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
                 >
                   <Plus className="h-4 w-4" />
                   {tx("Əlavə et", "Add", "Добавить")}
                 </button>
               </div>
+              {form.addKind === "package" && form.pkg && (
+                <div className="text-[12px] text-muted-foreground">
+                  {tx(
+                    "Seçilən paket hazırkı paketin yerinə keçir.",
+                    "The selected package replaces the current one.",
+                    "Выбранный пакет заменит текущий.",
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="rounded-2xl border border-border p-4 space-y-2">
@@ -330,7 +398,11 @@ export function CompleteDialog({ booking, onClose, onDone }) {
               <div className="text-[12.5px] font-medium mb-1.5">
                 {tx("Qeyd", "Notes", "Заметки")}{" "}
                 <span className="text-muted-foreground font-normal">
-                  {tx("(istəyə bağlı, bütün ziyarət)", "(optional, whole visit)", "(необязательно, весь визит)")}
+                  {tx(
+                    "(istəyə bağlı, bütün ziyarət)",
+                    "(optional, whole visit)",
+                    "(необязательно, весь визит)",
+                  )}
                 </span>
               </div>
               <textarea

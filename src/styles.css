@@ -296,6 +296,16 @@
   100% { opacity: 1; }
 }
 
+@keyframes field-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(220 38 38 / 0.55); }
+  50% { box-shadow: 0 0 0 6px rgb(220 38 38 / 0); }
+}
+
+.field-pulse {
+  animation: field-pulse 1.15s ease-in-out infinite;
+  border-color: rgb(220 38 38) !important;
+}
+
 .arrival-glow {
   position: absolute;
   inset: 0;
@@ -311,6 +321,9 @@
   .arrival-glow {
     animation: none;
     opacity: 1;
+  }
+  .field-pulse {
+    animation: none;
   }
 }
 

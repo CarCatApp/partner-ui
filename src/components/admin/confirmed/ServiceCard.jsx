@@ -2,7 +2,7 @@ import { Info, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { uiText } from "@/lib/service-categories";
-import { Field, MileageInput, PresetBtn, inputClass } from "./fields";
+import { Field, MileageInput, PresetBtn, emptyTone, inputClass } from "./fields";
 import { ProductPicker } from "./ProductPicker";
 import {
   MILEAGE_PRESETS,
@@ -105,6 +105,7 @@ function PriceRow({ card, goodsById, tx, errors, onChange }) {
         <Field
           label={tx("Xidmət qiyməti (₼)", "Service price (₼)", "Цена услуги (₼)")}
           required={!locked}
+          invalid={errors.includes("price")}
         >
           <input
             type="number"
@@ -114,7 +115,7 @@ function PriceRow({ card, goodsById, tx, errors, onChange }) {
             placeholder={range ?? "0.00"}
             value={locked ? "" : card.price}
             onChange={(e) => onChange({ price: e.target.value, finalOverride: "" })}
-            className={`${box} ${errors.includes("price") ? errorRing : ""}`}
+            className={`${box} ${emptyTone(!locked && card.price === "", errors.includes("price"))} ${errors.includes("price") ? errorRing : ""}`}
           />
           {!locked && errors.includes("price") && (
             <div className="mt-1 text-[12px] font-medium text-destructive">
@@ -184,6 +185,8 @@ export function ServiceCard({
   const doneKm = visitMileage;
   const dateOpen = card.nextDateOpen !== false;
   const mileageOpen = card.nextMileageOpen !== false;
+  const dateRequired = periodic && dateOpen && !card.nextDateOff;
+  const mileageRequired = periodic && mileageOpen && !card.nextMileageOff;
   return (
     <div className="rounded-2xl border border-border bg-muted/30 p-5 space-y-5">
       <div className="flex items-start justify-between gap-3">
@@ -214,6 +217,7 @@ export function ServiceCard({
             : tx("Xidmət adı", "Service name", "Название услуги")
         }
         required={typedTitle}
+        invalid={errors.includes("title")}
       >
         {typedTitle ? (
           <>
@@ -226,7 +230,7 @@ export function ServiceCard({
                 "e.g. Door panel replacement",
                 "напр.: Замена двери",
               )}
-              className={`${inputClass} ${errors.includes("title") ? errorRing : ""}`}
+              className={`${inputClass} ${emptyTone(!card.title.trim(), errors.includes("title"))} ${errors.includes("title") ? errorRing : ""}`}
             />
             {errors.includes("title") && (
               <div className="mt-1 text-[12px] font-medium text-destructive">
@@ -269,10 +273,14 @@ export function ServiceCard({
         </Field>
 
         {periodic && (
-          <div className={!dateOpen || card.nextDateOff ? "opacity-50" : ""}>
+          <div
+            data-invalid={errors.includes("nextDate") ? "true" : undefined}
+            className={!dateOpen || card.nextDateOff ? "opacity-50" : ""}
+          >
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-[12.5px] font-medium">
                 {tx("Növbəti dəyişmə tarixi", "Next change date", "Дата следующей замены")}
+                {dateRequired && <span className="text-destructive"> *</span>}
               </div>
               {dateOpen && (
                 <Switch
@@ -289,8 +297,16 @@ export function ServiceCard({
               disabled={!dateOpen || card.nextDateOff}
               value={card.nextDate}
               onChange={(e) => onChange({ nextDate: e.target.value })}
-              className={`${inputClass} disabled:cursor-not-allowed disabled:bg-muted`}
+              className={`${inputClass} disabled:cursor-not-allowed disabled:bg-muted ${emptyTone(
+                dateRequired && !card.nextDate,
+                errors.includes("nextDate"),
+              )} ${errors.includes("nextDate") ? errorRing : ""}`}
             />
+            {errors.includes("nextDate") && (
+              <div className="mt-1 text-[12px] font-medium text-destructive">
+                {tx("Tarix daxil edin.", "Enter the date.", "Укажите дату.")}
+              </div>
+            )}
             {dateOpen && (
               <div className="grid grid-cols-4 gap-2 mt-2">
                 {MONTH_PRESETS.map((m) => (
@@ -312,7 +328,10 @@ export function ServiceCard({
         )}
 
         {periodic && (
-          <div className={!mileageOpen || card.nextMileageOff ? "opacity-50" : ""}>
+          <div
+            data-invalid={errors.includes("nextMileage") ? "true" : undefined}
+            className={!mileageOpen || card.nextMileageOff ? "opacity-50" : ""}
+          >
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-[12.5px] font-medium">
                 {tx(
@@ -320,6 +339,7 @@ export function ServiceCard({
                   "Next change mileage (km)",
                   "Пробег следующей замены (км)",
                 )}
+                {mileageRequired && <span className="text-destructive"> *</span>}
               </div>
               {mileageOpen && (
                 <Switch
@@ -336,14 +356,24 @@ export function ServiceCard({
               onChange={(v) => onChange({ nextMileage: v })}
               placeholder="50000"
               disabled={!mileageOpen || card.nextMileageOff}
+              empty={mileageRequired && card.nextMileage === ""}
+              pulse={errors.includes("nextMileage")}
             />
+            {errors.includes("nextMileage") && (
+              <div className="mt-1 text-[12px] font-medium text-destructive">
+                {tx("Yürüş daxil edin.", "Enter the mileage.", "Укажите пробег.")}
+              </div>
+            )}
             {mileageOpen && (
               <div className="grid grid-cols-4 gap-2 mt-2">
                 {MILEAGE_PRESETS.map((km) => (
                   <PresetBtn
                     key={km}
                     disabled={card.nextMileageOff}
-                    onClick={() => onChange({ nextMileage: String(Math.round(num(doneKm)) + km) })}
+                    onClick={() => {
+                      const base = card.nextMileage === "" ? num(doneKm) : num(card.nextMileage);
+                      onChange({ nextMileage: String(Math.round(base + km)) });
+                    }}
                   >
                     +{km.toLocaleString("en-US").replace(/,/g, " ")}
                     <br />

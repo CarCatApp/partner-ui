@@ -2,6 +2,14 @@
 export const MONTH_PRESETS = [6, 12, 18, 24];
 export const MILEAGE_PRESETS = [5000, 10000, 20000, 50000];
 
+/** Stored as the id. Labels follow the panel language. */
+export const PRODUCT_UNITS = [
+  { id: "ədəd", az: "ədəd", en: "pcs", ru: "шт" },
+  { id: "litr", az: "litr", en: "L", ru: "л" },
+  { id: "dəst", az: "dəst", en: "set", ru: "компл." },
+  { id: "kq", az: "kq", en: "kg", ru: "кг" },
+];
+
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 
 export const addMonths = (iso, months) => {

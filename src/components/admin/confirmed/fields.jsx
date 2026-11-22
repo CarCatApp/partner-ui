@@ -1,9 +1,18 @@
 /** Shared input shell used across the completion form. */
 export const inputClass =
   "w-full h-11 rounded-xl bg-background border border-border px-3.5 text-[13px] text-foreground outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/15";
-export function Field({ label, required, children }) {
+
+/** Light red fill while a required field is empty. Pulse is the border after Complete is clicked. */
+export function emptyTone(empty, pulse) {
+  if (!empty) return "";
+  const fill =
+    "!bg-red-50 !text-neutral-950 placeholder:!text-neutral-500 dark:!bg-red-950/45 dark:!text-red-50 dark:placeholder:!text-red-200/70";
+  return pulse ? `${fill} field-pulse` : fill;
+}
+
+export function Field({ label, required, invalid, children }) {
   return (
-    <div>
+    <div data-invalid={invalid ? "true" : undefined}>
       <div className="text-[12.5px] font-medium mb-1.5">
         {label} {required && <span className="text-destructive">*</span>}
       </div>
@@ -23,7 +32,7 @@ export function PresetBtn({ children, onClick, disabled }) {
     </button>
   );
 }
-export function MileageInput({ value, onChange, placeholder, disabled }) {
+export function MileageInput({ value, onChange, placeholder, disabled, empty, pulse }) {
   return (
     <div className="relative">
       <input
@@ -33,7 +42,7 @@ export function MileageInput({ value, onChange, placeholder, disabled }) {
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground`}
+        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${emptyTone(empty, pulse)}`}
       />
       <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground font-medium pointer-events-none">
         km
