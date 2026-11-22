@@ -103,7 +103,8 @@ export function CompleteDialog({ booking, onClose, onDone }) {
     submit();
   };
 
-  const periodicCards = form.cards.filter((c) => PERIODIC_KINDS.has(c.kind));
+  const packageCards = form.cards.filter((c) => c.kind === "package");
+  const periodicCards = form.cards.filter((c) => c.kind === "individual");
   const repairCards = form.cards.filter((c) => !PERIODIC_KINDS.has(c.kind));
   const draft = form.draft;
 
@@ -186,50 +187,67 @@ export function CompleteDialog({ booking, onClose, onDone }) {
               </Field>
             </div>
 
-            {form.pkg && (
-              <div className="rounded-2xl border border-border bg-background/60 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-[13.5px] font-semibold">
-                    <Package className="h-4 w-4 text-muted-foreground" />
-                    {tx("Paket", "Package", "Пакет")}: {form.pkg.name}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="text-[13.5px] font-semibold tabular-nums">
-                      {money(num(form.pkg.price))}
+            {(form.pkg || packageCards.length > 0) && (
+              <div className="rounded-2xl border border-border bg-muted/30 p-4 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 text-[15px] font-semibold">
+                      <Package className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <span className="min-w-0 truncate">
+                        {tx("Paket", "Package", "Пакет")}: {form.pkg?.name}
+                      </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={form.removePackage}
-                      aria-label={tx("Paketi sil", "Remove package", "Удалить пакет")}
-                      title={tx("Paketi sil", "Remove package", "Удалить пакет")}
-                      className="h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {(form.pkg?.infoLines ?? []).length > 0 && (
+                      <div className="text-[12.5px] text-muted-foreground">
+                        {tx(
+                          "Paketə daxil (tarixçəyə qeyd olunur):",
+                          "Also in the package (saved to history):",
+                          "Также в пакете (в историю):",
+                        )}{" "}
+                        {form.pkg.infoLines.join(", ")}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <div className="text-[16px] font-bold tabular-nums">
+                      {money(num(form.pkg?.price))}
+                    </div>
+                    {form.pkg && (
+                      <button
+                        type="button"
+                        onClick={form.removePackage}
+                        aria-label={tx("Paketi sil", "Remove package", "Удалить пакет")}
+                        title={tx("Paketi sil", "Remove package", "Удалить пакет")}
+                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-destructive hover:border-destructive/40 hover:bg-destructive/10 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
-                {(form.pkg.infoLines ?? []).length > 0 && (
-                  <div className="mt-2 text-[12px] text-muted-foreground">
-                    {tx(
-                      "Paketə daxil (tarixçəyə qeyd olunur):",
-                      "Also in the package (saved to history):",
-                      "Также в пакете (в историю):",
-                    )}{" "}
-                    {form.pkg.infoLines.join(", ")}
-                  </div>
+                {packageCards.length > 0 && (
+                  <div className="space-y-4">{packageCards.map(renderCard)}</div>
                 )}
               </div>
             )}
 
-            <SectionTitle count={periodicCards.length}>
-              {tx("Dövri qulluq", "Periodic maintenance", "Периодическое обслуживание")}
-            </SectionTitle>
-            {periodicCards.length === 0 && (
-              <div className="text-[12.5px] text-muted-foreground">
-                {tx("Dövri xidmət yoxdur.", "No periodic services.", "Нет периодических услуг.")}
-              </div>
+            {(periodicCards.length > 0 || (!form.pkg && packageCards.length === 0)) && (
+              <>
+                <SectionTitle count={periodicCards.length}>
+                  {tx("Dövri qulluq", "Periodic maintenance", "Периодическое обслуживание")}
+                </SectionTitle>
+                {periodicCards.length === 0 && (
+                  <div className="text-[12.5px] text-muted-foreground">
+                    {tx(
+                      "Dövri xidmət yoxdur.",
+                      "No periodic services.",
+                      "Нет периодических услуг.",
+                    )}
+                  </div>
+                )}
+                {periodicCards.map(renderCard)}
+              </>
             )}
-            {periodicCards.map(renderCard)}
 
             <SectionTitle count={repairCards.length}>
               {tx("Təmir və Diaqnostika", "Repair & diagnostics", "Ремонт и диагностика")}
@@ -350,12 +368,6 @@ export function CompleteDialog({ booking, onClose, onDone }) {
             </div>
 
             <div className="rounded-2xl border border-border p-4 space-y-2">
-              {form.pkg && (
-                <SummaryRow
-                  label={`${tx("Paket", "Package", "Пакет")}${form.pkg.name ? `: ${form.pkg.name}` : ""}`}
-                  value={money(num(form.pkg.price))}
-                />
-              )}
               <SummaryRow
                 label={tx("Ara cəm", "Subtotal", "Подытог")}
                 value={money(form.sums.subtotal)}
