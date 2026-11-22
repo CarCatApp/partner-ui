@@ -70,14 +70,12 @@ const blankOneTime = () =>
 /** Active branch package → the shape the complete dialog adds. */
 function carePackageOption(pkg, lang, draftOption) {
   const services = (pkg.services ?? []).filter((row) => row.enabled !== false);
-  const info = services.filter((row) => row.periodic === false);
-  const lines = services.filter((row) => row.periodic !== false);
   const option = {
     id: pkg.id,
     name: pkg.name ?? "",
     price: num(pkg.price),
-    infoLines: info.map((row) => catalogText(row.title, lang)).filter(Boolean),
-    cards: lines.map((row) => ({
+    infoLines: [],
+    cards: services.map((row) => ({
       kind: "package",
       offeredServiceId: row.offeredServiceId,
       title: catalogText(row.title, lang),
@@ -88,9 +86,9 @@ function carePackageOption(pkg, lang, draftOption) {
   if (!draftOption) return option;
   return {
     ...option,
+    name: option.name || draftOption.name || "",
     price: option.price > 0 ? option.price : num(draftOption.price),
-    cards: draftOption.cards?.length ? draftOption.cards : option.cards,
-    infoLines: draftOption.infoLines?.length ? draftOption.infoLines : option.infoLines,
+    cards: option.cards.length ? option.cards : (draftOption.cards ?? []),
   };
 }
 
@@ -190,6 +188,30 @@ export function useCompleteForm(booking, lang) {
       ),
     );
   }, [carePackages, draft, lang]);
+
+  useEffect(() => {
+    if (!pkg?.id) return;
+    const full = packageOptions.find((row) => String(row.id) === String(pkg.id));
+    const specs = full?.cards ?? [];
+    if (specs.length === 0) return;
+    setCards((prev) => {
+      const current = prev.filter((c) => c.kind === "package");
+      const byId = new Map(current.map((c) => [String(c.offeredServiceId), c]));
+      const next = specs.map((spec) => {
+        const existing =
+          spec.offeredServiceId != null ? byId.get(String(spec.offeredServiceId)) : null;
+        return existing ?? toCard({ ...spec, kind: "package", priceIncluded: true });
+      });
+      const same =
+        next.length === current.length && next.every((card, i) => card.uid === current[i]?.uid);
+      if (same) return prev;
+      return [...next, ...prev.filter((c) => c.kind !== "package")];
+    });
+    setPkg((prev) => {
+      if (!prev || String(prev.id) !== String(pkg.id) || !prev.infoLines?.length) return prev;
+      return { ...prev, infoLines: [] };
+    });
+  }, [pkg?.id, packageOptions]);
 
   /** One package on the form. Choosing another replaces the current one, including its lines and price. */
   const applyPackage = (id) => {
