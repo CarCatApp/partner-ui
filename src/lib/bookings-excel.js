@@ -3,7 +3,7 @@ import { formatDateLabel } from "@/lib/bookings/format";
 import { hasCustomerName } from "@/lib/customer-label";
 import { customerStatusLabel } from "@/lib/customer-status";
 import { formatPhone } from "@/lib/phone";
-import { slotCode } from "@/lib/slots/store";
+import { bookingNumber } from "@/lib/booking-number";
 
 const STATUS_AZ = {
   pending: "Təsdiq gözləyən",
@@ -39,7 +39,7 @@ function rowValues(booking, head) {
   const values = [
     booking.date ? formatDateLabel(booking.date) : "",
     booking.time || "",
-    slotCode(String(booking.id ?? "")),
+    bookingNumber(booking),
     modeAz(booking),
     STATUS_AZ[booking.status] || "",
   ];

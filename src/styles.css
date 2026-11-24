@@ -398,3 +398,8 @@
 
 }
 
+/* Native date fields follow the black theme. Dark mode uses the dark: variant on the input. */
+.red input {
+  color-scheme: dark;
+}
+

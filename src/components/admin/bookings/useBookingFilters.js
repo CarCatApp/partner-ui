@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { bookingNumber } from "@/lib/booking-number";
 export const FILTER_DEFS = [
   { value: "pending", key: "filter.pending" },
   { value: "confirmed", key: "filter.confirmed" },
@@ -14,6 +15,7 @@ export const matchesStatus = (b, f) => {
 const norm = (s) => (s || "").toLowerCase().replace(/[\s-]/g, "");
 /** Text/date query state for the bookings list. */
 export function useBookingFilters() {
+  const [ref, setRef] = useState("");
   const [vin, setVin] = useState("");
   const [plate, setPlate] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -22,6 +24,7 @@ export function useBookingFilters() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const reset = () => {
+    setRef("");
     setVin("");
     setPlate("");
     setFirstName("");
@@ -32,6 +35,7 @@ export function useBookingFilters() {
   };
   const matches = useMemo(() => {
     return (b) => {
+      if (ref.trim() && !norm(bookingNumber(b)).includes(norm(ref))) return false;
       if (vin.trim() && !b.vin.toLowerCase().includes(vin.toLowerCase().trim())) return false;
       if (plate.trim() && !norm(b.plate).includes(norm(plate))) return false;
       if (phone.trim() && !norm(b.phone).includes(norm(phone))) return false;
@@ -47,10 +51,19 @@ export function useBookingFilters() {
       if (dateTo && b.date > dateTo) return false;
       return true;
     };
-  }, [vin, plate, firstName, lastName, phone, dateFrom, dateTo]);
+  }, [ref, vin, plate, firstName, lastName, phone, dateFrom, dateTo]);
   return {
-    values: { vin, plate, firstName, lastName, phone, dateFrom, dateTo },
-    setters: { setVin, setPlate, setFirstName, setLastName, setPhone, setDateFrom, setDateTo },
+    values: { ref, vin, plate, firstName, lastName, phone, dateFrom, dateTo },
+    setters: {
+      setRef,
+      setVin,
+      setPlate,
+      setFirstName,
+      setLastName,
+      setPhone,
+      setDateFrom,
+      setDateTo,
+    },
     matches,
     reset,
   };

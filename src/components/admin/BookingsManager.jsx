@@ -49,6 +49,7 @@ function mapBooking(row, staffHidden) {
   const customerName = (row.customerName || "").trim();
   return {
     id: String(row.bookingId),
+    ref: row.ref || "",
     date: row.day,
     time: row.start || "",
     duration: durationOf(row.start, row.end),

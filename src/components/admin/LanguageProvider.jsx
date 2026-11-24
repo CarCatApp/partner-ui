@@ -121,6 +121,7 @@ const dict = {
   "bookings.page": { az: "Səhifə", en: "Page", ru: "Страница" },
   "bookings.excel": { az: "Excel endir", en: "Download Excel", ru: "Скачать Excel" },
   // Advanced filters
+  "filter.ref": { az: "Rezervasiya nömrəsi", en: "Booking number", ru: "Номер брони" },
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },
   "vin.history.open": {
     az: "Bu VIN-in servis tarixçəsi",

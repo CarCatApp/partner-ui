@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Check, Copy, Hash } from "lucide-react";
-import { slotCode } from "@/lib/slots/store";
+import { bookingNumber } from "@/lib/booking-number";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "../BrandLogo";
 /** Deterministic reservation code badge. */
@@ -8,10 +8,10 @@ export function ResCode({ booking }) {
   return (
     <button
       className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/15 bg-foreground/[0.06] px-1.5 h-6 font-mono text-[11px] font-semibold tracking-wider hover:border-primary/40 hover:text-primary transition-colors"
-      aria-label={slotCode(booking.id)}
+      aria-label={bookingNumber(booking)}
     >
       <Hash className="h-2.5 w-2.5" />
-      {slotCode(booking.id)}
+      {bookingNumber(booking)}
     </button>
   );
 }
