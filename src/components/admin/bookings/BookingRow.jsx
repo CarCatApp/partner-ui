@@ -48,11 +48,7 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   if (booking.status === "confirmed") {
     return (
-      <ConfirmedActions
-        booking={booking}
-        notes={noShowNotes}
-        onStatusChange={onStatusChange}
-      />
+      <ConfirmedActions booking={booking} notes={noShowNotes} onStatusChange={onStatusChange} />
     );
   }
   const closed =
@@ -60,25 +56,26 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
     booking.status === "cancelled" ||
     booking.status === "rejected" ||
     booking.status === "no_show";
-  const reason = closed && booking.cancelReason ? (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("cancel.reason")}
-          className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 transition-colors"
-        >
-          <Info className="h-4 w-4" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-3">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-destructive mb-1">
-          {t("cancel.reason")}
-        </div>
-        <div className="text-[13px] text-foreground leading-snug">{booking.cancelReason}</div>
-      </PopoverContent>
-    </Popover>
-  ) : null;
+  const reason =
+    closed && booking.cancelReason ? (
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("cancel.reason")}
+            className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/15 transition-colors"
+          >
+            <Info className="h-4 w-4" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72 p-3">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-destructive mb-1">
+            {t("cancel.reason")}
+          </div>
+          <div className="text-[13px] text-foreground leading-snug">{booking.cancelReason}</div>
+        </PopoverContent>
+      </Popover>
+    ) : null;
   if (booking.status === "no_show" || reason) {
     return (
       <div className="flex items-center justify-end gap-2">
@@ -89,22 +86,43 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
+function moneyText(value) {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? `${amount.toFixed(2)} AZN` : "";
+}
+
+function PaidList({ booking }) {
+  if (
+    booking.status !== "completed" ||
+    !Array.isArray(booking.paidAmounts) ||
+    booking.paidAmounts.length === 0
+  ) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col items-center gap-0.5 text-[12px] font-semibold tabular-nums text-foreground">
+      {booking.paidAmounts.map((amount, index) => (
+        <span key={`${amount}-${index}`}>{moneyText(amount)}</span>
+      ))}
+    </div>
+  );
+}
+
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes, onVinClick } = props;
-  const branchMark = isHeadAdmin() && b.branchName ? (
-    <span
-      title={b.branchName}
-      className="block w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-foreground"
-    >
-      {b.branchName}
-    </span>
-  ) : null;
+  const branchMark =
+    isHeadAdmin() && b.branchName ? (
+      <span
+        title={b.branchName}
+        className="block w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-foreground"
+      >
+        {b.branchName}
+      </span>
+    ) : null;
   const openVin = b.vin?.trim() && onVinClick ? () => onVinClick(b) : undefined;
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
-  const status = (
-    <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />
-  );
+  const status = <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />;
   const isApproval =
     b.status === "pending" || (b.status === "confirmed" && b.bookingMode === "approval");
   const chatBtn = isApproval ? (
@@ -214,6 +232,7 @@ export function BookingRow(props) {
             />
             <CopyBtn value={b.vin} />
           </div>
+          <PaidList booking={b} />
         </div>
       </div>
 
@@ -271,6 +290,7 @@ export function BookingRow(props) {
             <PlateBadge value={b.plate} className="max-w-[calc(100%-1.75rem)]" />
             <CopyBtn value={b.plate} />
           </div>
+          <PaidList booking={b} />
         </div>
         <div className="flex min-w-0 items-center justify-center gap-2 overflow-hidden">
           {chatBtn}

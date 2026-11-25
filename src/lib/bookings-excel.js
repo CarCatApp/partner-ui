@@ -35,6 +35,15 @@ function modeAz(booking) {
   return "";
 }
 
+function paidTotal(booking) {
+  if (booking.status !== "completed" || !Array.isArray(booking.paidAmounts)) return "";
+  const sum = booking.paidAmounts.reduce((total, value) => {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? total + amount : total;
+  }, 0);
+  return booking.paidAmounts.length === 0 ? "" : sum.toFixed(2);
+}
+
 function rowValues(booking, head) {
   const values = [
     booking.date ? formatDateLabel(booking.date) : "",
@@ -53,6 +62,7 @@ function rowValues(booking, head) {
     booking.model || "",
     booking.vin || "",
     booking.plate || "",
+    paidTotal(booking),
   );
   return values;
 }
@@ -61,7 +71,17 @@ function rowValues(booking, head) {
 export function downloadBookingsExcel(bookings, { head = false } = {}) {
   const headers = ["Tarix", "Saat", "Kod", "Bron tipi", "Status"];
   if (head) headers.push("Filial");
-  headers.push("Xidmət", "Müştəri statusu", "Ad", "Telefon", "Marka", "Model", "VIN", "Nömrə");
+  headers.push(
+    "Xidmət",
+    "Müştəri statusu",
+    "Ad",
+    "Telefon",
+    "Marka",
+    "Model",
+    "VIN",
+    "Nömrə",
+    "Məbləğ",
+  );
   const rows = [headers, ...bookings.map((booking) => rowValues(booking, head))];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>

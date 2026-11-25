@@ -59,6 +59,7 @@ function mapBooking(row, staffHidden) {
     individualServices: row.individualServices || [],
     inspection: row.inspection,
     vin: row.vin || "",
+    paidAmounts: Array.isArray(row.paidAmounts) ? row.paidAmounts : [],
     carId: row.carId ?? null,
     // car.* = booking-time snap; carBrand/carModel only for legacy rows without snap
     brand: row.car?.brand || row.carBrand || "",
@@ -265,7 +266,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
                   </div>
                   <div className="text-[11.5px] text-muted-foreground">
                     {date ? weekdayLabel(date, lang) : null}
-                    {date ? <span className="sm:hidden"> · {countLabel}</span> : <span className="sm:hidden">{countLabel}</span>}
+                    {date ? (
+                      <span className="sm:hidden"> · {countLabel}</span>
+                    ) : (
+                      <span className="sm:hidden">{countLabel}</span>
+                    )}
                   </div>
                 </div>
                 <div className="ml-auto flex items-center gap-3 shrink-0">
