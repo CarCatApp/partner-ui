@@ -100,7 +100,7 @@ function PaidList({ booking }) {
     return null;
   }
   return (
-    <div className="flex flex-col items-center gap-0.5 text-[12px] font-semibold tabular-nums text-foreground">
+    <div className="flex flex-col items-end gap-0.5 text-[13px] font-semibold tabular-nums text-foreground">
       {booking.paidAmounts.map((amount, index) => (
         <span key={`${amount}-${index}`}>{moneyText(amount)}</span>
       ))}
@@ -214,23 +214,25 @@ export function BookingRow(props) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-background/40 p-2.5 space-y-2">
-          <div className="flex items-center gap-2.5">
-            {vehicle("flex-1 text-left")}
-            <PlateBadge value={b.plate} />
-            <CopyBtn value={b.plate} />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
-              VIN
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/40 p-2.5">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-2.5">
+              {vehicle("flex-1 text-left")}
+              <PlateBadge value={b.plate} />
+              <CopyBtn value={b.plate} />
             </div>
-            <VinBadge
-              value={b.vin}
-              className="min-w-0 flex-1 py-1"
-              onClick={openVin}
-              aria-label={t("vin.history.open")}
-            />
-            <CopyBtn value={b.vin} />
+            <div className="flex items-center gap-1.5">
+              <div className="text-[9.5px] font-semibold uppercase tracking-wider text-muted-foreground shrink-0">
+                VIN
+              </div>
+              <VinBadge
+                value={b.vin}
+                className="min-w-0 flex-1 py-1"
+                onClick={openVin}
+                aria-label={t("vin.history.open")}
+              />
+              <CopyBtn value={b.vin} />
+            </div>
           </div>
           <PaidList booking={b} />
         </div>
@@ -290,11 +292,13 @@ export function BookingRow(props) {
             <PlateBadge value={b.plate} className="max-w-[calc(100%-1.75rem)]" />
             <CopyBtn value={b.plate} />
           </div>
-          <PaidList booking={b} />
         </div>
-        <div className="flex min-w-0 items-center justify-center gap-2 overflow-hidden">
-          {chatBtn}
-          {status}
+        <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden">
+          <PaidList booking={b} />
+          <div className="flex items-center gap-2">
+            {chatBtn}
+            {status}
+          </div>
         </div>
       </div>
 
