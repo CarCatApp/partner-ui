@@ -113,6 +113,15 @@ export function mapChatMessage(m) {
           unavailable: Boolean(att.unavailable),
         }
       : null,
+    proposal: m.proposal
+      ? {
+          id: m.proposal.id,
+          status: m.proposal.status,
+          fromTime: m.proposal.fromTime,
+          toTime: m.proposal.toTime,
+          day: m.proposal.day,
+        }
+      : null,
   };
 }
 
@@ -236,6 +245,24 @@ export async function sendAudioMessage(bookingId, file, durationMs) {
   return mapChatMessage(await res.json());
 }
 
+export async function fetchTimeOptions(bookingId) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-options`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
+export async function proposeTime(bookingId, rangeId) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-proposals`, {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ rangeId }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return mapChatMessage(await res.json());
+}
+
 export async function markMessagesSeen(bookingId, clientMessageIds) {
   const ids = (clientMessageIds || []).filter(Boolean);
   if (!ids.length) return;
@@ -302,6 +329,9 @@ export function subscribeMessages(bookingId, onEvent) {
                 fromRole: payload.fromRole,
                 authorId: payload.authorId,
               });
+            } else if (type === "time_proposal" && payload.message) {
+              const row = mapChatMessage(payload.message);
+              if (row) onEvent({ type: "time_proposal", message: row });
             } else if (type === "presence") {
               onEvent({
                 type: "presence",
@@ -346,7 +376,8 @@ function takeChatLive(buffer) {
       name !== "message_delivery" &&
       name !== "message_read" &&
       name !== "typing" &&
-      name !== "presence"
+      name !== "presence" &&
+      name !== "time_proposal"
     ) {
       continue;
     }

@@ -16,9 +16,11 @@ import {
   deliveryLabel,
   fetchChatFileObjectUrl,
   fetchMessages,
+  fetchTimeOptions,
   formatChatTime,
   formatFileSize,
   markMessagesSeen,
+  proposeTime,
   sendAudioMessage,
   sendMediaMessage,
   sendMessage,
@@ -35,6 +37,11 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [closed, setClosed] = useState(false);
   const [peerTyping, setPeerTyping] = useState(false);
   const [customerOnline, setCustomerOnline] = useState(null);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerDays, setOfferDays] = useState([]);
+  const [offerDay, setOfferDay] = useState("");
+  const [offerName, setOfferName] = useState("");
+  const [offerLoading, setOfferLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
   const endRef = useRef(null);
@@ -57,6 +64,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     setClosed(false);
     setPeerTyping(false);
     setCustomerOnline(null);
+    setOfferOpen(false);
     fetchMessages(bookingRef)
       .then((page) => {
         if (!alive) return;
@@ -98,6 +106,14 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         setMessages((prev) =>
           prev.map((m) => (ids.has(m.clientMessageId) ? { ...m, delivery: "seen" } : m)),
         );
+      } else if (ev.type === "time_proposal" && ev.message) {
+        setMessages((prev) => {
+          const index = prev.findIndex((m) => m.clientMessageId === ev.message.clientMessageId);
+          if (index < 0) return [...prev, ev.message];
+          const next = prev.slice();
+          next[index] = { ...next[index], proposal: ev.message.proposal };
+          return next;
+        });
       } else if (ev.type === "presence" && ev.role === "customer") {
         setCustomerOnline(Boolean(ev.online));
       } else if (ev.type === "typing" && ev.fromRole === "customer") {
@@ -217,6 +233,42 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     setRecordMs(0);
   }
 
+  async function openOffers() {
+    if (!bookingRef || closed) return;
+    setOfferOpen(true);
+    setOfferLoading(true);
+    try {
+      const data = await fetchTimeOptions(bookingRef);
+      const days = Array.isArray(data?.days) ? data.days : [];
+      setOfferName(data?.serviceName || "");
+      setOfferDays(days);
+      setOfferDay(days[0]?.day || "");
+    } catch (err) {
+      toast.error(err?.message || "Saatlar yüklənmədi");
+      setOfferOpen(false);
+    } finally {
+      setOfferLoading(false);
+    }
+  }
+
+  async function chooseSlot(rangeId) {
+    if (!bookingRef || sending) return;
+    setSending(true);
+    try {
+      const row = await proposeTime(bookingRef, rangeId);
+      if (row) {
+        setMessages((prev) =>
+          prev.some((x) => x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
+        );
+      }
+      setOfferOpen(false);
+    } catch (err) {
+      toast.error(err?.message || "Təklif göndərilmədi");
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function startRecording() {
     if (!bookingRef || closed || sending || recording) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -301,21 +353,84 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
             <MessageSquare className="h-4 w-4 text-primary" />
             Müştəri ilə yazışma
           </DialogTitle>
-          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
-            <span>{[customerName, subtitle].filter(Boolean).join(" · ") || "Rezervasiya üzrə mesajlar"}</span>
-            {customerOnline != null && (
-              <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
-                <span
-                  className={cn(
-                    "h-2 w-2 rounded-full",
-                    customerOnline ? "bg-emerald-500" : "bg-muted-foreground/45",
-                  )}
-                />
-                {customerOnline ? "Onlayn" : "Oflayn"}
-              </span>
-            )}
+          <DialogDescription className="text-[12.5px]">
+            {[customerName, subtitle].filter(Boolean).join(" · ") || "Rezervasiya üzrə mesajlar"}
           </DialogDescription>
+          {customerOnline != null && (
+            <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <span
+                className={cn(
+                  "h-2 w-2 rounded-full",
+                  customerOnline ? "bg-emerald-500" : "bg-muted-foreground/45",
+                )}
+              />
+              {customerOnline ? "Onlayn" : "Oflayn"}
+            </p>
+          )}
+          {!closed && (
+            <button
+              type="button"
+              onClick={() => void openOffers()}
+              className="mt-1 w-fit rounded-md border border-border bg-card px-2.5 py-1 text-[12px] font-medium text-foreground hover:bg-accent"
+            >
+              Vaxtı dəyişdir
+            </button>
+          )}
         </DialogHeader>
+        {offerOpen && (
+          <div className="border-b border-border bg-card px-5 py-3 text-foreground">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[12.5px] font-medium">
+                {offerName ? offerName : "Boş saatlar"}
+              </p>
+              <button
+                type="button"
+                className="text-[12px] text-muted-foreground"
+                onClick={() => setOfferOpen(false)}
+              >
+                Bağla
+              </button>
+            </div>
+            {offerLoading ? (
+              <p className="text-[12px] text-muted-foreground">Yüklənir…</p>
+            ) : offerDays.length === 0 ? (
+              <p className="text-[12px] text-muted-foreground">Bu xidmət üçün boş saat yoxdur.</p>
+            ) : (
+              <>
+                <div className="mb-2 flex gap-1.5 overflow-x-auto">
+                  {offerDays.map((day) => (
+                    <button
+                      key={day.day}
+                      type="button"
+                      onClick={() => setOfferDay(day.day)}
+                      className={cn(
+                        "shrink-0 rounded-md border px-2 py-1 text-[12px]",
+                        offerDay === day.day
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-muted text-foreground",
+                      )}
+                    >
+                      {day.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                  {(offerDays.find((day) => day.day === offerDay)?.slots || []).map((slot) => (
+                    <button
+                      key={slot.rangeId}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => void chooseSlot(slot.rangeId)}
+                      className="rounded-md border border-border bg-background px-2.5 py-1 text-[12.5px] tabular-nums text-foreground hover:bg-accent disabled:opacity-50"
+                    >
+                      {slot.start}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         <div className="flex h-[46vh] min-h-[260px] flex-col gap-2.5 overflow-y-auto bg-background px-5 py-4">
           {loading ? (
@@ -461,6 +576,31 @@ function MessageBody({ bookingId, message, mine }) {
       <div className="space-y-1">
         <ChatImage bookingId={bookingId} uploadId={message.attachment.uploadId} mine={mine} />
         {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
+      </div>
+    );
+  }
+  if (message.kind === "time_proposal" && message.proposal) {
+    const status = message.proposal.status;
+    const statusLabel =
+      status === "accepted" ? "Qəbul olundu" : status === "declined" ? "İmtina edildi" : status === "superseded" ? "Əvəz olundu" : "Gözlənilir";
+    return (
+      <div className="space-y-1">
+        {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
+        <div className={cn("rounded-lg px-2.5 py-2", mine ? "bg-primary-foreground/15" : "bg-background")}>
+          <p className={cn("text-[11px] font-medium", mine ? "text-primary-foreground" : "text-foreground")}>
+            Yeni vaxt
+          </p>
+          <p className={cn("mt-1 text-[13px] tabular-nums", mine ? "text-primary-foreground" : "text-foreground")}>
+            <span className={mine ? "text-primary-foreground/70" : "text-muted-foreground"}>{message.proposal.fromTime}</span>
+            {" → "}
+            <span className="font-semibold">
+              {message.proposal.day} {message.proposal.toTime}
+            </span>
+          </p>
+          <p className={cn("mt-1 text-[11px]", status === "accepted" ? "text-emerald-600 dark:text-emerald-400" : mine ? "text-primary-foreground/75" : "text-muted-foreground")}>
+            {statusLabel}
+          </p>
+        </div>
       </div>
     );
   }
