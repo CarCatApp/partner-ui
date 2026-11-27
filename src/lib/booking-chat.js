@@ -70,6 +70,10 @@ function uploadsUrl(bookingId) {
   return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads`;
 }
 
+function audioUrl(bookingId) {
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/audio`;
+}
+
 export function staffFileUrl(bookingId, uploadId) {
   return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads/${uploadId}/file`;
 }
@@ -102,6 +106,8 @@ export function mapChatMessage(m) {
           kind: att.kind,
           fileName: att.fileName,
           sizeBytes: att.sizeBytes,
+          durationMs: att.durationMs,
+          mime: att.mime || att.contentType,
           width: att.width,
           height: att.height,
           unavailable: Boolean(att.unavailable),
@@ -194,6 +200,35 @@ export async function sendMediaMessage(bookingId, file, { width, height } = {}) 
       sizeBytes: attachment.sizeBytes,
       width: width ?? attachment.width,
       height: height ?? attachment.height,
+      createdAt: new Date().toISOString(),
+    }),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return mapChatMessage(await res.json());
+}
+
+/** Upload an AAC .m4a, then send it as an audio message. The server names the file. */
+export async function sendAudioMessage(bookingId, file, durationMs) {
+  if (!file) return null;
+  const clientMessageId = newClientMessageId();
+  const form = new FormData();
+  form.append("file", file);
+  const up = await staffFetch(audioUrl(bookingId), {
+    method: "POST",
+    headers: authHeaders(),
+    body: form,
+  });
+  if (!up.ok) throw new Error(await apiMessage(up));
+  const attachment = await up.json();
+  const res = await staffFetch(messagesUrl(bookingId), {
+    method: "POST",
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({
+      clientMessageId,
+      kind: "audio",
+      uploadId: attachment.uploadId,
+      durationMs: durationMs ?? attachment.durationMs,
+      sizeBytes: attachment.sizeBytes,
       createdAt: new Date().toISOString(),
     }),
   });

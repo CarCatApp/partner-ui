@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CheckCheck, FileText, MessageSquare, Paperclip, Send, User } from "lucide-react";
+import { Check, CheckCheck, FileText, MessageSquare, Mic, Paperclip, Pause, Play, Send, User } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -19,6 +19,7 @@ import {
   formatChatTime,
   formatFileSize,
   markMessagesSeen,
+  sendAudioMessage,
   sendMediaMessage,
   sendMessage,
   sendTyping,
@@ -35,6 +36,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [peerTyping, setPeerTyping] = useState(false);
   const endRef = useRef(null);
   const fileRef = useRef(null);
+  const audioRef = useRef(null);
   const typingTimer = useRef(null);
   const typingIdle = useRef(null);
   const lastTypingSent = useRef(false);
@@ -183,6 +185,30 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     }
   }
 
+  async function onPickAudio(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !bookingRef || closed || sending) return;
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error("Səs 3 MB-dan böyük ola bilməz");
+      return;
+    }
+    setSending(true);
+    try {
+      const durationMs = await readAudioDurationMs(file);
+      const row = await sendAudioMessage(bookingRef, file, durationMs);
+      if (row) {
+        setMessages((prev) =>
+          prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
+        );
+      }
+    } catch (err) {
+      toast.error(err?.message || "Səs göndərilmədi");
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <Dialog open={Boolean(bookingRef)} onOpenChange={onOpenChange}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[520px]">
@@ -261,16 +287,34 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
                 className="hidden"
                 onChange={(e) => void onPickFile(e)}
               />
+              <input
+                ref={audioRef}
+                type="file"
+                accept="audio/mp4,.m4a"
+                className="hidden"
+                onChange={(e) => void onPickAudio(e)}
+              />
               <Button
                 type="button"
                 size="icon"
                 variant="outline"
-                className="h-[42px] w-[42px] shrink-0 bg-card"
+                className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
                 disabled={sending}
                 onClick={() => fileRef.current?.click()}
                 aria-label="Fayl göndər"
               >
                 <Paperclip className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
+                disabled={sending}
+                onClick={() => audioRef.current?.click()}
+                aria-label="Səs göndər"
+              >
+                <Mic className="h-4 w-4" />
               </Button>
               <Textarea
                 value={text}
@@ -306,6 +350,19 @@ function MessageBody({ bookingId, message, mine }) {
     return (
       <div className="space-y-1">
         <ChatImage bookingId={bookingId} uploadId={message.attachment.uploadId} mine={mine} />
+        {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
+      </div>
+    );
+  }
+  if (message.kind === "audio" && message.attachment?.uploadId) {
+    return (
+      <div className="space-y-1">
+        <ChatAudioPlayer
+          bookingId={bookingId}
+          uploadId={message.attachment.uploadId}
+          durationMs={message.attachment.durationMs}
+          mine={mine}
+        />
         {message.body ? <p className="whitespace-pre-wrap break-words">{message.body}</p> : null}
       </div>
     );
@@ -352,6 +409,146 @@ function ChatImage({ bookingId, uploadId, mine }) {
       <img src={src} alt="" className="max-h-56 max-w-full object-contain" />
     </a>
   );
+}
+
+function ChatAudioPlayer({ bookingId, uploadId, durationMs, mine }) {
+  const audioEl = useRef(null);
+  const [src, setSrc] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentMs, setCurrentMs] = useState(0);
+  const [totalMs, setTotalMs] = useState(durationMs || 0);
+
+  useEffect(() => {
+    let url;
+    let alive = true;
+    fetchChatFileObjectUrl(bookingId, uploadId)
+      .then((objectUrl) => {
+        if (!alive) {
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        url = objectUrl;
+        setSrc(objectUrl);
+      })
+      .catch(() => alive && setSrc(null));
+    return () => {
+      alive = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [bookingId, uploadId]);
+
+  useEffect(() => {
+    function stopOthers(event) {
+      if (event.detail !== uploadId) audioEl.current?.pause();
+    }
+    window.addEventListener("chat-audio-play", stopOthers);
+    return () => window.removeEventListener("chat-audio-play", stopOthers);
+  }, [uploadId]);
+
+  function toggle() {
+    const audio = audioEl.current;
+    if (!audio || !src) return;
+    if (audio.paused) {
+      window.dispatchEvent(new CustomEvent("chat-audio-play", { detail: uploadId }));
+      void audio.play();
+    } else {
+      audio.pause();
+    }
+  }
+
+  const total = totalMs > 0 ? totalMs : 0;
+  const progress = total > 0 ? Math.min(100, (currentMs / total) * 100) : 0;
+
+  return (
+    <div className={cn("flex min-w-[200px] items-center gap-2.5", mine ? "text-primary-foreground" : "text-foreground")}>
+      <audio
+        ref={audioEl}
+        src={src || undefined}
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false);
+          setCurrentMs(0);
+        }}
+        onTimeUpdate={(e) => setCurrentMs(e.currentTarget.currentTime * 1000)}
+        onLoadedMetadata={(e) => {
+          if (Number.isFinite(e.currentTarget.duration)) setTotalMs(e.currentTarget.duration * 1000);
+        }}
+      />
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!src}
+        aria-label={playing ? "Dayandır" : "Səsi oxut"}
+        className={cn(
+          "grid h-9 w-9 shrink-0 place-items-center rounded-full shadow-sm disabled:opacity-50",
+          mine
+            ? "bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+            : "bg-primary text-primary-foreground hover:bg-primary/90",
+        )}
+      >
+        {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className={cn("relative h-1.5 rounded-full", mine ? "bg-primary-foreground/25" : "bg-foreground/15")}>
+          <div
+            className={cn("absolute inset-y-0 left-0 rounded-full", mine ? "bg-primary-foreground" : "bg-primary")}
+            style={{ width: `${progress}%` }}
+          />
+          <input
+            type="range"
+            min={0}
+            max={Math.max(total, 1)}
+            step={1}
+            value={Math.min(currentMs, total || 0)}
+            disabled={!src}
+            aria-label="Səs irəliləyişi"
+            onChange={(e) => {
+              const next = Number(e.target.value);
+              if (audioEl.current) audioEl.current.currentTime = next / 1000;
+              setCurrentMs(next);
+            }}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+          />
+        </div>
+        <div
+          className={cn(
+            "mt-1 flex justify-between text-[10px] tabular-nums",
+            mine ? "text-primary-foreground/75" : "text-muted-foreground",
+          )}
+        >
+          <span>{formatAudioClock(currentMs)}</span>
+          <span>{formatAudioClock(total)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatAudioClock(ms) {
+  const total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function readAudioDurationMs(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = new Audio();
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => {
+      const ms = Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : null;
+      URL.revokeObjectURL(url);
+      resolve(ms);
+    };
+    audio.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    audio.src = url;
+  });
 }
 
 function ChatFileLink({ bookingId, uploadId, fileName, sizeBytes, mine }) {
