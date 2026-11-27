@@ -207,7 +207,7 @@ export async function sendMediaMessage(bookingId, file, { width, height } = {}) 
   return mapChatMessage(await res.json());
 }
 
-/** Upload an AAC .m4a, then send it as an audio message. The server names the file. */
+/** Upload a voice recording, then send it as an audio message. The server names the file. */
 export async function sendAudioMessage(bookingId, file, durationMs) {
   if (!file) return null;
   const clientMessageId = newClientMessageId();

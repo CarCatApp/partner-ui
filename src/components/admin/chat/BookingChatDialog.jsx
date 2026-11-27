@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CheckCheck, FileText, MessageSquare, Mic, Paperclip, Pause, Play, Send, User } from "lucide-react";
+import { Check, CheckCheck, FileText, MessageSquare, Mic, Paperclip, Pause, Play, Send, Trash2, User } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -34,9 +34,16 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [sending, setSending] = useState(false);
   const [closed, setClosed] = useState(false);
   const [peerTyping, setPeerTyping] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordMs, setRecordMs] = useState(0);
   const endRef = useRef(null);
   const fileRef = useRef(null);
-  const audioRef = useRef(null);
+  const recorderRef = useRef(null);
+  const recordStreamRef = useRef(null);
+  const recordChunksRef = useRef([]);
+  const recordStartedRef = useRef(0);
+  const recordTickRef = useRef(null);
+  const recordLockRef = useRef(false);
   const typingTimer = useRef(null);
   const typingIdle = useRef(null);
   const lastTypingSent = useRef(false);
@@ -101,6 +108,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     return () => {
       alive = false;
       off();
+      discardRecording();
       window.clearTimeout(typingTimer.current);
       window.clearTimeout(typingIdle.current);
       if (lastTypingSent.current) {
@@ -185,18 +193,89 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     }
   }
 
-  async function onPickAudio(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !bookingRef || closed || sending) return;
-    if (file.size > 3 * 1024 * 1024) {
-      toast.error("Səs 3 MB-dan böyük ola bilməz");
+  function stopRecorder() {
+    window.clearInterval(recordTickRef.current);
+    recordTickRef.current = null;
+    recordStreamRef.current?.getTracks().forEach((track) => track.stop());
+    recordStreamRef.current = null;
+  }
+
+  function discardRecording() {
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    recordChunksRef.current = [];
+    if (rec && rec.state !== "inactive") {
+      rec.onstop = null;
+      rec.stop();
+    }
+    stopRecorder();
+    setRecording(false);
+    setRecordMs(0);
+  }
+
+  async function startRecording() {
+    if (!bookingRef || closed || sending || recording) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      toast.error("Bu brauzer səs yaza bilmir");
       return;
     }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordStreamRef.current = stream;
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) =>
+        MediaRecorder.isTypeSupported(type),
+      );
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recordChunksRef.current = [];
+      rec.ondataavailable = (event) => {
+        if (event.data?.size) recordChunksRef.current.push(event.data);
+      };
+      recorderRef.current = rec;
+      recordStartedRef.current = Date.now();
+      setRecordMs(0);
+      setRecording(true);
+      rec.start();
+      recordTickRef.current = window.setInterval(() => {
+        const elapsed = Date.now() - recordStartedRef.current;
+        setRecordMs(elapsed);
+        if (elapsed >= 5 * 60 * 1000) void sendRecording();
+      }, 200);
+    } catch {
+      discardRecording();
+      toast.error("Mikrofona icazə verilmədi");
+    }
+  }
+
+  function takeRecording() {
+    const rec = recorderRef.current;
+    const elapsed = Date.now() - recordStartedRef.current;
+    if (!rec || rec.state === "inactive") return Promise.resolve(null);
+    return new Promise((resolve) => {
+      rec.onstop = () => {
+        const type = rec.mimeType || "audio/webm";
+        resolve({ blob: new Blob(recordChunksRef.current, { type }), elapsed, type });
+      };
+      rec.stop();
+    });
+  }
+
+  async function sendRecording() {
+    if (recordLockRef.current) return;
+    recordLockRef.current = true;
     setSending(true);
     try {
-      const durationMs = await readAudioDurationMs(file);
-      const row = await sendAudioMessage(bookingRef, file, durationMs);
+      const taken = await takeRecording();
+      recorderRef.current = null;
+      stopRecorder();
+      setRecording(false);
+      setRecordMs(0);
+      if (!taken?.blob || taken.blob.size < 800) {
+        toast.error("Səs çox qısadır");
+        return;
+      }
+      const ext = taken.type.includes("mp4") ? "m4a" : "webm";
+      const file = new File([taken.blob], `voice.${ext}`, { type: taken.type });
+      const row = await sendAudioMessage(bookingRef, file, taken.elapsed);
       if (row) {
         setMessages((prev) =>
           prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
@@ -205,6 +284,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     } catch (err) {
       toast.error(err?.message || "Səs göndərilmədi");
     } finally {
+      recordLockRef.current = false;
       setSending(false);
     }
   }
@@ -287,53 +367,68 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
                 className="hidden"
                 onChange={(e) => void onPickFile(e)}
               />
-              <input
-                ref={audioRef}
-                type="file"
-                accept="audio/mp4,.m4a"
-                className="hidden"
-                onChange={(e) => void onPickAudio(e)}
-              />
               <Button
                 type="button"
                 size="icon"
                 variant="outline"
                 className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
-                disabled={sending}
+                disabled={sending || recording}
                 onClick={() => fileRef.current?.click()}
                 aria-label="Fayl göndər"
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
-                disabled={sending}
-                onClick={() => audioRef.current?.click()}
-                aria-label="Səs göndər"
-              >
-                <Mic className="h-4 w-4" />
-              </Button>
-              <Textarea
-                value={text}
-                onChange={(e) => onTextChange(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void submit();
-                  }
-                }}
-                placeholder="Mesaj yazın… (Enter — göndər)"
-                className="max-h-28 min-h-[42px] flex-1 resize-none bg-card text-[12.5px]"
-              />
+              {recording ? (
+                <div className="flex h-[42px] min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-card px-3 text-foreground">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />
+                  <span className="tabular-nums text-[13px]">{formatAudioClock(recordMs)}</span>
+                  <span className="truncate text-[12.5px] text-muted-foreground">Qeyd edilir…</span>
+                </div>
+              ) : (
+                <Textarea
+                  value={text}
+                  onChange={(e) => onTextChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void submit();
+                    }
+                  }}
+                  placeholder="Mesaj yazın… (Enter — göndər)"
+                  className="max-h-28 min-h-[42px] flex-1 resize-none bg-card text-[12.5px]"
+                />
+              )}
+              {recording ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
+                  disabled={sending}
+                  onClick={discardRecording}
+                  aria-label="Səs yazısını ləğv et"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="h-[42px] w-[42px] shrink-0 bg-card text-foreground"
+                  disabled={sending}
+                  onClick={() => void startRecording()}
+                  aria-label="Səs yaz"
+                >
+                  <Mic className="h-4 w-4" />
+                </Button>
+              )}
               <Button
                 size="icon"
                 className="h-[42px] w-[42px] shrink-0"
-                disabled={!text.trim() || sending}
-                onClick={() => void submit()}
-                aria-label="Mesajı göndər"
+                disabled={sending || (recording ? false : !text.trim())}
+                onClick={() => void (recording ? sendRecording() : submit())}
+                aria-label={recording ? "Səsi göndər" : "Mesajı göndər"}
               >
                 <Send className="h-4 w-4" />
               </Button>
@@ -531,24 +626,6 @@ function formatAudioClock(ms) {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
-function readAudioDurationMs(file) {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const audio = new Audio();
-    audio.preload = "metadata";
-    audio.onloadedmetadata = () => {
-      const ms = Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : null;
-      URL.revokeObjectURL(url);
-      resolve(ms);
-    };
-    audio.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-    audio.src = url;
-  });
 }
 
 function ChatFileLink({ bookingId, uploadId, fileName, sizeBytes, mine }) {
