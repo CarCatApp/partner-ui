@@ -34,6 +34,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [sending, setSending] = useState(false);
   const [closed, setClosed] = useState(false);
   const [peerTyping, setPeerTyping] = useState(false);
+  const [customerOnline, setCustomerOnline] = useState(null);
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
   const endRef = useRef(null);
@@ -55,6 +56,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     setMessages([]);
     setClosed(false);
     setPeerTyping(false);
+    setCustomerOnline(null);
     fetchMessages(bookingRef)
       .then((page) => {
         if (!alive) return;
@@ -96,6 +98,8 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         setMessages((prev) =>
           prev.map((m) => (ids.has(m.clientMessageId) ? { ...m, delivery: "seen" } : m)),
         );
+      } else if (ev.type === "presence" && ev.role === "customer") {
+        setCustomerOnline(Boolean(ev.online));
       } else if (ev.type === "typing" && ev.fromRole === "customer") {
         setPeerTyping(Boolean(ev.isTyping));
         if (ev.isTyping) {
@@ -297,8 +301,19 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
             <MessageSquare className="h-4 w-4 text-primary" />
             Müştəri ilə yazışma
           </DialogTitle>
-          <DialogDescription className="text-[12.5px]">
-            {[customerName, subtitle].filter(Boolean).join(" · ") || "Rezervasiya üzrə mesajlar"}
+          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
+            <span>{[customerName, subtitle].filter(Boolean).join(" · ") || "Rezervasiya üzrə mesajlar"}</span>
+            {customerOnline != null && (
+              <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                <span
+                  className={cn(
+                    "h-2 w-2 rounded-full",
+                    customerOnline ? "bg-emerald-500" : "bg-muted-foreground/45",
+                  )}
+                />
+                {customerOnline ? "Onlayn" : "Oflayn"}
+              </span>
+            )}
           </DialogDescription>
         </DialogHeader>
 

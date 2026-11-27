@@ -302,6 +302,12 @@ export function subscribeMessages(bookingId, onEvent) {
                 fromRole: payload.fromRole,
                 authorId: payload.authorId,
               });
+            } else if (type === "presence") {
+              onEvent({
+                type: "presence",
+                role: payload.role,
+                online: Boolean(payload.online),
+              });
             }
           }
         }
@@ -339,7 +345,8 @@ function takeChatLive(buffer) {
       name !== "new_message" &&
       name !== "message_delivery" &&
       name !== "message_read" &&
-      name !== "typing"
+      name !== "typing" &&
+      name !== "presence"
     ) {
       continue;
     }
