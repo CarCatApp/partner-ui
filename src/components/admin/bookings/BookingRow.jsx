@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Info, MessageSquare, Phone } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { HoverPopover } from "./HoverPopover";
 import { cn } from "@/lib/utils";
 import { BookingActions } from "../BookingActions";
 import { ConfirmedActions } from "../ConfirmedActions";
@@ -86,36 +87,33 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
-function PromoMark({ booking, t }) {
+function PromoMark({ booking, className }) {
   const code = (booking.promoCode || "").trim();
   if (!code) return null;
-  const unit =
-    booking.discountType === "percentage"
-      ? "%"
-      : booking.discountType === "amount"
-        ? "AZN"
-        : booking.discountType || "";
+  const type = (booking.discountType || "").trim();
   const amount = booking.discountValue == null ? "" : String(booking.discountValue);
+  const offer = [amount, type].filter(Boolean).join(" ");
   return (
-    <span className="group relative inline-flex shrink-0">
-      <span
-        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-[13px] font-bold text-amber-800 animate-pulse dark:text-amber-100"
-        aria-label={t("promo.mark")}
-      >
-        %
-      </span>
-      <span className="pointer-events-none absolute left-1/2 top-full z-30 mt-1 hidden w-48 -translate-x-1/2 rounded-lg border border-border bg-card px-2.5 py-2 text-left text-[11px] leading-snug text-card-foreground shadow-md group-hover:block">
-        <div>
-          {t("promo.code")}: {code}
-        </div>
-        <div>
-          {t("promo.unit")}: {unit}
-        </div>
-        <div>
-          {t("promo.amount")}: {amount}
-        </div>
-      </span>
-    </span>
+    <HoverPopover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={code}
+          className={cn(
+            "promo-mark absolute z-20 inline-flex h-[42px] w-[42px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[20px] font-bold leading-none",
+            className,
+          )}
+        >
+          %
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="center" sideOffset={8} className="w-56 p-3">
+        <div className="text-[14px] font-semibold text-popover-foreground">{code}</div>
+        {offer ? (
+          <div className="mt-1 text-[13px] text-muted-foreground">{offer}</div>
+        ) : null}
+      </PopoverContent>
+    </HoverPopover>
   );
 }
 
@@ -205,15 +203,13 @@ export function BookingRow(props) {
       <div className="sm:hidden px-4 py-4 hover:bg-accent/20 transition-colors space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex flex-col gap-1">
-              <div className="inline-flex items-center gap-1">
-                <ServicePopover booking={b} showKind>
-                  <ResCode booking={b} />
-                </ServicePopover>
-                <PromoMark booking={b} t={t} />
-              </div>
+            <div className="relative flex flex-col gap-1">
+              <ServicePopover booking={b} showKind>
+                <ResCode booking={b} />
+              </ServicePopover>
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
               {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+              <PromoMark booking={b} className="left-[calc(100%+0.25rem)] top-1/2" />
             </div>
             <div className="inline-flex flex-col items-start gap-1">
               {branchMark}
@@ -282,15 +278,13 @@ export function BookingRow(props) {
             "minmax(0,33fr) minmax(0,30fr) minmax(0,44fr) minmax(0,37fr) minmax(0,42fr) minmax(0,37fr) minmax(0,49fr) minmax(0,44fr)",
         }}
       >
-        <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
-          <div className="inline-flex max-w-full items-center gap-1">
-            <ServicePopover booking={b} showKind>
-              <ResCode booking={b} />
-            </ServicePopover>
-            <PromoMark booking={b} t={t} />
-          </div>
+        <div className="relative flex min-w-0 flex-col items-center gap-1 overflow-visible">
+          <ServicePopover booking={b} showKind>
+            <ResCode booking={b} />
+          </ServicePopover>
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+          <PromoMark booking={b} className="left-[calc(100%+0.375rem)] top-1/2" />
         </div>
         <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
           {branchMark}
