@@ -403,8 +403,14 @@
   50% { background-color: #854d0e; color: #fef9c3; }
 }
 
+@keyframes promo-ring {
+  0% { box-shadow: 0 0 0 0 #14532d; }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
 .promo-mark {
-  animation: promo-mark 1.4s ease-in-out infinite;
+  animation: promo-mark 1.4s ease-in-out infinite, promo-ring 1.4s ease-out infinite;
 }
 
 /* Native date fields follow the black theme. Dark mode uses the dark: variant on the input. */

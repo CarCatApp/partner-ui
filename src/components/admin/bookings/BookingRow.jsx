@@ -209,7 +209,7 @@ export function BookingRow(props) {
               </ServicePopover>
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
               {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
-              <PromoMark booking={b} className="left-[calc(100%+0.25rem)] top-1/2" />
+              <PromoMark booking={b} className="left-[calc(100%+14px)] top-1/2" />
             </div>
             <div className="inline-flex flex-col items-start gap-1">
               {branchMark}
@@ -284,7 +284,7 @@ export function BookingRow(props) {
           </ServicePopover>
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
-          <PromoMark booking={b} className="left-[calc(100%+0.375rem)] top-1/2" />
+          <PromoMark booking={b} className="left-[calc(100%+18px)] top-1/2" />
         </div>
         <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
           {branchMark}
