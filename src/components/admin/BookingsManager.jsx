@@ -60,6 +60,9 @@ function mapBooking(row, staffHidden) {
     inspection: row.inspection,
     vin: row.vin || "",
     paidAmounts: Array.isArray(row.paidAmounts) ? row.paidAmounts : [],
+    promoCode: row.promoCode || "",
+    discountType: row.discountType || "",
+    discountValue: row.discountValue ?? null,
     carId: row.carId ?? null,
     // car.* = booking-time snap; carBrand/carModel only for legacy rows without snap
     brand: row.car?.brand || row.carBrand || "",

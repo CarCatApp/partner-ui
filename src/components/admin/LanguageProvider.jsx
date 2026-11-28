@@ -91,6 +91,10 @@ const dict = {
   "mode.instant": { az: "Ani bron", en: "Instant", ru: "Мгновенная запись" },
   "mode.approval": { az: "Təsdiqli bron", en: "Approval", ru: "С подтверждением" },
   "status.noShow": { az: "Gəlmədi", en: "Didn't come", ru: "Не пришёл" },
+  "promo.mark": { az: "Endirim", en: "Discount", ru: "Скидка" },
+  "promo.code": { az: "Promo kod", en: "Promo code", ru: "Промокод" },
+  "promo.unit": { az: "Vahid", en: "Unit", ru: "Единица" },
+  "promo.amount": { az: "Miqdar", en: "Amount", ru: "Сумма" },
   "hide.cta": { az: "Sil", en: "Remove", ru: "Удалить" },
   "restore.hint": {
     az: "Silinmişlərdən çıxar, geri qaytar",

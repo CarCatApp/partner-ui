@@ -86,6 +86,39 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
   }
   return <div className="shrink-0 h-9 w-9" aria-hidden />;
 }
+function PromoMark({ booking, t }) {
+  const code = (booking.promoCode || "").trim();
+  if (!code) return null;
+  const unit =
+    booking.discountType === "percentage"
+      ? "%"
+      : booking.discountType === "amount"
+        ? "AZN"
+        : booking.discountType || "";
+  const amount = booking.discountValue == null ? "" : String(booking.discountValue);
+  return (
+    <span className="group relative inline-flex shrink-0">
+      <span
+        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/15 text-[13px] font-bold text-amber-800 animate-pulse dark:text-amber-100"
+        aria-label={t("promo.mark")}
+      >
+        %
+      </span>
+      <span className="pointer-events-none absolute left-1/2 top-full z-30 mt-1 hidden w-48 -translate-x-1/2 rounded-lg border border-border bg-card px-2.5 py-2 text-left text-[11px] leading-snug text-card-foreground shadow-md group-hover:block">
+        <div>
+          {t("promo.code")}: {code}
+        </div>
+        <div>
+          {t("promo.unit")}: {unit}
+        </div>
+        <div>
+          {t("promo.amount")}: {amount}
+        </div>
+      </span>
+    </span>
+  );
+}
+
 function moneyText(value) {
   const amount = Number(value);
   return Number.isFinite(amount) ? `${amount.toFixed(2)} AZN` : "";
@@ -173,9 +206,12 @@ export function BookingRow(props) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <div className="flex flex-col gap-1">
-              <ServicePopover booking={b} showKind>
-                <ResCode booking={b} />
-              </ServicePopover>
+              <div className="inline-flex items-center gap-1">
+                <ServicePopover booking={b} showKind>
+                  <ResCode booking={b} />
+                </ServicePopover>
+                <PromoMark booking={b} t={t} />
+              </div>
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
               {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
             </div>
@@ -247,9 +283,12 @@ export function BookingRow(props) {
         }}
       >
         <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">
-          <ServicePopover booking={b} showKind>
-            <ResCode booking={b} />
-          </ServicePopover>
+          <div className="inline-flex max-w-full items-center gap-1">
+            <ServicePopover booking={b} showKind>
+              <ResCode booking={b} />
+            </ServicePopover>
+            <PromoMark booking={b} t={t} />
+          </div>
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
         </div>
