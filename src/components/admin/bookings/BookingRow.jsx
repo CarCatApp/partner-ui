@@ -90,9 +90,10 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
 function PromoMark({ booking, className }) {
   const code = (booking.promoCode || "").trim();
   if (!code) return null;
-  const type = (booking.discountType || "").trim();
+  const rawType = (booking.discountType || "").trim().toLowerCase();
   const amount = booking.discountValue == null ? "" : String(booking.discountValue);
-  const offer = [amount, type].filter(Boolean).join(" ");
+  const offer =
+    rawType === "percentage" ? `${amount}%` : rawType === "amount" ? `${amount}₼` : [amount, rawType].filter(Boolean).join(" ");
   return (
     <HoverPopover>
       <PopoverTrigger asChild>
