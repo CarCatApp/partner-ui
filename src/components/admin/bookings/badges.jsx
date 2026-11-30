@@ -4,10 +4,12 @@ import { bookingNumber } from "@/lib/booking-number";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "../BrandLogo";
 /** Deterministic reservation code badge. */
-export function ResCode({ booking }) {
+export function ResCode({ booking, onClick }) {
   return (
     <button
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/15 bg-foreground/[0.06] px-1.5 h-6 font-mono text-[11px] font-semibold tracking-wider hover:border-primary/40 hover:text-primary transition-colors"
+      type="button"
+      onClick={onClick}
+      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-foreground/15 bg-foreground/[0.06] px-1.5 h-6 font-mono text-[11px] font-semibold tracking-wider text-foreground hover:border-primary/40 hover:text-primary transition-colors"
       aria-label={bookingNumber(booking)}
     >
       <Hash className="h-2.5 w-2.5" />

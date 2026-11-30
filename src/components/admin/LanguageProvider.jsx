@@ -124,6 +124,28 @@ const dict = {
   "bookings.next": { az: "Növbəti səhifə", en: "Next page", ru: "Следующая страница" },
   "bookings.page": { az: "Səhifə", en: "Page", ru: "Страница" },
   "bookings.excel": { az: "Excel endir", en: "Download Excel", ru: "Скачать Excel" },
+  "feedback.title": { az: "Rəy", en: "Feedback", ru: "Отзыв" },
+  "feedback.loading": { az: "Yüklənir", en: "Loading", ru: "Загрузка" },
+  "feedback.empty": {
+    az: "Bu rezerv üçün rəy yoxdur.",
+    en: "There is no feedback for this booking.",
+    ru: "По этой записи отзыва нет.",
+  },
+  "feedback.waiting": {
+    az: "Müştəri hələ cavab verməyib.",
+    en: "The customer has not answered yet.",
+    ru: "Клиент ещё не ответил.",
+  },
+  "feedback.closed": {
+    az: "Müştəri pəncərəni bağladı.",
+    en: "The customer closed the window.",
+    ru: "Клиент закрыл окно.",
+  },
+  "feedback.score": { az: "Xal", en: "Score", ru: "Оценка" },
+  "feedback.note": { az: "Qeyd", en: "Note", ru: "Заметка" },
+  "feedback.noNote": { az: "Qeyd yoxdur.", en: "No note.", ru: "Заметки нет." },
+  "feedback.sentAt": { az: "Göndərildi", en: "Sent", ru: "Отправлено" },
+  "feedback.answeredAt": { az: "Cavab", en: "Answered", ru: "Ответ" },
   // Advanced filters
   "filter.ref": { az: "Rezervasiya nömrəsi", en: "Booking number", ru: "Номер брони" },
   "filter.vin": { az: "VIN kodu axtar", en: "Search VIN Code", ru: "Поиск VIN" },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Info, MessageSquare, Phone } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
+import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { HoverPopover } from "./HoverPopover";
 import { cn } from "@/lib/utils";
@@ -154,6 +155,16 @@ export function BookingRow(props) {
   const openVin = b.vin?.trim() && onVinClick ? () => onVinClick(b) : undefined;
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const ccRef = /^cc-/i.test(String(b.ref || "").trim());
+  const reservationCode = (showKind) =>
+    ccRef ? (
+      <ResCode booking={b} onClick={() => setFeedbackOpen(true)} />
+    ) : (
+      <ServicePopover booking={b} showKind={showKind}>
+        <ResCode booking={b} />
+      </ServicePopover>
+    );
   const status = <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />;
   const isApproval =
     b.status === "pending" || (b.status === "confirmed" && b.bookingMode === "approval");
@@ -205,9 +216,7 @@ export function BookingRow(props) {
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <div className="relative flex flex-col gap-1">
-              <ServicePopover booking={b} showKind>
-                <ResCode booking={b} />
-              </ServicePopover>
+              {reservationCode(true)}
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
               {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
               <PromoMark booking={b} className="left-[calc(100%+14px)] top-1/2" />
@@ -280,9 +289,7 @@ export function BookingRow(props) {
         }}
       >
         <div className="relative flex min-w-0 flex-col items-center gap-1 overflow-visible">
-          <ServicePopover booking={b} showKind>
-            <ResCode booking={b} />
-          </ServicePopover>
+          {reservationCode(true)}
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
           {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
           <PromoMark booking={b} className="left-[calc(100%+18px)] top-1/2" />
@@ -341,6 +348,10 @@ export function BookingRow(props) {
         customerName={label}
         subtitle={`${b.date} · ${b.time}`}
         onOpenChange={(open) => !open && setChatOpen(false)}
+      />
+      <BookingFeedbackDialog
+        booking={feedbackOpen ? b : null}
+        onOpenChange={(open) => !open && setFeedbackOpen(false)}
       />
     </div>
   );
