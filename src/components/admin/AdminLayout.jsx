@@ -2,6 +2,7 @@ import { SidebarContent } from "./AdminSidebar";
 import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider } from "./StaffProfileProvider";
 import { BookingArrivals } from "./BookingArrivals";
+import { BookingChatDock } from "./chat/BookingChatDock";
 import {
   ArrowLeft,
   Bell,
@@ -73,6 +74,7 @@ export function AdminLayout({ children }) {
   return (
     <StaffProfileProvider>
       {head ? null : <BookingArrivals />}
+      <BookingChatDock />
       <div className="min-h-screen w-full flex flex-col bg-background">
         {/* Airbnb-style top navigation */}
         <header className="sticky top-0 z-30 border-b border-border bg-background">

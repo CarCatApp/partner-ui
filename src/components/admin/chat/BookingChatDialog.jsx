@@ -27,6 +27,7 @@ import {
   sendTyping,
   subscribeMessages,
 } from "@/lib/booking-chat";
+import { setOpenChatBookingId } from "@/lib/open-chat-booking";
 
 /** Two-way conversation between the service and the customer for one booking. */
 export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenChange }) {
@@ -55,6 +56,11 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const typingTimer = useRef(null);
   const typingIdle = useRef(null);
   const lastTypingSent = useRef(false);
+
+  useEffect(() => {
+    setOpenChatBookingId(bookingRef || null);
+    return () => setOpenChatBookingId(null);
+  }, [bookingRef]);
 
   useEffect(() => {
     if (!bookingRef) return;

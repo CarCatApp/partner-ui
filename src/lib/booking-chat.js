@@ -285,6 +285,66 @@ export async function sendTyping(bookingId, isTyping) {
   }
 }
 
+/** Staff chat dock list for one branch. Head may omit branchId to only load branch options. */
+export async function fetchChatInbox(branchId) {
+  const query = new URLSearchParams();
+  if (branchId != null) query.set("branchId", String(branchId));
+  const qs = query.toString();
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/chat/inbox${qs ? `?${qs}` : ""}`,
+    { headers: authHeaders() },
+  );
+  if (!res.ok) throw new Error(await apiMessage(res));
+  const data = await res.json();
+  return {
+    threads: Array.isArray(data?.threads) ? data.threads : [],
+    branches: Array.isArray(data?.branches) ? data.branches : [],
+  };
+}
+
+/** Head admin: all-branch live (chat events include branchId). */
+export function openHeadChatLive(signal) {
+  return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live/head`, {
+    headers: { ...authHeaders(), Accept: "text/event-stream" },
+    signal,
+  });
+}
+
+export function previewChatLine(thread, youLabel = "Siz") {
+  if (!thread) return "";
+  const kind = thread.lastMessageKind || "text";
+  let body = "";
+  if (kind === "image") body = "Şəkil";
+  else if (kind === "audio") body = "Səs";
+  else if (kind === "file") body = "Fayl";
+  else if (kind === "time_proposal") body = "Vaxt təklifi";
+  else body = String(thread.lastMessageText || "").trim();
+  if (!body) body = "Mesaj";
+  if (thread.lastMessageFromRole === "branch") {
+    return `${youLabel}: ${body}`;
+  }
+  return body;
+}
+
+export function formatChatListDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString("az-AZ", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+  }
+  return d.toLocaleDateString("az-AZ", { day: "numeric", month: "short" });
+}
+
 export function subscribeMessages(bookingId, onEvent) {
   const controller = new AbortController();
   let stopped = false;

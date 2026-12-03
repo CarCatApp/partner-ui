@@ -349,6 +349,13 @@ export function openBookingLive(branchId, signal) {
   });
 }
 
+export function openHeadBookingLive(signal) {
+  return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live/head`, {
+    headers: { ...authHeaders(), Accept: "text/event-stream" },
+    signal,
+  });
+}
+
 export async function fetchStaffCarHistory({ vin, carId, branchId }) {
   const query = new URLSearchParams();
   if (vin) query.set("vin", vin);

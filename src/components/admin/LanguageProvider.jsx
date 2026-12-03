@@ -650,6 +650,19 @@ const dict = {
   },
   "branches.empty": { az: "Şöbə tapılmadı", en: "No branches found", ru: "Филиалы не найдены" },
   "branches.loading": { az: "Şöbələr yüklənir", en: "Loading branches", ru: "Филиалы загружаются" },
+  "chat.dockTitle": { az: "Mesajlaşma", en: "Messaging", ru: "Сообщения" },
+  "chat.search": {
+    az: "Mesajlarda axtar",
+    en: "Search messages",
+    ru: "Поиск по сообщениям",
+  },
+  "chat.empty": {
+    az: "Hələ mesaj yoxdur",
+    en: "No messages yet",
+    ru: "Сообщений пока нет",
+  },
+  "chat.you": { az: "Siz", en: "You", ru: "Вы" },
+  "chat.branch": { az: "Şöbə", en: "Branch", ru: "Филиал" },
   // Staff auth (carland_auth): login identity, forgot password, own password
   "login.identity": {
     az: "Telefon və ya e-poçt",

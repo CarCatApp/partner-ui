@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import meowUrl from "@/assets/booking-meow.wav";
+import { armMeow, playMeow } from "@/lib/booking-meow";
 import { cn } from "@/lib/utils";
 import { openBookingLive } from "@/lib/staff-catalog";
 import { notifyBookingsChanged } from "@/lib/bookings/refresh";
@@ -21,28 +21,6 @@ function readStored() {
 
 function writeStored(rows) {
   localStorage.setItem(STORE, JSON.stringify(rows));
-}
-
-let meow;
-function armMeow() {
-  meow = new Audio(meowUrl);
-  meow.volume = 0;
-  const started = meow.play();
-  if (started) {
-    started
-      .then(() => {
-        meow.pause();
-        meow.currentTime = 0;
-        meow.volume = 1;
-      })
-      .catch(() => {});
-  }
-}
-function playMeow() {
-  if (!meow) meow = new Audio(meowUrl);
-  meow.volume = 1;
-  meow.currentTime = 0;
-  meow.play().catch(() => {});
 }
 
 function takeLive(buffer) {
@@ -176,7 +154,7 @@ export function BookingArrivals() {
   const visible = cards.filter((card) => card.branchId === profile?.branchId);
   if (visible.length === 0) return null;
   return (
-    <div className="fixed bottom-3 right-3 z-50 flex max-h-[calc(100vh-1.5rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
+    <div className="fixed bottom-[4.5rem] right-3 z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
       {visible.map((card) => (
         <ArrivalCard
           key={card.bookingId}
