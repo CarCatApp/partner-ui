@@ -166,9 +166,8 @@ export function BookingRow(props) {
       </ServicePopover>
     );
   const status = <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />;
-  const isApproval =
-    b.status === "pending" || (b.status === "confirmed" && b.bookingMode === "approval");
-  const chatBtn = isApproval ? (
+  const chatOpenable = b.status === "pending" || b.status === "confirmed";
+  const chatBtn = chatOpenable ? (
     <button
       type="button"
       onClick={() => setChatOpen(true)}

@@ -36,6 +36,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [timeChangeAllowed, setTimeChangeAllowed] = useState(false);
   const [peerTyping, setPeerTyping] = useState(false);
   const [customerOnline, setCustomerOnline] = useState(null);
   const [offerOpen, setOfferOpen] = useState(false);
@@ -68,6 +69,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
     setLoading(true);
     setMessages([]);
     setClosed(false);
+    setTimeChangeAllowed(false);
     setPeerTyping(false);
     setCustomerOnline(null);
     setOfferOpen(false);
@@ -76,6 +78,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         if (!alive) return;
         setMessages(page.messages);
         setClosed(page.conversation?.state && page.conversation.state !== "open");
+        setTimeChangeAllowed(Boolean(page.conversation?.timeChangeAllowed));
         const unread = (page.messages || [])
           .filter((m) => m.sender === "customer" && m.delivery !== "seen")
           .map((m) => m.clientMessageId)
@@ -240,7 +243,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
   }
 
   async function openOffers() {
-    if (!bookingRef || closed) return;
+    if (!bookingRef || closed || !timeChangeAllowed) return;
     setOfferOpen(true);
     setOfferLoading(true);
     try {
@@ -373,7 +376,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
               {customerOnline ? "Onlayn" : "Oflayn"}
             </p>
           )}
-          {!closed && (
+          {!closed && timeChangeAllowed && (
             <button
               type="button"
               onClick={() => void openOffers()}
@@ -492,7 +495,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         <div className="flex items-end gap-2 border-t border-border bg-muted/25 px-4 py-3">
           {closed ? (
             <p className="flex-1 py-2 text-[12.5px] text-muted-foreground">
-              Bu yazışma bağlıdır (yalnız təsdiq gözləyən rezervasiyada açıqdır).
+              Bu yazışma bağlıdır (təsdiq gözləyən və xidmətə hazır rezervasiyada açıqdır).
             </p>
           ) : (
             <>
