@@ -139,6 +139,14 @@ export function formatFileSize(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** Pending + xidmətə hazır (confirmed / auto_accepted). Same rule as backend BookingStatus.allowsChat. */
+export function isChatOpenStatus(status) {
+  const value = String(status || "")
+    .trim()
+    .toLowerCase();
+  return value === "pending" || value === "confirmed" || value === "auto_accepted" || value === "accepted";
+}
+
 export async function fetchMessages(bookingId) {
   const res = await staffFetch(`${messagesUrl(bookingId)}?limit=40`, {
     headers: authHeaders(),

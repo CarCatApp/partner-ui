@@ -16,6 +16,7 @@ import { VehiclePopover } from "./VehiclePopover";
 import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { isHeadAdmin } from "@/lib/auth";
+import { isChatOpenStatus } from "@/lib/booking-chat";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
   const instant = mode === "instant";
@@ -166,7 +167,7 @@ export function BookingRow(props) {
       </ServicePopover>
     );
   const status = <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />;
-  const chatOpenable = b.status === "pending" || b.status === "confirmed";
+  const chatOpenable = isChatOpenStatus(b.status);
   const chatBtn = chatOpenable ? (
     <button
       type="button"
@@ -344,6 +345,7 @@ export function BookingRow(props) {
 
       <BookingChatDialog
         bookingRef={chatOpen ? b.id : null}
+        bookingStatus={b.status}
         customerName={label}
         subtitle={`${b.date} · ${b.time}`}
         onOpenChange={(open) => !open && setChatOpen(false)}

@@ -19,6 +19,7 @@ import {
   fetchTimeOptions,
   formatChatTime,
   formatFileSize,
+  isChatOpenStatus,
   markMessagesSeen,
   proposeTime,
   sendAudioMessage,
@@ -30,7 +31,7 @@ import {
 import { setOpenChatBookingId } from "@/lib/open-chat-booking";
 
 /** Two-way conversation between the service and the customer for one booking. */
-export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenChange }) {
+export function BookingChatDialog({ bookingRef, bookingStatus, customerName, subtitle, onOpenChange }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -77,7 +78,9 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
       .then((page) => {
         if (!alive) return;
         setMessages(page.messages);
-        setClosed(page.conversation?.state && page.conversation.state !== "open");
+        const apiOpen = page.conversation?.state === "open";
+        // Status wins for pending / xidmətə hazır so the footer never contradicts the product rule.
+        setClosed(!(apiOpen || isChatOpenStatus(bookingStatus)));
         setTimeChangeAllowed(Boolean(page.conversation?.timeChangeAllowed));
         const unread = (page.messages || [])
           .filter((m) => m.sender === "customer" && m.delivery !== "seen")
@@ -145,7 +148,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         lastTypingSent.current = false;
       }
     };
-  }, [bookingRef]);
+  }, [bookingRef, bookingStatus]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -495,7 +498,7 @@ export function BookingChatDialog({ bookingRef, customerName, subtitle, onOpenCh
         <div className="flex items-end gap-2 border-t border-border bg-muted/25 px-4 py-3">
           {closed ? (
             <p className="flex-1 py-2 text-[12.5px] text-muted-foreground">
-              Bu yazışma bağlıdır (təsdiq gözləyən və xidmətə hazır rezervasiyada açıqdır).
+              Bu yazışma bağlıdır. Chat yalnız təsdiq gözləyən və xidmətə hazır rezervasiyalarda açıqdır.
             </p>
           ) : (
             <>
