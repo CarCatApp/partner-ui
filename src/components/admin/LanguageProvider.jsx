@@ -662,6 +662,8 @@ const dict = {
     ru: "Сообщений пока нет",
   },
   "chat.you": { az: "Siz", en: "You", ru: "Вы" },
+  "chat.noBooking": { az: "Rezervasiya yoxdur", en: "No booking", ru: "Нет бронирования" },
+  "chat.openBooking": { az: "Rezervasiyanı aç", en: "Open booking", ru: "Открыть бронь" },
   "chat.branch": { az: "Şöbə", en: "Branch", ru: "Филиал" },
   // Staff auth (carland_auth): login identity, forgot password, own password
   "login.identity": {

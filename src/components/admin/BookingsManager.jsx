@@ -20,6 +20,7 @@ import { VinHistorySheet } from "./bookings/VinHistorySheet";
 import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 import { isHeadAdmin } from "@/lib/auth";
+import { takeOpenBookingRequest } from "@/lib/booking-chat";
 
 function durationOf(start, end) {
   if (!start || !end) return "30m";
@@ -156,6 +157,18 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     if (!head) return undefined;
     return subscribeBookingRefresh(() => setReloadTick((n) => n + 1));
   }, [head]);
+  const setRef = filters.setters.setRef;
+  useEffect(() => {
+    const apply = (detail) => {
+      if (!detail?.ref) return;
+      setRef(detail.ref);
+      if (!lockedStatus && detail.tab) setFilter(detail.tab);
+    };
+    apply(takeOpenBookingRequest());
+    const onOpen = (event) => apply(event.detail);
+    window.addEventListener("carcat-open-booking", onOpen);
+    return () => window.removeEventListener("carcat-open-booking", onOpen);
+  }, [setRef, lockedStatus]);
   useEffect(() => {
     fetchStaffNotes("reject")
       .then((body) => setCancelNotes(body?.items ?? []))

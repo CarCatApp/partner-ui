@@ -27,11 +27,67 @@ import {
   sendMessage,
   sendTyping,
   subscribeMessages,
+  formatChatSlot,
+  requestOpenBooking,
 } from "@/lib/booking-chat";
 import { setOpenChatBookingId } from "@/lib/open-chat-booking";
+import { useLang } from "@/components/admin/LanguageProvider";
 
 /** Two-way conversation between the service and the customer for one booking. */
-export function BookingChatDialog({ bookingRef, bookingStatus, customerName, subtitle, onOpenChange }) {
+function statusLabel(status, t) {
+  const value = String(status || "").toLowerCase();
+  if (value === "pending") return t("filter.pending");
+  if (value === "completed") return t("filter.completed");
+  if (value === "rejected" || value === "cancelled" || value === "canceled" || value === "no_show") {
+    return t("filter.rejected");
+  }
+  if (value === "confirmed" || value === "auto_accepted" || value === "accepted") return t("filter.confirmed");
+  return status || "";
+}
+
+function ChatBookingFacts({ booking, otherActiveBookings = 0, subtitle, t, onOpenChange }) {
+  if (!booking) {
+    return (
+      <p className="text-[12.5px] text-muted-foreground">{subtitle || t("chat.noBooking")}</p>
+    );
+  }
+  const when = formatChatSlot(booking.slotStart);
+  const services = Array.isArray(booking.services) ? booking.services.filter(Boolean).join(", ") : "";
+  const extra = Number(otherActiveBookings) > 0 ? ` +${otherActiveBookings}` : "";
+  return (
+    <div className="space-y-0.5 text-[12.5px] text-foreground">
+      <p className="truncate">
+        <button
+          type="button"
+          onClick={() => {
+            requestOpenBooking(booking);
+            onOpenChange?.(false);
+          }}
+          className="font-semibold text-primary underline-offset-2 hover:underline"
+        >
+          {booking.bookingNumber}
+        </button>
+        {when ? <span className="text-muted-foreground">{` · ${when}${extra}`}</span> : extra ? (
+          <span className="text-muted-foreground">{extra}</span>
+        ) : null}
+      </p>
+      {services ? <p className="truncate text-muted-foreground">{services}</p> : null}
+      {booking.vehicle ? <p className="truncate text-muted-foreground">{booking.vehicle}</p> : null}
+      {booking.status ? <p className="truncate text-muted-foreground">{statusLabel(booking.status, t)}</p> : null}
+    </div>
+  );
+}
+
+export function BookingChatDialog({
+  bookingRef,
+  bookingStatus,
+  customerName,
+  booking,
+  otherActiveBookings = 0,
+  subtitle,
+  onOpenChange,
+}) {
+  const { t } = useLang();
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -366,8 +422,15 @@ export function BookingChatDialog({ bookingRef, bookingStatus, customerName, sub
             Müştəri ilə yazışma
           </DialogTitle>
           <DialogDescription className="text-[12.5px]">
-            {[customerName, subtitle].filter(Boolean).join(" · ") || "Rezervasiya üzrə mesajlar"}
+            {customerName || t("chat.noBooking")}
           </DialogDescription>
+          <ChatBookingFacts
+            booking={booking}
+            otherActiveBookings={otherActiveBookings}
+            subtitle={subtitle}
+            t={t}
+            onOpenChange={onOpenChange}
+          />
           {customerOnline != null && (
             <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
               <span

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronUp, MessageSquare, Search } from "lucide-react";
+import { MessageSquare, Search } from "lucide-react";
 import { armMeow, playMeow } from "@/lib/booking-meow";
 import {
+  bookingContextLine,
   fetchChatInbox,
   formatChatListDate,
   openHeadChatLive,
@@ -32,7 +33,11 @@ function takeChatLive(buffer) {
       if (line.startsWith("event:")) name = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).trim());
     }
-    if (name !== "chat" || data.length === 0) continue;
+    if (name !== "chat" && name !== "refresh") continue;
+    if (name === "refresh") {
+      chats.push({ refresh: true });
+      continue;
+    }
     try {
       chats.push(JSON.parse(data.join("\n")));
     } catch {
@@ -49,7 +54,6 @@ export function BookingChatDock() {
   const { t } = useLang();
   const { profile, staffPhotoUrl } = useStaffProfile();
   const head = isHeadAdmin();
-  const [open, setOpen] = useState(false);
   const [threads, setThreads] = useState([]);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(null);
@@ -134,6 +138,10 @@ export function BookingChatDock() {
             const parsed = takeChatLive(buf);
             buf = parsed.rest;
             for (const ev of parsed.chats) {
+              if (ev?.refresh) {
+                void reload.current();
+                continue;
+              }
               const bookingId = ev?.bookingId == null ? null : Number(ev.bookingId);
               const fromRole = ev?.fromRole || "";
               const eventBranch = ev?.branchId;
@@ -177,7 +185,9 @@ export function BookingChatDock() {
       const label = customerLabel(row.customerName, row.phone).toLowerCase();
       const phone = String(row.phone || "").toLowerCase();
       const preview = previewChatLine(row, t("chat.you")).toLowerCase();
-      return label.includes(q) || phone.includes(q) || preview.includes(q);
+      const bookingNo = String(row.booking?.bookingNumber || row.ref || "").toLowerCase();
+      const vehicle = String(row.booking?.vehicle || "").toLowerCase();
+      return label.includes(q) || phone.includes(q) || preview.includes(q) || bookingNo.includes(q) || vehicle.includes(q);
     });
   }, [threads, query, t]);
 
@@ -187,15 +197,10 @@ export function BookingChatDock() {
     <>
       <div
         className={cn(
-          "fixed bottom-0 right-3 z-40 flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)]",
-          open ? "h-[min(34rem,calc(100vh-5rem))]" : "h-14",
+          "fixed bottom-0 right-3 z-40 flex h-[min(34rem,calc(100vh-5rem))] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)]",
         )}
       >
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-3 text-left hover:bg-accent/40"
-        >
+        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-3 text-left">
           <span className="relative shrink-0">
             {staffPhotoUrl ? (
               <img
@@ -216,15 +221,9 @@ export function BookingChatDock() {
               {unreadTotal > 99 ? "99+" : unreadTotal}
             </span>
           ) : null}
-          {open ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-          ) : (
-            <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
-          )}
-        </button>
+        </div>
 
-        {open ? (
-          <div className="flex min-h-0 flex-1 flex-col bg-background">
+        <div className="flex min-h-0 flex-1 flex-col bg-background">
             {head ? (
               <div className="border-b border-border px-3 py-2">
                 <select
@@ -271,7 +270,8 @@ export function BookingChatDock() {
                         setActive({
                           bookingId: row.bookingId,
                           customerName: label,
-                          subtitle: row.ref || "",
+                          booking: row.booking || null,
+                          otherActiveBookings: Number(row.otherActiveBookings) || 0,
                         })
                       }
                       className={cn(
@@ -299,6 +299,9 @@ export function BookingChatDock() {
                             {formatChatListDate(row.lastMessageAt)}
                           </span>
                         </span>
+                        <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
+                          {bookingContextLine(row, t("chat.noBooking"))}
+                        </span>
                         <span
                           className={cn(
                             "mt-0.5 block truncate text-[12px]",
@@ -318,13 +321,13 @@ export function BookingChatDock() {
             </div>
             <p className="sr-only">{staffName}</p>
           </div>
-        ) : null}
       </div>
 
       <BookingChatDialog
         bookingRef={active?.bookingId ?? null}
         customerName={active?.customerName}
-        subtitle={active?.subtitle}
+        booking={active?.booking ?? null}
+        otherActiveBookings={active?.otherActiveBookings ?? 0}
         onOpenChange={(next) => {
           if (!next) {
             setActive(null);

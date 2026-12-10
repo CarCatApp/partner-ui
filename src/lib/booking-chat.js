@@ -1,4 +1,4 @@
-import { apiBaseUrl } from "@/config";
+import { apiBaseUrl, appHref } from "@/config";
 import {
   isCooperationSuspended,
   redirectIfAccessExpired,
@@ -351,6 +351,62 @@ export function formatChatListDate(iso) {
     });
   }
   return d.toLocaleDateString("az-AZ", { day: "numeric", month: "short" });
+}
+
+export function formatChatSlot(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = String(d.getDate()).padStart(2, "0");
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const hour = String(d.getHours()).padStart(2, "0");
+  const minute = String(d.getMinutes()).padStart(2, "0");
+  return `${day}.${month}.${d.getFullYear()} ${hour}:${minute}`;
+}
+
+export function bookingContextLine(row, emptyLabel) {
+  const booking = row?.booking;
+  if (!booking) return emptyLabel;
+  const when = formatChatSlot(booking.slotStart);
+  const base = [booking.bookingNumber, when].filter(Boolean).join(" · ");
+  const extra = Number(row.otherActiveBookings) > 0 ? ` +${row.otherActiveBookings}` : "";
+  return `${base}${extra}`;
+}
+
+const OPEN_BOOKING_KEY = "carcat-open-booking";
+
+export function requestOpenBooking(booking) {
+  const ref = booking?.bookingNumber || booking?.ref || "";
+  if (!ref) return;
+  const status = String(booking.status || "").toLowerCase();
+  const tab =
+    status === "pending"
+      ? "pending"
+      : status === "completed"
+        ? "completed"
+        : status === "rejected" || status === "cancelled" || status === "canceled" || status === "no_show"
+          ? "rejected"
+          : "confirmed";
+  const detail = { ref, tab };
+  const path = String(window.location.pathname || "").replace(/\/$/, "") || "/";
+  const onDashboard = path === "/" || path.endsWith("/dashboard");
+  if (!onDashboard) {
+    sessionStorage.setItem(OPEN_BOOKING_KEY, JSON.stringify(detail));
+    window.location.href = appHref("/dashboard");
+    return;
+  }
+  window.dispatchEvent(new CustomEvent("carcat-open-booking", { detail }));
+}
+
+export function takeOpenBookingRequest() {
+  try {
+    const raw = sessionStorage.getItem(OPEN_BOOKING_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(OPEN_BOOKING_KEY);
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 export function subscribeMessages(bookingId, onEvent) {
