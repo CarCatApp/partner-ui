@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MessageSquare, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, MessageSquare, Search } from "lucide-react";
 import { armMeow, playMeow } from "@/lib/booking-meow";
 import {
   bookingContextLine,
@@ -54,6 +54,7 @@ export function BookingChatDock() {
   const { t } = useLang();
   const { profile, staffPhotoUrl } = useStaffProfile();
   const head = isHeadAdmin();
+  const [open, setOpen] = useState(false);
   const [threads, setThreads] = useState([]);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(null);
@@ -197,10 +198,16 @@ export function BookingChatDock() {
     <>
       <div
         className={cn(
-          "fixed bottom-0 right-3 z-40 flex h-[min(34rem,calc(100vh-5rem))] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)]",
+          "fixed bottom-0 right-3 z-40 flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)]",
+          open ? "h-[min(34rem,calc(100vh-5rem))]" : "h-14",
         )}
       >
-        <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-3 text-left">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex h-14 shrink-0 items-center gap-2.5 border-b border-border px-3 text-left hover:bg-accent/40"
+        >
           <span className="relative shrink-0">
             {staffPhotoUrl ? (
               <img
@@ -221,9 +228,15 @@ export function BookingChatDock() {
               {unreadTotal > 99 ? "99+" : unreadTotal}
             </span>
           ) : null}
-        </div>
+          {open ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          ) : (
+            <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+          )}
+        </button>
 
-        <div className="flex min-h-0 flex-1 flex-col bg-background">
+        {open ? (
+          <div className="flex min-h-0 flex-1 flex-col bg-background">
             {head ? (
               <div className="border-b border-border px-3 py-2">
                 <select
@@ -321,6 +334,7 @@ export function BookingChatDock() {
             </div>
             <p className="sr-only">{staffName}</p>
           </div>
+        ) : null}
       </div>
 
       <BookingChatDialog
