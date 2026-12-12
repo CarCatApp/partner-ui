@@ -23,8 +23,13 @@ function escapeXml(value) {
     .replace(/"/g, "&quot;");
 }
 
-function cell(value) {
+function stringCell(value) {
   return `<Cell><Data ss:Type="String">${escapeXml(value)}</Data></Cell>`;
+}
+
+/** SpreadsheetML number. Dot decimal, two places. Blank stays blank so SUM skips a missing amount. */
+function numberCell(value) {
+  return `<Cell ss:StyleID="azn"><Data ss:Type="Number">${value}</Data></Cell>`;
 }
 
 function modeAz(booking) {
@@ -36,15 +41,17 @@ function modeAz(booking) {
 }
 
 function paidTotal(booking) {
-  if (booking.status !== "completed" || !Array.isArray(booking.paidAmounts)) return "";
-  const sum = booking.paidAmounts.reduce((total, value) => {
+  if (booking.status !== "completed" || !Array.isArray(booking.paidAmounts) || booking.paidAmounts.length === 0) {
+    return null;
+  }
+  const cents = booking.paidAmounts.reduce((total, value) => {
     const amount = Number(value);
-    return Number.isFinite(amount) ? total + amount : total;
+    return Number.isFinite(amount) ? total + Math.round(amount * 100) : total;
   }, 0);
-  return booking.paidAmounts.length === 0 ? "" : sum.toFixed(2);
+  return cents / 100;
 }
 
-function rowValues(booking, head) {
+function rowCells(booking, head) {
   const values = [
     booking.date ? formatDateLabel(booking.date) : "",
     booking.time || "",
@@ -62,9 +69,9 @@ function rowValues(booking, head) {
     booking.model || "",
     booking.vin || "",
     booking.plate || "",
-    paidTotal(booking),
   );
-  return values;
+  const amount = paidTotal(booking);
+  return [...values.map(stringCell), amount == null ? "<Cell></Cell>" : numberCell(amount)];
 }
 
 /** One booking per row. Headers and values stay in Azerbaijani. Branch column only for head admin. */
@@ -82,13 +89,18 @@ export function downloadBookingsExcel(bookings, { head = false } = {}) {
     "Nömrə",
     "Məbləğ",
   );
-  const rows = [headers, ...bookings.map((booking) => rowValues(booking, head))];
+  const headerRow = `<Row>${headers.map(stringCell).join("")}</Row>`;
+  const body = bookings.map((booking) => `<Row>${rowCells(booking, head).join("")}</Row>`).join("\n");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Styles>
+<Style ss:ID="azn"><NumberFormat ss:Format="0.00"/></Style>
+</Styles>
 <Worksheet ss:Name="Rezervlər">
 <Table>
-${rows.map((row) => `<Row>${row.map(cell).join("")}</Row>`).join("\n")}
+${headerRow}
+${body}
 </Table>
 </Worksheet>
 </Workbook>`;

@@ -18,6 +18,9 @@ import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
 import { CustomerPhoto } from "@/components/admin/bookings/CustomerPhoto";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 
+/** Tab changes remount the dock. A reload or a new login starts expanded. */
+let dockOpen = true;
+
 function takeChatLive(buffer) {
   const chats = [];
   let rest = buffer.replace(/\r\n/g, "\n");
@@ -54,7 +57,14 @@ export function BookingChatDock() {
   const { t } = useLang();
   const { profile, staffPhotoUrl } = useStaffProfile();
   const head = isHeadAdmin();
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(dockOpen);
+  const setOpen = (next) => {
+    setOpenState((current) => {
+      const value = typeof next === "function" ? next(current) : next;
+      dockOpen = value;
+      return value;
+    });
+  };
   const [threads, setThreads] = useState([]);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(null);
