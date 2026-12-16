@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { armMeow, playMeow } from "@/lib/booking-meow";
+import { armChime, playChime } from "@/lib/booking-chime";
 import { cn } from "@/lib/utils";
 import { openBookingLive } from "@/lib/staff-catalog";
 import { notifyBookingsChanged } from "@/lib/bookings/refresh";
@@ -62,10 +62,10 @@ export function BookingArrivals() {
   const closeTimers = useRef(new Set());
 
   useEffect(() => {
-    window.addEventListener("pointerdown", armMeow, { once: true });
+    window.addEventListener("pointerdown", armChime, { once: true });
     const timers = closeTimers.current;
     return () => {
-      window.removeEventListener("pointerdown", armMeow);
+      window.removeEventListener("pointerdown", armChime);
       timers.forEach((timer) => clearTimeout(timer));
       timers.clear();
     };
@@ -104,7 +104,7 @@ export function BookingArrivals() {
                 writeStored(next);
                 return next;
               });
-              playMeow();
+              playChime();
               notifyBookingsChanged();
               notifySlotsChanged();
             }

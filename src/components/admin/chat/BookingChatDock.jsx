@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, MessageSquare, Search } from "lucide-react";
-import { armMeow, playMeow } from "@/lib/booking-meow";
+import { armChime, playChime } from "@/lib/booking-chime";
 import {
   bookingContextLine,
   fetchChatInbox,
@@ -82,8 +82,8 @@ export function BookingChatDock() {
   }, [branchId]);
 
   useEffect(() => {
-    window.addEventListener("pointerdown", armMeow, { once: true });
-    return () => window.removeEventListener("pointerdown", armMeow);
+    window.addEventListener("pointerdown", armChime, { once: true });
+    return () => window.removeEventListener("pointerdown", armChime);
   }, []);
 
   const reload = useRef(async () => {});
@@ -163,7 +163,7 @@ export function BookingChatDock() {
                 !Number.isNaN(bookingId) &&
                 openId !== bookingId
               ) {
-                playMeow();
+                playChime();
               }
               if (!head || eventBranch == null || eventBranch === branchRef.current) {
                 void reload.current();
