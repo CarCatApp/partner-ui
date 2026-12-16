@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, CheckCheck, FileText, MessageSquare, Mic, Paperclip, Pause, Play, Send, Trash2, User } from "lucide-react";
+import { Check, CheckCheck, FileText, MessageSquare, Mic, Paperclip, Pause, Play, Send, Trash2, User, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -90,6 +90,7 @@ export function BookingChatDialog({
   const { t } = useLang();
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [replyTarget, setReplyTarget] = useState(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -125,6 +126,7 @@ export function BookingChatDialog({
     let alive = true;
     setLoading(true);
     setMessages([]);
+    setReplyTarget(null);
     setClosed(false);
     setTimeChangeAllowed(false);
     setPeerTyping(false);
@@ -237,13 +239,14 @@ export function BookingChatDialog({
     }
     setSending(true);
     try {
-      const row = await sendMessage(bookingRef, text);
+      const row = await sendMessage(bookingRef, text, replyTarget?.id);
       if (row) {
         setMessages((prev) =>
           prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
         );
       }
       setText("");
+      setReplyTarget(null);
     } catch (err) {
       toast.error(err?.message || "Mesaj göndərilmədi");
     } finally {
@@ -268,12 +271,17 @@ export function BookingChatDialog({
         width = dims.width;
         height = dims.height;
       }
-      const row = await sendMediaMessage(bookingRef, file, { width, height });
+      const row = await sendMediaMessage(bookingRef, file, {
+        width,
+        height,
+        repliedMessageId: replyTarget?.id,
+      });
       if (row) {
         setMessages((prev) =>
           prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
         );
       }
+      setReplyTarget(null);
     } catch (err) {
       toast.error(err?.message || "Fayl göndərilmədi");
     } finally {
@@ -399,12 +407,13 @@ export function BookingChatDialog({
       }
       const ext = taken.type.includes("mp4") ? "m4a" : "webm";
       const file = new File([taken.blob], `voice.${ext}`, { type: taken.type });
-      const row = await sendAudioMessage(bookingRef, file, taken.elapsed);
+      const row = await sendAudioMessage(bookingRef, file, taken.elapsed, replyTarget?.id);
       if (row) {
         setMessages((prev) =>
           prev.some((x) => x.id === row.id || x.clientMessageId === row.clientMessageId) ? prev : [...prev, row],
         );
       }
+      setReplyTarget(null);
     } catch (err) {
       toast.error(err?.message || "Səs göndərilmədi");
     } finally {
@@ -534,18 +543,31 @@ export function BookingChatDialog({
                   >
                     {!mine && (
                       <span className="mb-0.5 flex items-center gap-1 text-[10.5px] font-semibold text-muted-foreground">
-                        <User className="h-3 w-3" /> Müştəri
+                        <User className="h-3 w-3" /> {t("chat.customer")}
                       </span>
                     )}
+                    {m.replyTo ? <ReplyQuote reply={m.replyTo} mine={mine} t={t} /> : null}
                     <MessageBody bookingId={bookingRef} message={m} mine={mine} />
                     <span
                       className={cn(
-                        "mt-1 flex items-center gap-1 text-[10px] tabular-nums",
+                        "mt-1 flex items-center gap-2 text-[10px] tabular-nums",
                         mine ? "justify-end text-primary-foreground/70" : "text-muted-foreground",
                       )}
                     >
                       {formatChatTime(m.created_at)}
                       {mine && <DeliveryTicks delivery={m.delivery} />}
+                      {!closed && serverMessageId(m) ? (
+                        <button
+                          type="button"
+                          className={cn(
+                            "font-semibold underline-offset-2 hover:underline",
+                            mine ? "text-primary-foreground" : "text-foreground",
+                          )}
+                          onClick={() => setReplyTarget(replyDraft(m, t))}
+                        >
+                          {t("chat.reply")}
+                        </button>
+                      ) : null}
                     </span>
                   </div>
                 </div>
@@ -558,13 +580,30 @@ export function BookingChatDialog({
           <div ref={endRef} />
         </div>
 
-        <div className="flex items-end gap-2 border-t border-border bg-muted/25 px-4 py-3">
+        <div className="border-t border-border bg-muted/25 px-4 py-3">
           {closed ? (
-            <p className="flex-1 py-2 text-[12.5px] text-muted-foreground">
+            <p className="py-2 text-[12.5px] text-muted-foreground">
               Bu yazışma bağlıdır. Chat yalnız təsdiq gözləyən və xidmətə hazır rezervasiyalarda açıqdır.
             </p>
           ) : (
-            <>
+            <div className="flex flex-col gap-2">
+              {replyTarget ? (
+                <div className="flex items-start gap-2 rounded-md border border-border bg-card px-3 py-2 text-foreground">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-semibold text-foreground">{replyWho(replyTarget, t)}</p>
+                    <p className="truncate text-[12px] text-muted-foreground">{replyTarget.preview}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-foreground"
+                    onClick={() => setReplyTarget(null)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    {t("chat.cancelReply")}
+                  </button>
+                </div>
+              ) : null}
+              <div className="flex items-end gap-2">
               <input
                 ref={fileRef}
                 type="file"
@@ -637,11 +676,66 @@ export function BookingChatDialog({
               >
                 <Send className="h-4 w-4" />
               </Button>
-            </>
+              </div>
+            </div>
           )}
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function serverMessageId(message) {
+  const raw = message?.id;
+  if (raw == null || String(raw).includes("_")) return null;
+  const id = Number(raw);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function replyWho(reply, t) {
+  if (reply?.fromRole === "branch") return t("chat.you");
+  if (reply?.fromRole === "system") return t("chat.replySystem");
+  return t("chat.customer");
+}
+
+function replyLine(reply, t) {
+  if (reply?.text) return reply.text;
+  if (reply?.kind === "image") return t("chat.replyImage");
+  if (reply?.kind === "audio") return t("chat.replyAudio");
+  if (reply?.kind === "file") return reply.fileName || t("chat.replyFile");
+  if (reply?.kind === "time_proposal") return t("chat.replyTime");
+  return reply?.fileName || "";
+}
+
+function replyDraft(message, t) {
+  const id = serverMessageId(message);
+  if (!id) return null;
+  const reply = {
+    fromRole: message.fromRole,
+    kind: message.kind,
+    text: message.body || "",
+    fileName: message.attachment?.fileName || "",
+  };
+  return { id, ...reply, preview: replyLine(reply, t) };
+}
+
+function ReplyQuote({ reply, mine, t }) {
+  return (
+    <div
+      className={cn(
+        "mb-1.5 rounded-md border-l-2 px-2 py-1",
+        mine
+          ? "border-primary-foreground/70 bg-primary-foreground/15 text-primary-foreground"
+          : "border-primary bg-background text-foreground",
+      )}
+    >
+      <p className={cn("text-[10.5px] font-semibold", mine ? "text-primary-foreground" : "text-foreground")}>
+        {replyWho(reply, t)}
+      </p>
+      <p className={cn("truncate text-[11.5px]", mine ? "text-primary-foreground" : "text-muted-foreground")}>
+        {replyLine(reply, t)}
+      </p>
+    </div>
   );
 }
 

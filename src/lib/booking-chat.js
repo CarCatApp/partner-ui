@@ -113,6 +113,7 @@ export function mapChatMessage(m) {
           unavailable: Boolean(att.unavailable),
         }
       : null,
+    replyTo: mapReply(m.replyTo),
     proposal: m.proposal
       ? {
           id: m.proposal.id,
@@ -161,18 +162,35 @@ export function newClientMessageId() {
   return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export async function sendMessage(bookingId, body) {
+function withReply(payload, repliedMessageId) {
+  const id = Number(repliedMessageId);
+  if (Number.isFinite(id) && id > 0) payload.repliedMessageId = id;
+  return payload;
+}
+
+function mapReply(reply) {
+  if (!reply?.serverId) return null;
+  return {
+    id: String(reply.serverId),
+    fromRole: reply.fromRole || "",
+    kind: reply.kind || "",
+    text: reply.text || "",
+    fileName: reply.fileName || "",
+  };
+}
+
+export async function sendMessage(bookingId, body, repliedMessageId) {
   const text = String(body || "").trim();
   if (!text) return null;
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(withReply({
       clientMessageId: newClientMessageId(),
       kind: "text",
       text,
       createdAt: new Date().toISOString(),
-    }),
+    }, repliedMessageId)),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
@@ -186,7 +204,7 @@ function detectKind(file) {
 }
 
 /** Upload then send image/file message. */
-export async function sendMediaMessage(bookingId, file, { width, height } = {}) {
+export async function sendMediaMessage(bookingId, file, { width, height, repliedMessageId } = {}) {
   if (!file) return null;
   const kind = detectKind(file);
   const clientMessageId = newClientMessageId();
@@ -209,7 +227,7 @@ export async function sendMediaMessage(bookingId, file, { width, height } = {}) 
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(withReply({
       clientMessageId,
       kind,
       uploadId: attachment.uploadId,
@@ -218,14 +236,14 @@ export async function sendMediaMessage(bookingId, file, { width, height } = {}) 
       width: width ?? attachment.width,
       height: height ?? attachment.height,
       createdAt: new Date().toISOString(),
-    }),
+    }, repliedMessageId)),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
 }
 
 /** Upload a voice recording, then send it as an audio message. The server names the file. */
-export async function sendAudioMessage(bookingId, file, durationMs) {
+export async function sendAudioMessage(bookingId, file, durationMs, repliedMessageId) {
   if (!file) return null;
   const clientMessageId = newClientMessageId();
   const form = new FormData();
@@ -240,14 +258,14 @@ export async function sendAudioMessage(bookingId, file, durationMs) {
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: JSON.stringify(withReply({
       clientMessageId,
       kind: "audio",
       uploadId: attachment.uploadId,
       durationMs: durationMs ?? attachment.durationMs,
       sizeBytes: attachment.sizeBytes,
       createdAt: new Date().toISOString(),
-    }),
+    }, repliedMessageId)),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
