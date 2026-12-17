@@ -650,6 +650,8 @@ const dict = {
   },
   "branches.empty": { az: "Şöbə tapılmadı", en: "No branches found", ru: "Филиалы не найдены" },
   "branches.loading": { az: "Şöbələr yüklənir", en: "Loading branches", ru: "Филиалы загружаются" },
+  "headScope.branch": { az: "Şöbə", en: "Branch", ru: "Филиал" },
+  "headScope.all": { az: "Hamısı", en: "All", ru: "Все" },
   "chat.dockTitle": { az: "Mesajlaşma", en: "Messaging", ru: "Сообщения" },
   "chat.search": {
     az: "Mesajlarda axtar",

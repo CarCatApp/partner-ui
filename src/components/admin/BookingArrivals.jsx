@@ -53,8 +53,9 @@ function takeLive(buffer) {
   return { cards, rest, refresh };
 }
 
-export function BookingArrivals() {
+export function BookingArrivals({ branchId: branchIdProp } = {}) {
   const { profile } = useStaffProfile();
+  const branchId = branchIdProp ?? profile?.branchId;
   const { t } = useLang();
   const [cards, setCards] = useState(readStored);
   const [exiting, setExiting] = useState(() => new Set());
@@ -72,7 +73,6 @@ export function BookingArrivals() {
   }, []);
 
   useEffect(() => {
-    const branchId = profile?.branchId;
     if (!branchId) return undefined;
     let stopped = false;
     let controller;
@@ -120,7 +120,7 @@ export function BookingArrivals() {
       stopped = true;
       controller?.abort();
     };
-  }, [profile?.branchId]);
+  }, [branchId]);
 
   const dismiss = (bookingId) => {
     setCards((prev) => {
@@ -151,7 +151,7 @@ export function BookingArrivals() {
     closeTimers.current.add(timer);
   };
 
-  const visible = cards.filter((card) => card.branchId === profile?.branchId);
+  const visible = cards.filter((card) => card.branchId === branchId);
   if (visible.length === 0) return null;
   return (
     <div className="fixed bottom-[4.5rem] right-3 z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">

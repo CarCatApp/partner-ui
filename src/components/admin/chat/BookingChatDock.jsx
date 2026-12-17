@@ -11,6 +11,7 @@ import {
 import { customerLabel } from "@/lib/customer-label";
 import { getOpenChatBookingId } from "@/lib/open-chat-booking";
 import { isHeadAdmin } from "@/lib/auth";
+import { useHeadScope } from "@/components/admin/HeadBranchScope";
 import { openBookingLive } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/components/admin/LanguageProvider";
@@ -57,6 +58,10 @@ export function BookingChatDock() {
   const { t } = useLang();
   const { profile, staffPhotoUrl } = useStaffProfile();
   const head = isHeadAdmin();
+  const scope = useHeadScope();
+  const lockedBranchId = head && scope.scoped ? scope.branchId : null;
+  const scopedRef = useRef(false);
+  scopedRef.current = Boolean(lockedBranchId);
   const [open, setOpenState] = useState(dockOpen);
   const setOpen = (next) => {
     setOpenState((current) => {
@@ -95,6 +100,7 @@ export function BookingChatDock() {
     }
     try {
       const data = await fetchChatInbox(id);
+      if (branchRef.current !== id) return;
       setThreads(data.threads);
       if (head && data.branches?.length) setBranches(data.branches);
     } catch {
@@ -103,7 +109,17 @@ export function BookingChatDock() {
   };
 
   useEffect(() => {
-    if (!head) return undefined;
+    if (!head || lockedBranchId == null) return;
+    if (branchRef.current != null && branchRef.current !== lockedBranchId) {
+      setActive(null);
+      setThreads([]);
+    }
+    branchRef.current = lockedBranchId;
+    setBranchId(lockedBranchId);
+  }, [head, lockedBranchId]);
+
+  useEffect(() => {
+    if (!head || lockedBranchId != null) return undefined;
     let alive = true;
     fetchChatInbox(null)
       .then((data) => {
@@ -119,7 +135,7 @@ export function BookingChatDock() {
     return () => {
       alive = false;
     };
-  }, [head]);
+  }, [head, lockedBranchId]);
 
   useEffect(() => {
     void reload.current();
@@ -155,17 +171,19 @@ export function BookingChatDock() {
               }
               const bookingId = ev?.bookingId == null ? null : Number(ev.bookingId);
               const fromRole = ev?.fromRole || "";
-              const eventBranch = ev?.branchId;
+              const eventBranch = ev?.branchId == null ? null : Number(ev.branchId);
+              const onDockBranch = eventBranch == null || eventBranch === Number(branchRef.current);
               const openId = getOpenChatBookingId();
               if (
                 fromRole === "customer" &&
                 bookingId != null &&
                 !Number.isNaN(bookingId) &&
-                openId !== bookingId
+                openId !== bookingId &&
+                (!scopedRef.current || onDockBranch)
               ) {
                 playChime();
               }
-              if (!head || eventBranch == null || eventBranch === branchRef.current) {
+              if (!head || onDockBranch) {
                 void reload.current();
               }
             }
@@ -198,11 +216,18 @@ export function BookingChatDock() {
       const preview = previewChatLine(row, t("chat.you")).toLowerCase();
       const bookingNo = String(row.booking?.bookingNumber || row.ref || "").toLowerCase();
       const vehicle = String(row.booking?.vehicle || "").toLowerCase();
-      return label.includes(q) || phone.includes(q) || preview.includes(q) || bookingNo.includes(q) || vehicle.includes(q);
+      return (
+        label.includes(q) ||
+        phone.includes(q) ||
+        preview.includes(q) ||
+        bookingNo.includes(q) ||
+        vehicle.includes(q)
+      );
     });
   }, [threads, query, t]);
 
-  const staffName = [profile?.staffName, profile?.staffSurname].filter(Boolean).join(" ") || "CarCat";
+  const staffName =
+    [profile?.staffName, profile?.staffSurname].filter(Boolean).join(" ") || "CarCat";
 
   return (
     <>
@@ -232,7 +257,9 @@ export function BookingChatDock() {
             )}
             <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
           </span>
-          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{t("chat.dockTitle")}</span>
+          <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+            {t("chat.dockTitle")}
+          </span>
           {unreadTotal > 0 ? (
             <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
               {unreadTotal > 99 ? "99+" : unreadTotal}
@@ -247,7 +274,7 @@ export function BookingChatDock() {
 
         {open ? (
           <div className="flex min-h-0 flex-1 flex-col bg-background">
-            {head ? (
+            {head && lockedBranchId == null ? (
               <div className="border-b border-border px-3 py-2">
                 <select
                   value={branchId ?? ""}
@@ -313,7 +340,9 @@ export function BookingChatDock() {
                           <span
                             className={cn(
                               "truncate text-[13px]",
-                              unread ? "font-bold text-foreground" : "font-semibold text-foreground",
+                              unread
+                                ? "font-bold text-foreground"
+                                : "font-semibold text-foreground",
                             )}
                           >
                             {label}

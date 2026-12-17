@@ -20,6 +20,7 @@ import { VinHistorySheet } from "./bookings/VinHistorySheet";
 import { matchesStatus, useBookingFilters } from "./bookings/useBookingFilters";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 import { isHeadAdmin } from "@/lib/auth";
+import { useHeadScope } from "./HeadBranchScope";
 import { takeOpenBookingRequest } from "@/lib/booking-chat";
 
 function durationOf(start, end) {
@@ -122,22 +123,39 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const [collapsed, setCollapsed] = useState({});
   const [vinFocus, setVinFocus] = useState(null);
   const head = isHeadAdmin();
+  const scope = useHeadScope();
+  const viewingAll = head && !scope.scoped;
+  const boardBranchId = head ? scope.branchId : profile?.branchId;
+  const scopeKey = viewingAll ? "all" : head ? `branch:${boardBranchId ?? ""}` : "staff";
   const effectiveFilter = lockedStatus ?? filter;
   useEffect(() => {
-    if (head) return undefined;
+    setData([]);
+  }, [scopeKey]);
+  useEffect(() => {
+    if (viewingAll) return undefined;
+    if (head && !scope.ready) return undefined;
+    if (head && boardBranchId == null) return undefined;
+    let alive = true;
     const load = () => {
-      loadBookingRows({ head: false, branchId: profile?.branchId })
-        .then(setData)
+      loadBookingRows({ head: false, branchId: boardBranchId })
+        .then((rows) => {
+          if (alive) setData(rows);
+        })
         .catch((err) => {
+          if (!alive) return;
           setData([]);
           toast.error(err instanceof Error ? err.message : "");
         });
     };
     load();
-    return subscribeBookingRefresh(load);
-  }, [head, profile?.branchId]);
+    const stop = subscribeBookingRefresh(load);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [viewingAll, head, scope.ready, boardBranchId]);
   useEffect(() => {
-    if (!head) return undefined;
+    if (!viewingAll) return undefined;
     let alive = true;
     loadBookingRows({ head: true })
       .then((rows) => {
@@ -152,11 +170,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     return () => {
       alive = false;
     };
-  }, [head, reloadTick]);
+  }, [viewingAll, reloadTick]);
   useEffect(() => {
-    if (!head) return undefined;
+    if (!viewingAll) return undefined;
     return subscribeBookingRefresh(() => setReloadTick((n) => n + 1));
-  }, [head]);
+  }, [viewingAll]);
   const setRef = filters.setters.setRef;
   useEffect(() => {
     const apply = (detail) => {
@@ -178,11 +196,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
       .catch(() => setNoShowNotes([]));
   }, [profile?.branchId]);
   const refreshList = () => {
-    if (isHeadAdmin()) {
+    if (viewingAll) {
       setReloadTick((n) => n + 1);
       return;
     }
-    loadBookingRows({ head: false, branchId: profile?.branchId })
+    loadBookingRows({ head: false, branchId: boardBranchId })
       .then(setData)
       .catch((err) => {
         setData([]);
@@ -236,7 +254,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
           onClick={() =>
             downloadBookingsExcel(
               grouped.flatMap(([date, items]) => (collapsed[date] ? [] : items)),
-              { head },
+              { head: viewingAll },
             )
           }
           disabled={grouped.every(([date]) => collapsed[date])}

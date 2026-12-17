@@ -9,6 +9,7 @@ const CURRENT = "staffCurrentPassword";
 const NAME = "staffName";
 const ROLE = "staffRole";
 const BRANCH = "staffBranchId";
+const HEAD_SCOPE = "headScopeBranchId";
 
 function storage() {
   return typeof window === "undefined" ? null : window.sessionStorage;
@@ -58,6 +59,7 @@ export function saveLogin(data, password) {
   if (name) s.setItem(NAME, name);
   if (data.role) s.setItem(ROLE, data.role);
   s.removeItem(BRANCH);
+  s.removeItem(HEAD_SCOPE);
 }
 
 export function savePasswordChanged(data) {
@@ -76,6 +78,7 @@ export function clearSession() {
   s.removeItem(NAME);
   s.removeItem(ROLE);
   s.removeItem(BRANCH);
+  s.removeItem(HEAD_SCOPE);
 }
 
 export function readSelectedBranchId() {
@@ -92,6 +95,23 @@ export function saveSelectedBranch(branchId) {
 
 export function clearSelectedBranch() {
   storage()?.removeItem(BRANCH);
+}
+
+/** Head admin view: null is every branch, a number is one branch. Tab session only. */
+export function readHeadScopeBranchId() {
+  const raw = storage()?.getItem(HEAD_SCOPE) || "";
+  if (!/^\d+$/.test(raw)) return null;
+  return Number(raw);
+}
+
+export function saveHeadScopeBranchId(branchId) {
+  const s = storage();
+  if (!s || branchId == null) return;
+  s.setItem(HEAD_SCOPE, String(branchId));
+}
+
+export function clearHeadScopeBranchId() {
+  storage()?.removeItem(HEAD_SCOPE);
 }
 
 export function isHeadAdmin() {

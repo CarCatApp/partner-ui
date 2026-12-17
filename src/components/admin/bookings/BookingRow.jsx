@@ -16,6 +16,7 @@ import { VehiclePopover } from "./VehiclePopover";
 import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { isHeadAdmin } from "@/lib/auth";
+import { useHeadScope } from "../HeadBranchScope";
 import { isChatOpenStatus } from "@/lib/booking-chat";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
@@ -144,8 +145,9 @@ function PaidList({ booking }) {
 
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes, onVinClick } = props;
+  const { scoped } = useHeadScope();
   const branchMark =
-    isHeadAdmin() && b.branchName ? (
+    isHeadAdmin() && !scoped && b.branchName ? (
       <span
         title={b.branchName}
         className="block w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-foreground"
