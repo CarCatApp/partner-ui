@@ -38,9 +38,11 @@ export function MessagesPage() {
   const labels = useMemo(() => previewLabels(t), [t]);
   const you = t("chat.you");
 
+  const source = inbox.threads;
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return inbox.threads.filter((row) => {
+    return source.filter((row) => {
       if (filter === "unread" && !(Number(row.unreadCount) > 0)) return false;
       if (filter === "upcoming" && threadBucket(row) !== "upcoming") return false;
       if (filter === "past" && threadBucket(row) !== "past") return false;
@@ -58,14 +60,17 @@ export function MessagesPage() {
         vehicle.includes(q)
       );
     });
-  }, [inbox.threads, query, filter, you, labels]);
+  }, [source, query, filter, you, labels]);
 
-  const live = inbox.threads.find((row) => Number(row.bookingId) === Number(activeId)) || null;
-  const active =
-    live || (snapshot && Number(snapshot.bookingId) === Number(activeId) ? snapshot : null);
+  function rowKey(row) {
+    return row?.conversationId ?? row?.bookingId;
+  }
+
+  const live = source.find((row) => Number(rowKey(row)) === Number(activeId)) || null;
+  const active = live || (snapshot && Number(rowKey(snapshot)) === Number(activeId) ? snapshot : null);
 
   function selectThread(row) {
-    setActiveId(row.bookingId);
+    setActiveId(rowKey(row));
     setSnapshot(row);
   }
 
@@ -135,7 +140,7 @@ export function MessagesPage() {
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {inbox.loading && inbox.threads.length === 0 ? (
+          {inbox.loading && source.length === 0 ? (
             <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">
               {t("chat.loading")}
             </p>
@@ -148,11 +153,12 @@ export function MessagesPage() {
               const label = customerLabel(row.customerName, row.phone);
               const unread = Number(row.unreadCount) > 0;
               const count = Number(row.unreadCount) || 0;
-              const selected = Number(row.bookingId) === Number(activeId);
+              const rowId = rowKey(row);
+              const selected = Number(rowId) === Number(activeId);
               const vehicle = row.booking?.vehicle || "";
               return (
                 <button
-                  key={row.bookingId}
+                  key={row.conversationId ? `d-${row.conversationId}` : row.bookingId}
                   type="button"
                   onClick={() => selectThread(row)}
                   aria-current={selected ? "true" : undefined}
@@ -209,14 +215,22 @@ export function MessagesPage() {
       >
         {active ? (
           <MessageThread
-            key={active.bookingId}
+            key={active.conversationId ? `d-${active.conversationId}` : active.bookingId}
             thread={active}
             onBack={() => {
               setActiveId(null);
               setSnapshot(null);
             }}
-            onRead={() => inbox.acknowledge(active.bookingId)}
-            onActivity={(activity) => inbox.noteActivity(active.bookingId, activity)}
+            onRead={() =>
+              active.conversationId
+                ? inbox.acknowledgeDirect(active.conversationId)
+                : inbox.acknowledge(active.bookingId)
+            }
+            onActivity={(activity) =>
+              active.conversationId
+                ? inbox.noteDirect(active.conversationId, activity)
+                : inbox.noteActivity(active.bookingId, activity)
+            }
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">

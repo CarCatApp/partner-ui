@@ -81,7 +81,7 @@ export function MessageThread({ thread, onBack, onRead, onActivity }) {
   const calendar = useChatCalendar();
   const notify = useNotificationGate();
   const [attachOpen, setAttachOpen] = useState(false);
-  const bookingId = thread?.bookingId;
+  const bookingId = thread?.conversationId ? `d:${thread.conversationId}` : thread?.bookingId;
   const chat = useBookingConversation({
     bookingRef: bookingId,
     bookingStatus: thread?.booking?.status,

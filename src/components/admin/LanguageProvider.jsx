@@ -688,6 +688,21 @@ const dict = {
     en: "No messages yet",
     ru: "Сообщений пока нет",
   },
+  "chat.sectionBooking": {
+    az: "Rezervasiya mesajları",
+    en: "Booking messages",
+    ru: "Сообщения по записи",
+  },
+  "chat.sectionDirect": {
+    az: "Birbaşa mesajlar",
+    en: "Direct messages",
+    ru: "Прямые сообщения",
+  },
+  "chat.emptyDirect": {
+    az: "Birbaşa mesaj yoxdur",
+    en: "No direct messages yet",
+    ru: "Прямых сообщений пока нет",
+  },
   "chat.you": { az: "Siz", en: "You", ru: "Вы" },
   "chat.noBooking": { az: "Rezervasiya yoxdur", en: "No booking", ru: "Нет бронирования" },
   "chat.reply": { az: "Cavabla", en: "Reply", ru: "Ответить" },

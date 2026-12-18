@@ -9,7 +9,7 @@ import {
 } from "react";
 import { armChime, playChime } from "@/lib/booking-chime";
 import { fetchChatInbox, openHeadChatLive } from "@/lib/booking-chat";
-import { getOpenChatBookingId } from "@/lib/open-chat-booking";
+import { getOpenChatBookingId, getOpenDirectChatId } from "@/lib/open-chat-booking";
 import { isHeadAdmin } from "@/lib/auth";
 import { useHeadScope } from "@/components/admin/HeadBranchScope";
 import { openBookingLive } from "@/lib/staff-catalog";
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 const EMPTY = {
   threads: [],
+  directThreads: [],
   branches: [],
   branchId: null,
   setBranchId: () => {},
@@ -25,7 +26,9 @@ const EMPTY = {
   unreadTotal: 0,
   loading: false,
   acknowledge: () => {},
+  acknowledgeDirect: () => {},
   noteActivity: () => {},
+  noteDirect: () => {},
 };
 
 const ChatInboxContext = createContext(null);
@@ -96,6 +99,7 @@ export function ChatInboxProvider({ children }) {
   const scopedRef = useRef(false);
   scopedRef.current = Boolean(lockedBranchId);
   const [threads, setThreads] = useState([]);
+  const [directThreads, setDirectThreads] = useState([]);
   const [branches, setBranches] = useState([]);
   const [branchId, setBranchId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -122,6 +126,7 @@ export function ChatInboxProvider({ children }) {
     const id = branchRef.current;
     if (id == null) {
       setThreads([]);
+      setDirectThreads([]);
       if (!head && profileRef.current && profileRef.current.branchId == null) setLoading(false);
       return;
     }
@@ -130,6 +135,7 @@ export function ChatInboxProvider({ children }) {
       const data = await fetchChatInbox(id);
       if (branchRef.current !== id) return;
       setThreads(byRecent(data.threads));
+      setDirectThreads(byRecent(data.directThreads || []));
       if (head && data.branches?.length) setBranches(data.branches);
     } catch {
       /* keep last list */
@@ -142,6 +148,7 @@ export function ChatInboxProvider({ children }) {
     if (!head || lockedBranchId == null) return;
     if (branchRef.current != null && branchRef.current !== lockedBranchId) {
       setThreads([]);
+      setDirectThreads([]);
     }
     branchRef.current = lockedBranchId;
     setBranchId(lockedBranchId);
@@ -209,16 +216,29 @@ export function ChatInboxProvider({ children }) {
                 continue;
               }
               const bookingId = ev?.bookingId == null ? null : Number(ev.bookingId);
+              const conversationId = ev?.conversationId == null ? null : Number(ev.conversationId);
               const fromRole = ev?.fromRole || "";
               const eventBranch = ev?.branchId == null ? null : Number(ev.branchId);
               const onDockBranch = eventBranch == null || eventBranch === Number(branchRef.current);
               const openId = getOpenChatBookingId();
+              const openDirectId = getOpenDirectChatId();
+              const direct = ev?.direct === true;
+              const customerPing =
+                fromRole === "customer" && (!scopedRef.current || onDockBranch);
               if (
-                fromRole === "customer" &&
+                customerPing &&
+                direct &&
+                conversationId != null &&
+                !Number.isNaN(conversationId) &&
+                openDirectId !== conversationId
+              ) {
+                playChime();
+              } else if (
+                customerPing &&
+                !direct &&
                 bookingId != null &&
                 !Number.isNaN(bookingId) &&
-                openId !== bookingId &&
-                (!scopedRef.current || onDockBranch)
+                openId !== bookingId
               ) {
                 playChime();
               }
@@ -252,6 +272,17 @@ export function ChatInboxProvider({ children }) {
     );
   }, []);
 
+  const acknowledgeDirect = useCallback((conversationId) => {
+    const clear = (rows) =>
+      rows.map((row) =>
+        Number(row.conversationId) === Number(conversationId) && row.unreadCount
+          ? { ...row, unreadCount: 0 }
+          : row,
+      );
+    setThreads(clear);
+    setDirectThreads(clear);
+  }, []);
+
   const noteActivity = useCallback((bookingId, activity) => {
     if (bookingId == null || !activity) return;
     setThreads((rows) =>
@@ -273,14 +304,39 @@ export function ChatInboxProvider({ children }) {
     );
   }, []);
 
+  const noteDirect = useCallback((conversationId, activity) => {
+    if (conversationId == null || !activity) return;
+    const patch = (rows) =>
+      byRecent(
+        rows.map((row) => {
+          if (Number(row.conversationId) !== Number(conversationId)) return row;
+          const kind = activity.kind || "text";
+          return {
+            ...row,
+            lastMessageAt: activity.at || new Date().toISOString(),
+            lastMessageFromRole: activity.fromRole || "branch",
+            lastMessageKind: kind,
+            lastMessageText:
+              kind === "text" || kind === "file" ? activity.text || row.lastMessageText : "",
+            unreadCount: activity.fromRole === "customer" ? row.unreadCount : 0,
+          };
+        }),
+      );
+    setThreads(patch);
+    setDirectThreads(patch);
+  }, []);
+
   const unreadTotal = useMemo(
-    () => threads.reduce((sum, row) => sum + (Number(row.unreadCount) || 0), 0),
-    [threads],
+    () =>
+      threads.reduce((sum, row) => sum + (Number(row.unreadCount) || 0), 0) +
+      directThreads.reduce((sum, row) => sum + (Number(row.unreadCount) || 0), 0),
+    [threads, directThreads],
   );
 
   const value = useMemo(
     () => ({
       threads,
+      directThreads,
       branches,
       branchId,
       setBranchId,
@@ -288,10 +344,13 @@ export function ChatInboxProvider({ children }) {
       unreadTotal,
       loading,
       acknowledge,
+      acknowledgeDirect,
       noteActivity,
+      noteDirect,
     }),
     [
       threads,
+      directThreads,
       branches,
       branchId,
       head,
@@ -299,7 +358,9 @@ export function ChatInboxProvider({ children }) {
       unreadTotal,
       loading,
       acknowledge,
+      acknowledgeDirect,
       noteActivity,
+      noteDirect,
     ],
   );
 

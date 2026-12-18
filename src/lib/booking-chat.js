@@ -50,32 +50,45 @@ async function staffFetch(url, options) {
   return res;
 }
 
+function threadOf(ref) {
+  if (typeof ref === "string" && ref.startsWith("d:")) {
+    return { direct: true, id: ref.slice(2) };
+  }
+  return { direct: false, id: ref };
+}
+
+function staffBase(ref) {
+  const thread = threadOf(ref);
+  if (thread.direct) return `${apiBaseUrl}/api/v1/booking/staff/direct/${thread.id}`;
+  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${thread.id}`;
+}
+
 function messagesUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/messages`;
+  return `${staffBase(bookingId)}/messages`;
 }
 
 function liveUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/messages/live`;
+  return `${staffBase(bookingId)}/messages/live`;
 }
 
 function readUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/read`;
+  return `${staffBase(bookingId)}/read`;
 }
 
 function typingUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/typing`;
+  return `${staffBase(bookingId)}/typing`;
 }
 
 function uploadsUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads`;
+  return `${staffBase(bookingId)}/uploads`;
 }
 
 function audioUrl(bookingId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/audio`;
+  return `${staffBase(bookingId)}/audio`;
 }
 
 export function staffFileUrl(bookingId, uploadId) {
-  return `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/uploads/${uploadId}/file`;
+  return `${staffBase(bookingId)}/uploads/${uploadId}/file`;
 }
 
 /** Auth-gated file bytes as object URL (revoke when done). */
@@ -344,6 +357,7 @@ export async function fetchChatInbox(branchId) {
   const data = await res.json();
   return {
     threads: Array.isArray(data?.threads) ? data.threads : [],
+    directThreads: Array.isArray(data?.directThreads) ? data.directThreads : [],
     branches: Array.isArray(data?.branches) ? data.branches : [],
   };
 }
