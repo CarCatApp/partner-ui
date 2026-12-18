@@ -376,6 +376,16 @@ export async function fetchStaffBookingFeedback(bookingId) {
   return res.json();
 }
 
+export async function fetchStaffFeedbacks({ branchId, page } = {}) {
+  const query = new URLSearchParams({ page: String(page || 1) });
+  if (branchId != null) query.set("branchId", String(branchId));
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/feedbacks?${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchStaffBookings(branchId) {
   const query = new URLSearchParams({ status: "board", page: "1", pageSize: "200" });
   if (branchId != null) query.set("branchId", String(branchId));

@@ -14,8 +14,10 @@ import { Route as BranchesRouteImport } from './routes/branches'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SlotsRouteImport } from './routes/slots'
 import { Route as VinHistoryRouteImport } from './routes/vin-history'
@@ -45,6 +47,11 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
@@ -53,6 +60,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MessagesRoute = MessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -77,8 +89,10 @@ export interface FileRoutesByFullPath {
   '/catalog': typeof CatalogRoute
   '/change-password': typeof ChangePasswordRoute
   '/dashboard': typeof DashboardRoute
+  '/feedback': typeof FeedbackRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/settings': typeof SettingsRoute
   '/slots': typeof SlotsRoute
   '/vin-history': typeof VinHistoryRoute
@@ -89,8 +103,10 @@ export interface FileRoutesByTo {
   '/catalog': typeof CatalogRoute
   '/change-password': typeof ChangePasswordRoute
   '/dashboard': typeof DashboardRoute
+  '/feedback': typeof FeedbackRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/settings': typeof SettingsRoute
   '/slots': typeof SlotsRoute
   '/vin-history': typeof VinHistoryRoute
@@ -102,8 +118,10 @@ export interface FileRoutesById {
   '/catalog': typeof CatalogRoute
   '/change-password': typeof ChangePasswordRoute
   '/dashboard': typeof DashboardRoute
+  '/feedback': typeof FeedbackRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/messages': typeof MessagesRoute
   '/settings': typeof SettingsRoute
   '/slots': typeof SlotsRoute
   '/vin-history': typeof VinHistoryRoute
@@ -116,8 +134,10 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/change-password'
     | '/dashboard'
+    | '/feedback'
     | '/forgot-password'
     | '/login'
+    | '/messages'
     | '/settings'
     | '/slots'
     | '/vin-history'
@@ -128,8 +148,10 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/change-password'
     | '/dashboard'
+    | '/feedback'
     | '/forgot-password'
     | '/login'
+    | '/messages'
     | '/settings'
     | '/slots'
     | '/vin-history'
@@ -140,8 +162,10 @@ export interface FileRouteTypes {
     | '/catalog'
     | '/change-password'
     | '/dashboard'
+    | '/feedback'
     | '/forgot-password'
     | '/login'
+    | '/messages'
     | '/settings'
     | '/slots'
     | '/vin-history'
@@ -153,8 +177,10 @@ export interface RootRouteChildren {
   CatalogRoute: typeof CatalogRoute
   ChangePasswordRoute: typeof ChangePasswordRoute
   DashboardRoute: typeof DashboardRoute
+  FeedbackRoute: typeof FeedbackRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  MessagesRoute: typeof MessagesRoute
   SettingsRoute: typeof SettingsRoute
   SlotsRoute: typeof SlotsRoute
   VinHistoryRoute: typeof VinHistoryRoute
@@ -197,6 +223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
@@ -209,6 +242,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/messages': {
+      id: '/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -241,8 +281,10 @@ const rootRouteChildren: RootRouteChildren = {
   CatalogRoute: CatalogRoute,
   ChangePasswordRoute: ChangePasswordRoute,
   DashboardRoute: DashboardRoute,
+  FeedbackRoute: FeedbackRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  MessagesRoute: MessagesRoute,
   SettingsRoute: SettingsRoute,
   SlotsRoute: SlotsRoute,
   VinHistoryRoute: VinHistoryRoute,

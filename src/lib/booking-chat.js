@@ -145,7 +145,12 @@ export function isChatOpenStatus(status) {
   const value = String(status || "")
     .trim()
     .toLowerCase();
-  return value === "pending" || value === "confirmed" || value === "auto_accepted" || value === "accepted";
+  return (
+    value === "pending" ||
+    value === "confirmed" ||
+    value === "auto_accepted" ||
+    value === "accepted"
+  );
 }
 
 export async function fetchMessages(bookingId) {
@@ -154,7 +159,9 @@ export async function fetchMessages(bookingId) {
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   const data = await res.json();
-  const rows = Array.isArray(data?.messages) ? data.messages.map(mapChatMessage).filter(Boolean) : [];
+  const rows = Array.isArray(data?.messages)
+    ? data.messages.map(mapChatMessage).filter(Boolean)
+    : [];
   return { messages: rows, conversation: data?.conversation || null };
 }
 
@@ -185,12 +192,17 @@ export async function sendMessage(bookingId, body, repliedMessageId) {
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify(withReply({
-      clientMessageId: newClientMessageId(),
-      kind: "text",
-      text,
-      createdAt: new Date().toISOString(),
-    }, repliedMessageId)),
+    body: JSON.stringify(
+      withReply(
+        {
+          clientMessageId: newClientMessageId(),
+          kind: "text",
+          text,
+          createdAt: new Date().toISOString(),
+        },
+        repliedMessageId,
+      ),
+    ),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
@@ -227,16 +239,21 @@ export async function sendMediaMessage(bookingId, file, { width, height, replied
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify(withReply({
-      clientMessageId,
-      kind,
-      uploadId: attachment.uploadId,
-      fileName: attachment.fileName,
-      sizeBytes: attachment.sizeBytes,
-      width: width ?? attachment.width,
-      height: height ?? attachment.height,
-      createdAt: new Date().toISOString(),
-    }, repliedMessageId)),
+    body: JSON.stringify(
+      withReply(
+        {
+          clientMessageId,
+          kind,
+          uploadId: attachment.uploadId,
+          fileName: attachment.fileName,
+          sizeBytes: attachment.sizeBytes,
+          width: width ?? attachment.width,
+          height: height ?? attachment.height,
+          createdAt: new Date().toISOString(),
+        },
+        repliedMessageId,
+      ),
+    ),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
@@ -258,33 +275,44 @@ export async function sendAudioMessage(bookingId, file, durationMs, repliedMessa
   const res = await staffFetch(messagesUrl(bookingId), {
     method: "POST",
     headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify(withReply({
-      clientMessageId,
-      kind: "audio",
-      uploadId: attachment.uploadId,
-      durationMs: durationMs ?? attachment.durationMs,
-      sizeBytes: attachment.sizeBytes,
-      createdAt: new Date().toISOString(),
-    }, repliedMessageId)),
+    body: JSON.stringify(
+      withReply(
+        {
+          clientMessageId,
+          kind: "audio",
+          uploadId: attachment.uploadId,
+          durationMs: durationMs ?? attachment.durationMs,
+          sizeBytes: attachment.sizeBytes,
+          createdAt: new Date().toISOString(),
+        },
+        repliedMessageId,
+      ),
+    ),
   });
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
 }
 
 export async function fetchTimeOptions(bookingId) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-options`, {
-    headers: authHeaders(),
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-options`,
+    {
+      headers: authHeaders(),
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
   return res.json();
 }
 
 export async function proposeTime(bookingId, rangeId) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-proposals`, {
-    method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ rangeId }),
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/time-proposals`,
+    {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({ rangeId }),
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
   return mapChatMessage(await res.json());
 }
@@ -336,16 +364,17 @@ export function openHeadChatLive(signal) {
   });
 }
 
-export function previewChatLine(thread, youLabel = "Siz") {
+export function previewChatLine(thread, youLabel = "Siz", labels) {
   if (!thread) return "";
   const kind = thread.lastMessageKind || "text";
+  const media = labels || {};
   let body = "";
-  if (kind === "image") body = "Şəkil";
-  else if (kind === "audio") body = "Səs";
-  else if (kind === "file") body = "Fayl";
-  else if (kind === "time_proposal") body = "Vaxt təklifi";
+  if (kind === "image") body = media.image || "Şəkil";
+  else if (kind === "audio") body = media.audio || "Səs mesajı";
+  else if (kind === "file") body = media.file || "Fayl";
+  else if (kind === "time_proposal") body = media.time || "Vaxt təklifi";
   else body = String(thread.lastMessageText || "").trim();
-  if (!body) body = "Mesaj";
+  if (!body) body = media.empty || "Mesaj";
   if (thread.lastMessageFromRole === "branch") {
     return `${youLabel}: ${body}`;
   }
@@ -402,7 +431,10 @@ export function requestOpenBooking(booking) {
       ? "pending"
       : status === "completed"
         ? "completed"
-        : status === "rejected" || status === "cancelled" || status === "canceled" || status === "no_show"
+        : status === "rejected" ||
+            status === "cancelled" ||
+            status === "canceled" ||
+            status === "no_show"
           ? "rejected"
           : "confirmed";
   const detail = { ref, tab };

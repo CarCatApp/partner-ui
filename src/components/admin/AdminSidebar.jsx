@@ -1,19 +1,33 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { CompanyMark } from "./CompanyMark";
-import { Building2, LayoutDashboard, Settings, LogOut, CalendarClock, SlidersHorizontal } from "lucide-react";
+import {
+  Building2,
+  LayoutDashboard,
+  Settings,
+  LogOut,
+  CalendarClock,
+  SlidersHorizontal,
+  MessageSquare,
+  Star,
+} from "lucide-react";
 import { useLang } from "./LanguageProvider";
 import { appHref } from "@/config";
 import { clearSelectedBranch, isHeadAdmin, readSession } from "@/lib/auth";
 import { StaffIdentity } from "./StaffIdentity";
+import { UnreadBadge, useChatInbox } from "./chat/ChatInboxProvider";
 const items = [
   { to: "/dashboard", labelKey: "sidebar.dashboard", icon: LayoutDashboard },
   { to: "/slots", labelKey: "sidebar.slots", icon: CalendarClock },
   { to: "/catalog", labelKey: "sidebar.catalog", icon: Settings },
+  { to: "/feedback", labelKey: "sidebar.feedback", icon: Star },
+  { to: "/messages", labelKey: "sidebar.messages", icon: MessageSquare },
   { to: "/settings", labelKey: "sidebar.settings", icon: SlidersHorizontal },
 ];
 export function SidebarContent({ onNavigate } = {}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { t } = useLang();
+  const { unreadTotal } = useChatInbox();
+  const headOpen = new Set(["/dashboard", "/feedback", "/messages"]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center px-5 h-24 border-b border-sidebar-border">
@@ -21,7 +35,7 @@ export function SidebarContent({ onNavigate } = {}) {
       </div>
 
       <nav className="flex-1 px-3 py-5 space-y-1">
-        {(isHeadAdmin() ? items.filter((it) => it.to === "/dashboard") : items).map((it) => {
+        {(isHeadAdmin() ? items.filter((it) => headOpen.has(it.to)) : items).map((it) => {
           const active = pathname === it.to || (it.to === "/dashboard" && pathname === "/");
           const Icon = it.icon;
           return (
@@ -43,7 +57,8 @@ export function SidebarContent({ onNavigate } = {}) {
                 ].join(" ")}
                 strokeWidth={2}
               />
-              <span>{t(it.labelKey)}</span>
+              <span className="min-w-0 flex-1">{t(it.labelKey)}</span>
+              {it.to === "/messages" ? <UnreadBadge count={unreadTotal} /> : null}
             </Link>
           );
         })}
