@@ -9,6 +9,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { bookingDayHasArrived, bookingDayLabel } from "@/lib/booking-day";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
 import { CompleteDialog } from "./confirmed/CompleteDialog";
@@ -18,6 +20,7 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
   const { t } = useLang();
   const { profile } = useStaffProfile();
   const detailed = (booking.completionMode || profile?.completionMode) === "detailed";
+  const dayOpen = bookingDayHasArrived(booking);
   const [mode, setMode] = useState(null);
   const [open, setOpen] = useState(false);
   const close = () => setMode(null);
@@ -25,6 +28,7 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
     setOpen(false);
     setMode(m);
   };
+  const lockedHint = t("cact.completeLocked").replace("{date}", bookingDayLabel(booking.date));
   return (
     <>
       <Popover open={open} onOpenChange={setOpen}>
@@ -38,11 +42,15 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 p-1.5">
-          <MenuItem
-            onClick={() => pick("complete")}
-            icon={<Check className="h-4 w-4" />}
-            label={t("cact.complete")}
-          />
+          {dayOpen ? (
+            <MenuItem
+              onClick={() => pick("complete")}
+              icon={<Check className="h-4 w-4" />}
+              label={t("cact.complete")}
+            />
+          ) : (
+            <LockedComplete label={t("cact.complete")} hint={lockedHint} />
+          )}
           <MenuItem
             onClick={() => pick("noshow")}
             icon={<UserX className="h-4 w-4" />}
@@ -71,6 +79,39 @@ export function ConfirmedActions({ booking, notes = [], onStatusChange }) {
         <NoShowDialog notes={notes} onClose={close} onDone={(payload) => onStatusChange?.("no_show", payload)} />
       )}
     </>
+  );
+}
+function LockedComplete({ label, hint }) {
+  return (
+    <TooltipProvider delayDuration={200}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            role="button"
+            aria-disabled="true"
+            tabIndex={0}
+            aria-label={`${label}. ${hint}`}
+            onClick={(event) => event.preventDefault()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") event.preventDefault();
+            }}
+            className="flex w-full cursor-not-allowed select-none items-center gap-2.5 rounded-md bg-muted px-2.5 py-2 text-[13px] font-medium text-muted-foreground"
+          >
+            <Check className="h-4 w-4 shrink-0" />
+            {label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent
+          side="top"
+          align="end"
+          sideOffset={8}
+          collisionPadding={12}
+          className="z-[80] max-w-[min(272px,calc(100vw-24px))] border border-border bg-popover px-3 py-2 text-left text-[12.5px] font-medium leading-snug text-popover-foreground shadow-lg"
+        >
+          {hint}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 function CompleteConfirm({ onClose, onDone }) {
