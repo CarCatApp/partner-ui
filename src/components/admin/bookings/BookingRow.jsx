@@ -17,7 +17,6 @@ import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { isHeadAdmin } from "@/lib/auth";
 import { useHeadScope } from "../HeadBranchScope";
-import { isChatOpenStatus } from "@/lib/booking-chat";
 function ModeBadge({ mode, t }) {
   if (!mode) return null;
   const instant = mode === "instant";
@@ -169,8 +168,7 @@ export function BookingRow(props) {
       </ServicePopover>
     );
   const status = <StatusCell {...props} cancelNotes={cancelNotes} noShowNotes={noShowNotes} />;
-  const chatOpenable = isChatOpenStatus(b.status);
-  const chatBtn = chatOpenable ? (
+  const chatBtn = (
     <button
       type="button"
       onClick={() => setChatOpen(true)}
@@ -179,7 +177,7 @@ export function BookingRow(props) {
     >
       <MessageSquare className="h-4 w-4" />
     </button>
-  ) : null;
+  );
   const avatar = (size) => (
     <CustomerPopover booking={b} t={t}>
       <button

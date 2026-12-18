@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import {
   fetchMessages,
   fetchTimeOptions,
-  isChatOpenStatus,
   markMessagesSeen,
   proposeTime,
   sendAudioMessage,
@@ -129,8 +128,7 @@ export function useBookingConversation({ bookingRef, bookingStatus, onActivity, 
       .then((page) => {
         if (!alive) return;
         setMessages(page.messages);
-        const apiOpen = page.conversation?.state === "open";
-        setClosed(!(apiOpen || isChatOpenStatus(bookingStatus)));
+        setClosed(false);
         setTimeChangeAllowed(Boolean(page.conversation?.timeChangeAllowed));
         const unread = (page.messages || [])
           .filter((m) => m.sender === "customer" && m.delivery !== "seen")
@@ -213,9 +211,9 @@ export function useBookingConversation({ bookingRef, bookingStatus, onActivity, 
         lastTypingSent.current = false;
       }
     };
-    // Conversation lifecycle follows the booking, same as the previous dialog.
+    // Conversation lifecycle follows the booking. Status no longer closes the thread.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookingRef, bookingStatus]);
+  }, [bookingRef]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

@@ -127,20 +127,15 @@ export function BookingDetailsDialog({ slot, onOpenChange }) {
                           ))}
                         </SelectContent>
                       </Select>
-                      {(status === "pending" ||
-                        status === "confirmed" ||
-                        status === "auto_accepted" ||
-                        status === "accepted") && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-8 gap-1.5 bg-card text-[12px]"
-                          onClick={() => setChatFor({ id: b.id, name: label, status })}
-                        >
-                          <MessageSquare className="h-3.5 w-3.5" />
-                          Yazışma
-                        </Button>
-                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 gap-1.5 bg-card text-[12px]"
+                        onClick={() => setChatFor({ id: b.id, name: label, status })}
+                      >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        Yazışma
+                      </Button>
                     </div>
                   </article>
                 );
