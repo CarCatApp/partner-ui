@@ -312,6 +312,9 @@ const dict = {
   "arrival.issue": { az: "Qeyd", en: "Note", ru: "Заметка" },
   "arrival.price": { az: "Qiymət", en: "Price", ru: "Цена" },
   "arrival.close": { az: "Bağla", en: "Close", ru: "Закрыть" },
+  "arrival.accept": { az: "Qəbul et", en: "Accept", ru: "Принять" },
+  "arrival.reject": { az: "İmtina et", en: "Decline", ru: "Отклонить" },
+  "arrival.mute": { az: "Səsi söndür", en: "Mute", ru: "Выключить звук" },
   "arrival.mode.approval": { az: "Təsdiqli", en: "Approval", ru: "С подтверждением" },
   "arrival.mode.instant": { az: "Ani", en: "Instant", ru: "Мгновенно" },
   "arrival.status.pending": {

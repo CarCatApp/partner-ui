@@ -48,11 +48,8 @@ const tabs = [
 
 function PanelArrivals() {
   const head = isHeadAdmin();
-  const { scoped, branchId } = useHeadScope();
-  if (head) {
-    if (!scoped || branchId == null) return null;
-    return <BookingArrivals branchId={branchId} />;
-  }
+  const { branchIds } = useHeadScope();
+  if (head) return <BookingArrivals head branchIds={branchIds} />;
   return <BookingArrivals />;
 }
 

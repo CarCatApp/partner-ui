@@ -83,7 +83,7 @@ function MenuItem({ onClick, icon, label, tone }) {
   );
 }
 /* ---------- Confirm (with double verification) ---------- */
-function ConfirmDialog({ booking, onClose, onDone }) {
+export function ConfirmDialog({ booking, onClose, onDone }) {
   const { t } = useLang();
   const [c1, setC1] = useState(false);
   const [c2, setC2] = useState(false);
@@ -159,7 +159,7 @@ function CheckRow({ checked, onChange, label }) {
   );
 }
 /* ---------- Reject (reason list + manual) ---------- */
-function RejectDialog({ notes = [], onClose, onDone }) {
+export function RejectDialog({ notes = [], onClose, onDone }) {
   const { t } = useLang();
   const [selected, setSelected] = useState(null);
   const [custom, setCustom] = useState("");

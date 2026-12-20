@@ -135,7 +135,15 @@ function LoginPage() {
     </AuthLayout>
     {preview ? (
       <div className="fixed bottom-3 right-3 z-50 w-[min(30rem,calc(100vw-1rem))] p-5">
-        <ArrivalCard card={previewCard} t={t} exiting={false} onClose={() => {}} />
+        <ArrivalCard
+          card={previewCard}
+          t={t}
+          exiting={false}
+          onClose={() => {}}
+          onAccept={() => {}}
+          onReject={() => {}}
+          onMute={() => {}}
+        />
       </div>
     ) : null}
     </>

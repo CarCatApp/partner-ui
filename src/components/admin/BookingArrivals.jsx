@@ -1,14 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { armChime, playChime } from "@/lib/booking-chime";
+import { toast } from "sonner";
+import { armChime, startRing, stopRing } from "@/lib/booking-chime";
 import { cn } from "@/lib/utils";
-import { openBookingLive } from "@/lib/staff-catalog";
+import {
+  acceptStaffBooking,
+  fetchStaffNotes,
+  openBookingLive,
+  openHeadBookingLive,
+  rejectStaffBooking,
+} from "@/lib/staff-catalog";
 import { notifyBookingsChanged } from "@/lib/bookings/refresh";
 import { notifySlotsChanged } from "@/lib/slots/refresh";
+import { ConfirmDialog, RejectDialog } from "./BookingActions";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
 
 const STORE = "partnerBookingAlerts";
+const MUTE = "partnerBookingRingMuted";
 
 function readStored() {
   try {
@@ -21,6 +30,23 @@ function readStored() {
 
 function writeStored(rows) {
   localStorage.setItem(STORE, JSON.stringify(rows));
+}
+
+function readMuted() {
+  try {
+    return sessionStorage.getItem(MUTE) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeMuted(muted) {
+  try {
+    if (muted) sessionStorage.setItem(MUTE, "1");
+    else sessionStorage.removeItem(MUTE);
+  } catch {
+    /* ignore */
+  }
 }
 
 function takeLive(buffer) {
@@ -53,27 +79,93 @@ function takeLive(buffer) {
   return { cards, rest, refresh };
 }
 
-export function BookingArrivals({ branchId: branchIdProp } = {}) {
+function inScope(card, { head, branchId, branchIds }) {
+  if (!card) return false;
+  if (!head) return Number(card.branchId) === Number(branchId);
+  const picked = Array.isArray(branchIds) ? branchIds.map(Number) : [];
+  if (!picked.length) return true;
+  return picked.includes(Number(card.branchId));
+}
+
+function asBooking(card) {
+  const parts = String(card.day || "").split(".");
+  const date = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : String(card.day || "");
+  const start = String(card.start || "");
+  const end = String(card.end || "");
+  let duration = "30m";
+  if (start && end) {
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    const mins = eh * 60 + em - (sh * 60 + sm);
+    if (Number.isFinite(mins) && mins > 0) duration = `${mins}m`;
+  }
+  return {
+    customerName: card.customerName,
+    phone: card.phone,
+    brand: card.brand,
+    model: card.model,
+    date,
+    time: start,
+    duration,
+  };
+}
+
+export function BookingArrivals({ branchId: branchIdProp, branchIds, head = false } = {}) {
   const { profile } = useStaffProfile();
   const branchId = branchIdProp ?? profile?.branchId;
   const { t } = useLang();
   const [cards, setCards] = useState(readStored);
   const [exiting, setExiting] = useState(() => new Set());
+  const [muted, setMuted] = useState(readMuted);
+  const [notes, setNotes] = useState([]);
+  const [confirmCard, setConfirmCard] = useState(null);
+  const [rejectCard, setRejectCard] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const seen = useRef(new Set(readStored().map((row) => row.bookingId)));
   const closeTimers = useRef(new Set());
+  const scopeRef = useRef({ head, branchId, branchIds });
+  scopeRef.current = { head, branchId, branchIds };
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
+
+  const branchKey = (branchIds || []).join(",");
+  const visible = cards.filter((card) => inScope(card, { head, branchId, branchIds }));
+
+  const syncRing = (rows, silence) => {
+    const ringing = !silence && rows.some((card) => inScope(card, scopeRef.current));
+    if (ringing) startRing();
+    else stopRing();
+  };
 
   useEffect(() => {
-    window.addEventListener("pointerdown", armChime, { once: true });
+    const arm = () => {
+      armChime();
+      syncRing(cardsRef.current, mutedRef.current);
+    };
+    window.addEventListener("pointerdown", arm, { once: true });
     const timers = closeTimers.current;
     return () => {
-      window.removeEventListener("pointerdown", armChime);
+      window.removeEventListener("pointerdown", arm);
       timers.forEach((timer) => clearTimeout(timer));
       timers.clear();
+      stopRing();
     };
   }, []);
 
   useEffect(() => {
-    if (!branchId) return undefined;
+    fetchStaffNotes("reject")
+      .then((body) => setNotes(body?.items ?? []))
+      .catch(() => setNotes([]));
+  }, []);
+
+  useEffect(() => {
+    syncRing(cards, muted);
+  }, [cards, muted, head, branchId, branchKey]);
+
+  useEffect(() => {
+    if (!head && !branchId) return undefined;
     let stopped = false;
     let controller;
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -82,7 +174,9 @@ export function BookingArrivals({ branchId: branchIdProp } = {}) {
       while (!stopped) {
         controller = new AbortController();
         try {
-          const res = await openBookingLive(branchId, controller.signal);
+          const res = head
+            ? await openHeadBookingLive(controller.signal)
+            : await openBookingLive(branchId, controller.signal);
           if (!res.ok || !res.body) throw new Error("live");
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
@@ -104,7 +198,11 @@ export function BookingArrivals({ branchId: branchIdProp } = {}) {
                 writeStored(next);
                 return next;
               });
-              playChime();
+              if (inScope(card, scopeRef.current)) {
+                writeMuted(false);
+                setMuted(false);
+                startRing();
+              }
               notifyBookingsChanged();
               notifySlotsChanged();
             }
@@ -120,7 +218,7 @@ export function BookingArrivals({ branchId: branchIdProp } = {}) {
       stopped = true;
       controller?.abort();
     };
-  }, [branchId]);
+  }, [head, branchId]);
 
   const dismiss = (bookingId) => {
     setCards((prev) => {
@@ -151,24 +249,78 @@ export function BookingArrivals({ branchId: branchIdProp } = {}) {
     closeTimers.current.add(timer);
   };
 
-  const visible = cards.filter((card) => card.branchId === branchId);
-  if (visible.length === 0) return null;
+  const mute = () => {
+    writeMuted(true);
+    setMuted(true);
+    stopRing();
+  };
+
+  const decide = async (card, action, payload) => {
+    if (!card?.bookingId || busyId != null) return;
+    setBusyId(card.bookingId);
+    try {
+      if (action === "accept") await acceptStaffBooking(card.bookingId);
+      else await rejectStaffBooking(card.bookingId, payload || {});
+      requestClose(card.bookingId);
+      notifyBookingsChanged();
+      notifySlotsChanged();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (visible.length === 0 && !confirmCard && !rejectCard) return null;
   return (
-    <div className="fixed bottom-[4.5rem] right-3 z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
-      {visible.map((card) => (
-        <ArrivalCard
-          key={card.bookingId}
-          card={card}
-          t={t}
-          exiting={exiting.has(card.bookingId)}
-          onClose={() => requestClose(card.bookingId)}
+    <>
+      {visible.length > 0 ? (
+        <div className="fixed bottom-[4.5rem] right-3 z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
+          {visible.map((card) => (
+            <ArrivalCard
+              key={card.bookingId}
+              card={card}
+              t={t}
+              exiting={exiting.has(card.bookingId)}
+              busy={busyId === card.bookingId}
+              muted={muted}
+              onClose={() => requestClose(card.bookingId)}
+              onMute={mute}
+              onAccept={card.status === "pending" ? () => setConfirmCard(card) : undefined}
+              onReject={card.status === "pending" ? () => setRejectCard(card) : undefined}
+            />
+          ))}
+        </div>
+      ) : null}
+      {confirmCard ? (
+        <ConfirmDialog
+          booking={asBooking(confirmCard)}
+          onClose={() => setConfirmCard(null)}
+          onDone={() => decide(confirmCard, "accept")}
         />
-      ))}
-    </div>
+      ) : null}
+      {rejectCard ? (
+        <RejectDialog
+          notes={notes}
+          onClose={() => setRejectCard(null)}
+          onDone={(payload) => decide(rejectCard, "reject", payload)}
+        />
+      ) : null}
+    </>
   );
 }
 
-export function ArrivalCard({ card, t, exiting, onClose }) {
+export function ArrivalCard({
+  card,
+  t,
+  exiting,
+  onClose,
+  onAccept,
+  onReject,
+  onMute,
+  muted = false,
+  busy = false,
+}) {
   const mode = modeText(card.bookingMode, t);
   const status = statusText(card.status, t);
   const left = [
@@ -188,6 +340,7 @@ export function ArrivalCard({ card, t, exiting, onClose }) {
     { key: "services", label: t("arrival.services"), lines: services },
     { key: "issue", label: t("arrival.issue"), lines: [card.issue] },
   ];
+  const pending = card.status === "pending";
   return (
     <article
       className={cn(
@@ -197,7 +350,7 @@ export function ArrivalCard({ card, t, exiting, onClose }) {
     >
       <span className="arrival-glow" aria-hidden="true" />
       <div className="px-5 pb-4 pt-5">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             {mode ? (
               <div className="text-[20px] font-semibold leading-7 tracking-tight text-card-foreground">
@@ -236,6 +389,40 @@ export function ArrivalCard({ card, t, exiting, onClose }) {
             {extra.map((row) => (
               <Field key={row.key} label={row.label} lines={row.lines} />
             ))}
+          </div>
+        ) : null}
+        {onMute || (pending && (onAccept || onReject)) ? (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {pending && onAccept ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onAccept}
+                className="h-10 rounded-full bg-success px-4 text-[13px] font-semibold text-success-foreground hover:opacity-90 disabled:opacity-50"
+              >
+                {t("arrival.accept")}
+              </button>
+            ) : null}
+            {pending && onReject ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={onReject}
+                className="h-10 rounded-full border border-destructive/40 bg-destructive/10 px-4 text-[13px] font-semibold text-destructive hover:bg-destructive/15 disabled:opacity-50"
+              >
+                {t("arrival.reject")}
+              </button>
+            ) : null}
+            {onMute ? (
+              <button
+                type="button"
+                disabled={muted}
+                onClick={onMute}
+                className="h-10 rounded-full border border-border bg-background px-4 text-[13px] font-semibold text-foreground hover:bg-accent disabled:opacity-50"
+              >
+                {t("arrival.mute")}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>
