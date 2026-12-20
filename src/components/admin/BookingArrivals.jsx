@@ -103,6 +103,34 @@ async function closedArrivalIds(head, branchId) {
   return ids;
 }
 
+function cardFromView(row) {
+  const services = Array.isArray(row?.individualServices)
+    ? row.individualServices.map((line) => line?.name).filter(Boolean)
+    : [];
+  return {
+    bookingId: row.bookingId,
+    branchId: row.branchId,
+    partnerName: row.partnerName,
+    branchName: row.branchName,
+    ref: row.ref,
+    bookingMode: row.bookingMode,
+    status: row.status,
+    day: row.day,
+    start: row.start,
+    end: row.end,
+    brand: row.carBrand,
+    model: row.carModel,
+    vin: row.vin,
+    plateNumber: row.plateNumber,
+    customerName: row.customerName,
+    phone: row.phone,
+    packageName: row.packageName,
+    packagePrice: row.packagePrice,
+    serviceNames: services.length ? services : row.serviceLabel ? [row.serviceLabel] : [],
+    createdAt: row.createdAt,
+  };
+}
+
 function inScope(card, { head, branchId, branchIds }) {
   if (!card) return false;
   if (!head) return Number(card.branchId) === Number(branchId);
@@ -262,6 +290,46 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
       window.removeEventListener("carcat-booking-gone", onGone);
     };
   }, []);
+
+  useEffect(() => {
+    if (!head) return undefined;
+    let stopped = false;
+    let primed = false;
+    const known = new Set();
+    const tick = async () => {
+      try {
+        const board = await fetchHeadBookings({ status: "all", page: 1 });
+        if (stopped) return;
+        const rows = Array.isArray(board?.items) ? board.items : [];
+        const openRows = rows.filter((row) => OPEN_ARRIVAL.has(row?.status));
+        if (!primed) {
+          for (const row of openRows) known.add(Number(row.bookingId));
+          primed = true;
+          return;
+        }
+        for (const row of openRows) {
+          const id = Number(row.bookingId);
+          if (!Number.isFinite(id) || known.has(id)) continue;
+          known.add(id);
+          takeArrivalRef.current(cardFromView(row));
+        }
+        const closed = [];
+        for (const row of rows) {
+          if (row?.bookingId != null && !OPEN_ARRIVAL.has(row.status))
+            closed.push(Number(row.bookingId));
+        }
+        if (closed.length) dropGoneRef.current(closed);
+      } catch {
+        /* keep the last live state */
+      }
+    };
+    void tick();
+    const timer = window.setInterval(() => void tick(), 3000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [head]);
 
   useEffect(() => {
     if (!head && !branchId) return undefined;
