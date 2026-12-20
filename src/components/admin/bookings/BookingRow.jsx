@@ -7,6 +7,7 @@ import { HoverPopover } from "./HoverPopover";
 import { cn } from "@/lib/utils";
 import { BookingActions } from "../BookingActions";
 import { ConfirmedActions } from "../ConfirmedActions";
+import { ProcessingActions } from "../ProcessingActions";
 import { BrandBadge, CopyBtn, PlateBadge, ResCode, VinBadge } from "./badges";
 import { CustomerPopover } from "./CustomerPopover";
 import { CustomerPhoto } from "./CustomerPhoto";
@@ -54,6 +55,9 @@ function StatusCell({ booking, t, onStatusChange, cancelNotes, noShowNotes }) {
       <ConfirmedActions booking={booking} notes={noShowNotes} onStatusChange={onStatusChange} />
     );
   }
+  if (booking.status === "processing") {
+    return <ProcessingActions booking={booking} onStatusChange={onStatusChange} />;
+  }
   const closed =
     booking.status === "canceled" ||
     booking.status === "cancelled" ||
@@ -95,7 +99,11 @@ function PromoMark({ booking, className }) {
   const rawType = (booking.discountType || "").trim().toLowerCase();
   const amount = booking.discountValue == null ? "" : String(booking.discountValue);
   const offer =
-    rawType === "percentage" ? `${amount}%` : rawType === "amount" ? `${amount}₼` : [amount, rawType].filter(Boolean).join(" ");
+    rawType === "percentage"
+      ? `${amount}%`
+      : rawType === "amount"
+        ? `${amount}₼`
+        : [amount, rawType].filter(Boolean).join(" ");
   return (
     <HoverPopover>
       <PopoverTrigger asChild>
@@ -112,9 +120,7 @@ function PromoMark({ booking, className }) {
       </PopoverTrigger>
       <PopoverContent side="top" align="center" sideOffset={8} className="w-56 p-3">
         <div className="text-[14px] font-semibold text-popover-foreground">{code}</div>
-        {offer ? (
-          <div className="mt-1 text-[13px] text-muted-foreground">{offer}</div>
-        ) : null}
+        {offer ? <div className="mt-1 text-[13px] text-muted-foreground">{offer}</div> : null}
       </PopoverContent>
     </HoverPopover>
   );
@@ -218,7 +224,9 @@ export function BookingRow(props) {
             <div className="relative flex flex-col gap-1">
               {reservationCode(true)}
               {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
-              {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+              {(b.status === "confirmed" || b.status === "processing") && (
+                <ModeBadge mode={b.bookingMode} t={t} />
+              )}
               <PromoMark booking={b} className="left-[calc(100%+14px)] top-1/2" />
             </div>
             <div className="inline-flex flex-col items-start gap-1">
@@ -291,7 +299,9 @@ export function BookingRow(props) {
         <div className="relative flex min-w-0 flex-col items-center gap-1 overflow-visible">
           {reservationCode(true)}
           {b.status === "pending" && <ModeBadge mode="approval" t={t} />}
-          {b.status === "confirmed" && <ModeBadge mode={b.bookingMode} t={t} />}
+          {(b.status === "confirmed" || b.status === "processing") && (
+            <ModeBadge mode={b.bookingMode} t={t} />
+          )}
           <PromoMark booking={b} className="left-[calc(100%+18px)] top-1/2" />
         </div>
         <div className="flex min-w-0 flex-col items-center gap-1 overflow-hidden">

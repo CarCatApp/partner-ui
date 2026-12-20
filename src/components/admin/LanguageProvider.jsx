@@ -68,6 +68,7 @@ const dict = {
   },
   "filter.pending": { az: "Təsdiq gözləyən", en: "Awaiting approval", ru: "Ожидает подтверждения" },
   "filter.confirmed": { az: "Xidmətə hazır", en: "Ready for service", ru: "Готово к обслуживанию" },
+  "filter.processing": { az: "İcra edilir", en: "In progress", ru: "В процессе" },
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.rejected": { az: "Rədd edilmiş", en: "Rejected", ru: "Отклонено" },
@@ -432,6 +433,8 @@ const dict = {
   },
   "resch.cta": { az: "Yenidən planla", en: "Reschedule", ru: "Перенести" },
   // Confirmed actions
+  "cact.start": { az: "İcra edilir", en: "In progress", ru: "В процессе" },
+  "cact.ready": { az: "Xidmətə hazır", en: "Ready for service", ru: "Готово к обслуживанию" },
   "cact.complete": { az: "Tamamla", en: "Complete", ru: "Завершить" },
   "cact.completeLocked": {
     az: "Rezerv {date} tarixinə yazılıb. Həmin gün hələ gəlməyib, ona görə xidməti tamamlamaq olmaz.",

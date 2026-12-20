@@ -48,15 +48,22 @@ function ServiceDetails({ booking, showKind }) {
   const zone = booking.timezone;
   const createdAt = booking.createdAt ? formatCreatedAt(booking.createdAt, zone) : null;
   const auto = String(booking.bookingMode || "").toLowerCase() === "instant";
-  const ready = booking.status === "confirmed";
+  const ready = booking.status === "confirmed" || booking.status === "processing";
   const done = booking.status === "completed";
   const rejected = booking.status === "rejected";
-  const acceptedAt = !auto && (ready || done) && booking.acceptedTime
-    ? formatCreatedAt(booking.acceptedTime, zone)
+  const acceptedAt =
+    !auto && (ready || done) && booking.acceptedTime
+      ? formatCreatedAt(booking.acceptedTime, zone)
+      : null;
+  const acceptWait = acceptedAt
+    ? formatLeadTime(booking.createdAt, booking.acceptedTime, lang)
     : null;
-  const acceptWait = acceptedAt ? formatLeadTime(booking.createdAt, booking.acceptedTime, lang) : null;
-  const completeWait = done ? formatLeadTime(booking.acceptedTime, booking.completedTime, lang) : null;
-  const rejectWait = rejected ? formatLeadTime(booking.createdAt, booking.rejectedTime, lang) : null;
+  const completeWait = done
+    ? formatLeadTime(booking.acceptedTime, booking.completedTime, lang)
+    : null;
+  const rejectWait = rejected
+    ? formatLeadTime(booking.createdAt, booking.rejectedTime, lang)
+    : null;
   const showAuto = auto && (ready || done);
   const hasBody = Boolean(showKind || req.packageName || req.services?.length || req.detail);
   const hasTimes = Boolean(createdAt || showAuto || acceptedAt || completeWait || rejectWait);
@@ -81,8 +88,13 @@ function ServiceDetails({ booking, showKind }) {
               <div className="space-y-1.5">
                 {req.services.map((service, i) => (
                   <div key={i} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" strokeWidth={2.75} />
-                    <span className="text-[14px] font-semibold leading-snug text-white">{service}</span>
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500"
+                      strokeWidth={2.75}
+                    />
+                    <span className="text-[14px] font-semibold leading-snug text-white">
+                      {service}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -97,7 +109,9 @@ function ServiceDetails({ booking, showKind }) {
         <div className="space-y-3 border-t border-white/10 px-4 py-3">
           <TimeLine label="Sorğu yaradıldı" value={createdAt} />
           {showAuto && (
-            <div className="text-[14px] font-medium leading-snug text-white">{t("popover.autoQueue")}</div>
+            <div className="text-[14px] font-medium leading-snug text-white">
+              {t("popover.autoQueue")}
+            </div>
           )}
           <TimeLine label={t("popover.accepted")} value={acceptedAt} />
           <TimeLine label={t("popover.acceptWait")} value={acceptWait} />

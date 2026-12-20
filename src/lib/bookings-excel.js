@@ -8,6 +8,7 @@ import { bookingNumber } from "@/lib/booking-number";
 const STATUS_AZ = {
   pending: "Təsdiq gözləyən",
   confirmed: "Xidmətə hazır",
+  processing: "İcra edilir",
   completed: "Tamamlanmış",
   rejected: "Rədd edilmiş",
   canceled: "Ləğv edilmiş",
@@ -34,14 +35,18 @@ function numberCell(value) {
 
 function modeAz(booking) {
   if (booking.status === "pending") return "Təsdiqli bron";
-  if (booking.status === "confirmed") {
+  if (booking.status === "confirmed" || booking.status === "processing") {
     return booking.bookingMode === "instant" ? "Ani bron" : "Təsdiqli bron";
   }
   return "";
 }
 
 function paidTotal(booking) {
-  if (booking.status !== "completed" || !Array.isArray(booking.paidAmounts) || booking.paidAmounts.length === 0) {
+  if (
+    booking.status !== "completed" ||
+    !Array.isArray(booking.paidAmounts) ||
+    booking.paidAmounts.length === 0
+  ) {
     return null;
   }
   const cents = booking.paidAmounts.reduce((total, value) => {
@@ -90,7 +95,9 @@ export function downloadBookingsExcel(bookings, { head = false } = {}) {
     "Məbləğ",
   );
   const headerRow = `<Row>${headers.map(stringCell).join("")}</Row>`;
-  const body = bookings.map((booking) => `<Row>${rowCells(booking, head).join("")}</Row>`).join("\n");
+  const body = bookings
+    .map((booking) => `<Row>${rowCells(booking, head).join("")}</Row>`)
+    .join("\n");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">

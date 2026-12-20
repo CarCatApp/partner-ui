@@ -3,6 +3,7 @@ import { bookingNumber } from "@/lib/booking-number";
 export const FILTER_DEFS = [
   { value: "pending", key: "filter.pending" },
   { value: "confirmed", key: "filter.confirmed" },
+  { value: "processing", key: "filter.processing" },
   { value: "completed", key: "filter.completed" },
   { value: "rejected", key: "filter.rejected" },
 ];

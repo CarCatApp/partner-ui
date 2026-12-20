@@ -342,6 +342,9 @@
   --bk-pending-bg: oklch(0.97 0.07 95);
   --bk-confirmed-bg: #fff;
   --bk-confirmed-ink: oklch(0.2 0 0);
+  --bk-processing: oklch(0.55 0.14 240);
+  --bk-processing-ink: oklch(0.38 0.1 240);
+  --bk-processing-bg: oklch(0.96 0.03 240);
 }
 .dark {
   --slot-available: oklch(0.82 0.14 150);
@@ -357,6 +360,9 @@
   --bk-pending-bg: oklch(0.32 0.07 85);
   --bk-confirmed-bg: #fff;
   --bk-confirmed-ink: oklch(0.2 0 0);
+  --bk-processing: oklch(0.72 0.12 240);
+  --bk-processing-ink: oklch(0.86 0.08 240);
+  --bk-processing-bg: oklch(0.3 0.05 240);
 }
 
 @layer components {
@@ -381,6 +387,7 @@
   .bk-chip { border: 1px solid transparent; }
   .bk-pending { color: var(--bk-pending-ink); background-color: var(--bk-pending-bg); border-color: color-mix(in oklch, var(--bk-pending) 60%, transparent); }
   .bk-confirmed { color: var(--bk-confirmed-ink); background-color: var(--bk-confirmed-bg); border-color: oklch(0.85 0 0); }
+  .bk-processing { color: var(--bk-processing-ink); background-color: var(--bk-processing-bg); border-color: color-mix(in oklch, var(--bk-processing) 40%, transparent); }
   .bk-rejected { color: var(--slot-full); background-color: var(--slot-full-bg); border-color: color-mix(in oklch, var(--slot-full) 30%, transparent); }
   .bk-completed { color: var(--slot-available); background-color: var(--slot-available-bg); border-color: color-mix(in oklch, var(--slot-available) 30%, transparent); }
   .bk-canceled { color: var(--slot-full); background-color: var(--slot-full-bg); border-color: color-mix(in oklch, var(--slot-full) 30%, transparent); }
@@ -390,6 +397,7 @@
 
   .bk-active-pending { color: oklch(0.25 0.05 75); background-color: var(--bk-pending); border-color: var(--bk-pending); }
   .bk-active-confirmed { color: var(--bk-confirmed-ink); background-color: var(--bk-confirmed-bg); border-color: var(--bk-confirmed-ink); }
+  .bk-active-processing { color: #fff; background-color: var(--bk-processing); border-color: var(--bk-processing); }
   .bk-active-rejected { color: #fff; background-color: oklch(0.58 0.21 25); border-color: oklch(0.58 0.21 25); }
   .bk-active-completed { color: #fff; background-color: var(--slot-available); border-color: var(--slot-available); }
   .bk-active-canceled { color: #fff; background-color: var(--slot-full); border-color: var(--slot-full); }

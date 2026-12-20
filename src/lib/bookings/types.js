@@ -11,6 +11,12 @@ export const statusMeta = {
     text: "text-primary",
     bg: "bg-primary/10 border-primary/20",
   },
+  processing: {
+    label: "In progress",
+    dot: "bg-sky-600",
+    text: "text-sky-700 dark:text-sky-300",
+    bg: "bg-sky-500/10 border-sky-500/20",
+  },
   completed: {
     label: "Completed",
     dot: "bg-success",

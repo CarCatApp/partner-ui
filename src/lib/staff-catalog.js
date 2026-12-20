@@ -369,9 +369,12 @@ export async function fetchStaffCarHistory({ vin, carId, branchId }) {
 }
 
 export async function fetchStaffBookingFeedback(bookingId) {
-  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/feedback`, {
-    headers: authHeaders(),
-  });
+  const res = await staffFetch(
+    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/feedback`,
+    {
+      headers: authHeaders(),
+    },
+  );
   if (!res.ok) throw new Error(await apiMessage(res));
   return res.json();
 }
@@ -462,6 +465,14 @@ export function rejectStaffBooking(bookingId, body) {
 }
 
 /** body: completion form (see useCompleteForm.toRequest). Without it only the status changes. */
+export function startProcessingStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "processing");
+}
+
+export function returnReadyStaffBooking(bookingId) {
+  return postBookingAction(bookingId, "ready");
+}
+
 export function completeStaffBooking(bookingId, body) {
   return postBookingAction(bookingId, "complete", body);
 }

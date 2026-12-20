@@ -11,6 +11,8 @@ import {
   fetchStaffNotes,
   noShowStaffBooking,
   rejectStaffBooking,
+  returnReadyStaffBooking,
+  startProcessingStaffBooking,
 } from "@/lib/staff-catalog";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
@@ -230,6 +232,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     try {
       if (status === "confirmed") await acceptStaffBooking(id);
       else if (status === "canceled") await rejectStaffBooking(id, payload || {});
+      else if (status === "processing") await startProcessingStaffBooking(id);
+      else if (status === "ready") await returnReadyStaffBooking(id);
       else if (status === "completed") await completeStaffBooking(id, payload);
       else if (status === "no_show") await noShowStaffBooking(id, payload || {});
       refreshList();

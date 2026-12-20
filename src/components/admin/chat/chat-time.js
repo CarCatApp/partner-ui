@@ -71,7 +71,13 @@ export function threadBucket(row) {
 export function isConfirmedUpcoming(booking) {
   if (!booking?.slotStart) return false;
   const status = String(booking.status || "").toLowerCase();
-  if (status !== "confirmed" && status !== "auto_accepted" && status !== "accepted") return false;
+  if (
+    status !== "confirmed" &&
+    status !== "auto_accepted" &&
+    status !== "accepted" &&
+    status !== "processing"
+  )
+    return false;
   const start = new Date(booking.slotStart).getTime();
   return Number.isFinite(start) && start >= Date.now();
 }

@@ -41,6 +41,9 @@ function statusLabel(status, t) {
   if (value === "confirmed" || value === "auto_accepted" || value === "accepted") {
     return t("filter.confirmed");
   }
+  if (value === "processing") {
+    return t("filter.processing");
+  }
   return status || "";
 }
 
