@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { isHeadAdmin } from "@/lib/auth";
+import { requestOpenBooking } from "@/lib/booking-chat";
 import { fetchStaffFeedbacks } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useHeadScope } from "../HeadBranchScope";
@@ -115,12 +116,29 @@ function FeedbackCard({ row, head, t }) {
     submitted || closed
       ? `${t("feedback.answeredAt")}: ${row.reactedAt || "—"}`
       : `${t("feedback.sentAt")}: ${row.createdAt || "—"}`;
+  const ref = String(row.ref || "").trim();
 
   return (
     <article className="rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <div className="font-mono text-[12px] font-semibold tracking-wide">{row.ref || "—"}</div>
+          {ref ? (
+            <button
+              type="button"
+              onClick={() =>
+                requestOpenBooking({
+                  ref,
+                  bookingNumber: ref,
+                  status: "completed",
+                })
+              }
+              className="font-mono text-[12px] font-semibold tracking-wide text-primary underline-offset-2 hover:underline"
+            >
+              {ref}
+            </button>
+          ) : (
+            <div className="font-mono text-[12px] font-semibold tracking-wide">—</div>
+          )}
           <div className="truncate text-[15px] font-semibold">{row.customerName || "—"}</div>
         </div>
         <div className="text-right text-[12px] leading-5 text-muted-foreground">

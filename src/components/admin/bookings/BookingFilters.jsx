@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Car,
   ChevronDown,
@@ -25,6 +25,9 @@ export function BookingFilters({
 }) {
   const [open, setOpen] = useState(false);
   const { values, setters, matches, reset } = filters;
+  useEffect(() => {
+    if (values.ref) setOpen(true);
+  }, [values.ref]);
   const resetAll = () => {
     reset();
     onFilterChange("all");
