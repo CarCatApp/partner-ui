@@ -2,6 +2,7 @@ import { SidebarContent } from "./AdminSidebar";
 import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider } from "./StaffProfileProvider";
 import { BookingArrivals } from "./BookingArrivals";
+import { BookingChatDock } from "./chat/BookingChatDock";
 import { ChatInboxProvider, UnreadBadge, useChatInbox } from "./chat/ChatInboxProvider";
 import {
   ArrowLeft,
@@ -86,12 +87,15 @@ function AdminShell({ children }) {
   const head = isHeadAdmin();
   const onMessages = isMessagesPath(pathname);
   const visibleTabs = head
-    ? tabs.filter((tab) => tab.to === "/dashboard" || tab.to === "/feedback" || tab.to === "/messages")
+    ? tabs.filter(
+        (tab) => tab.to === "/dashboard" || tab.to === "/feedback" || tab.to === "/messages",
+      )
     : tabs;
 
   return (
     <>
       <PanelArrivals />
+      {onMessages ? null : <BookingChatDock />}
       <div
         className={[
           "flex w-full flex-col bg-background",

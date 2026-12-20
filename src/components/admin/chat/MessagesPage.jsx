@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { ChatAvatar } from "@/components/admin/chat/ChatAvatar";
 import { useChatInbox } from "@/components/admin/chat/ChatInboxProvider";
+import { isHeadAdmin } from "@/lib/auth";
 import { useHeadScope } from "@/components/admin/HeadBranchScope";
 import { MessageThread } from "@/components/admin/chat/MessageThread";
 import {
@@ -41,7 +42,13 @@ export function MessagesPage() {
   const labels = useMemo(() => previewLabels(t), [t]);
   const you = t("chat.you");
 
-  const source = inbox.threads;
+  const pickKey = isHeadAdmin() ? (headScope.branchIds || []).join(",") : "";
+  const source = useMemo(() => {
+    const rows = inbox.threads || [];
+    if (!pickKey) return rows;
+    const allow = new Set(pickKey.split(",").map(Number));
+    return rows.filter((row) => row?.branchId == null || allow.has(Number(row.branchId)));
+  }, [inbox.threads, pickKey]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -70,7 +77,8 @@ export function MessagesPage() {
   }
 
   const live = source.find((row) => Number(rowKey(row)) === Number(activeId)) || null;
-  const active = live || (snapshot && Number(rowKey(snapshot)) === Number(activeId) ? snapshot : null);
+  const active =
+    live || (snapshot && Number(rowKey(snapshot)) === Number(activeId) ? snapshot : null);
 
   function selectThread(row) {
     setActiveId(rowKey(row));
