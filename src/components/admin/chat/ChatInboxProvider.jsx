@@ -98,10 +98,16 @@ export function ChatInboxProvider({ children }) {
   const scopeIds = head ? scope.branchIds || [] : [];
   const lockedBranchId = head && scopeIds.length === 1 ? scopeIds[0] : null;
   const multiKey = head && scopeIds.length > 1 ? scopeIds.join(",") : "";
+  const headAll = head && scopeIds.length === 0;
   const scopedRef = useRef(false);
   scopedRef.current = Boolean(lockedBranchId) || Boolean(multiKey);
   const multiRef = useRef([]);
-  multiRef.current = multiKey ? multiKey.split(",").map(Number) : [];
+  const [allBranchIds, setAllBranchIds] = useState([]);
+  multiRef.current = multiKey
+    ? multiKey.split(",").map(Number)
+    : headAll
+      ? allBranchIds
+      : [];
   const [threads, setThreads] = useState([]);
   const [directThreads, setDirectThreads] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -128,7 +134,7 @@ export function ChatInboxProvider({ children }) {
   const reload = useRef(async () => {});
   reload.current = async () => {
     const multi = multiRef.current;
-    if (multi.length > 1) {
+    if (multi.length > 1 || (head && multi.length > 0 && branchRef.current == null)) {
       setLoading(true);
       try {
         const pages = await Promise.all(multi.map((id) => fetchChatInbox(id)));
@@ -174,17 +180,15 @@ export function ChatInboxProvider({ children }) {
   }, [head, lockedBranchId]);
 
   useEffect(() => {
-    if (!head || lockedBranchId != null) return undefined;
+    if (!head || lockedBranchId != null || multiKey) return undefined;
     let alive = true;
     fetchChatInbox(null)
       .then((data) => {
         if (!alive) return;
         const list = data.branches || [];
         setBranches(list);
-        setBranchId((prev) => {
-          if (prev != null && list.some((b) => b.id === prev)) return prev;
-          return list[0]?.id ?? null;
-        });
+        setBranchId(null);
+        setAllBranchIds(list.map((branch) => Number(branch.id)).filter((id) => Number.isFinite(id)));
         if (!list.length) setLoading(false);
       })
       .catch(() => {
@@ -193,11 +197,11 @@ export function ChatInboxProvider({ children }) {
     return () => {
       alive = false;
     };
-  }, [head, lockedBranchId]);
+  }, [head, lockedBranchId, multiKey]);
 
   useEffect(() => {
     void reload.current();
-  }, [branchId, multiKey]);
+  }, [branchId, multiKey, allBranchIds]);
 
   useEffect(() => {
     if (branchId != null) return;
@@ -239,7 +243,7 @@ export function ChatInboxProvider({ children }) {
               const fromRole = ev?.fromRole || "";
               const eventBranch = ev?.branchId == null ? null : Number(ev.branchId);
               const onDockBranch =
-                multiRef.current.length > 1
+                multiRef.current.length > 0
                   ? eventBranch == null || multiRef.current.includes(eventBranch)
                   : eventBranch == null || eventBranch === Number(branchRef.current);
               const openId = getOpenChatBookingId();
@@ -362,7 +366,7 @@ export function ChatInboxProvider({ children }) {
       branches,
       branchId,
       setBranchId,
-      showBranchPicker: head && lockedBranchId == null && !multiKey,
+      showBranchPicker: false,
       unreadTotal,
       loading,
       acknowledge,

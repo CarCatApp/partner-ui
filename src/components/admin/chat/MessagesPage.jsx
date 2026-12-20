@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { ChatAvatar } from "@/components/admin/chat/ChatAvatar";
 import { useChatInbox } from "@/components/admin/chat/ChatInboxProvider";
+import { useHeadScope } from "@/components/admin/HeadBranchScope";
 import { MessageThread } from "@/components/admin/chat/MessageThread";
 import {
   formatThreadStamp,
@@ -25,6 +26,8 @@ export function MessagesPage() {
   const { t } = useLang();
   const calendar = useChatCalendar();
   const inbox = useChatInbox();
+  const headScope = useHeadScope();
+  const scopeKey = (headScope.branchIds || []).join(",");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [activeId, setActiveId] = useState(null);
@@ -33,7 +36,7 @@ export function MessagesPage() {
   useEffect(() => {
     setActiveId(null);
     setSnapshot(null);
-  }, [inbox.branchId]);
+  }, [inbox.branchId, scopeKey]);
 
   const labels = useMemo(() => previewLabels(t), [t]);
   const you = t("chat.you");
@@ -91,24 +94,6 @@ export function MessagesPage() {
               {inbox.unreadTotal} {t("chat.unread")}
             </p>
           </div>
-          {inbox.showBranchPicker ? (
-            <label className="mt-3 block">
-              <span className="sr-only">{t("chat.branch")}</span>
-              <select
-                value={inbox.branchId ?? ""}
-                onChange={(event) =>
-                  inbox.setBranchId(event.target.value ? Number(event.target.value) : null)
-                }
-                className="h-10 w-full rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground"
-              >
-                {(inbox.branches.length ? inbox.branches : []).map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
           <label className="mt-3 flex h-11 items-center gap-2 rounded-full border border-border bg-background px-3.5">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
             <input
