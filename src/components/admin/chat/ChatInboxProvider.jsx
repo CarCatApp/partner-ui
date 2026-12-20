@@ -95,9 +95,13 @@ export function ChatInboxProvider({ children }) {
   const { profile } = useStaffProfile();
   const head = isHeadAdmin();
   const scope = useHeadScope();
-  const lockedBranchId = head && scope.scoped ? scope.branchId : null;
+  const scopeIds = head ? scope.branchIds || [] : [];
+  const lockedBranchId = head && scopeIds.length === 1 ? scopeIds[0] : null;
+  const multiKey = head && scopeIds.length > 1 ? scopeIds.join(",") : "";
   const scopedRef = useRef(false);
-  scopedRef.current = Boolean(lockedBranchId);
+  scopedRef.current = Boolean(lockedBranchId) || Boolean(multiKey);
+  const multiRef = useRef([]);
+  multiRef.current = multiKey ? multiKey.split(",").map(Number) : [];
   const [threads, setThreads] = useState([]);
   const [directThreads, setDirectThreads] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -123,6 +127,21 @@ export function ChatInboxProvider({ children }) {
 
   const reload = useRef(async () => {});
   reload.current = async () => {
+    const multi = multiRef.current;
+    if (multi.length > 1) {
+      setLoading(true);
+      try {
+        const pages = await Promise.all(multi.map((id) => fetchChatInbox(id)));
+        if (multiRef.current.join(",") !== multi.join(",")) return;
+        setThreads(byRecent(pages.flatMap((page) => page.threads || [])));
+        setDirectThreads(byRecent(pages.flatMap((page) => page.directThreads || [])));
+      } catch {
+        /* keep last list */
+      } finally {
+        if (multiRef.current.join(",") === multi.join(",")) setLoading(false);
+      }
+      return;
+    }
     const id = branchRef.current;
     if (id == null) {
       setThreads([]);
@@ -178,7 +197,7 @@ export function ChatInboxProvider({ children }) {
 
   useEffect(() => {
     void reload.current();
-  }, [branchId]);
+  }, [branchId, multiKey]);
 
   useEffect(() => {
     if (branchId != null) return;
@@ -219,7 +238,10 @@ export function ChatInboxProvider({ children }) {
               const conversationId = ev?.conversationId == null ? null : Number(ev.conversationId);
               const fromRole = ev?.fromRole || "";
               const eventBranch = ev?.branchId == null ? null : Number(ev.branchId);
-              const onDockBranch = eventBranch == null || eventBranch === Number(branchRef.current);
+              const onDockBranch =
+                multiRef.current.length > 1
+                  ? eventBranch == null || multiRef.current.includes(eventBranch)
+                  : eventBranch == null || eventBranch === Number(branchRef.current);
               const openId = getOpenChatBookingId();
               const openDirectId = getOpenDirectChatId();
               const direct = ev?.direct === true;
@@ -340,7 +362,7 @@ export function ChatInboxProvider({ children }) {
       branches,
       branchId,
       setBranchId,
-      showBranchPicker: head && lockedBranchId == null,
+      showBranchPicker: head && lockedBranchId == null && !multiKey,
       unreadTotal,
       loading,
       acknowledge,

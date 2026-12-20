@@ -376,9 +376,10 @@ export async function fetchStaffBookingFeedback(bookingId) {
   return res.json();
 }
 
-export async function fetchStaffFeedbacks({ branchId, page } = {}) {
+export async function fetchStaffFeedbacks({ branchId, branchIds, page } = {}) {
   const query = new URLSearchParams({ page: String(page || 1) });
-  if (branchId != null) query.set("branchId", String(branchId));
+  if (Array.isArray(branchIds) && branchIds.length > 1) query.set("branchIds", branchIds.join(","));
+  else if (branchId != null) query.set("branchId", String(branchId));
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/feedbacks?${query}`, {
     headers: authHeaders(),
   });

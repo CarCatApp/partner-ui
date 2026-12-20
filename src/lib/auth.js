@@ -97,17 +97,36 @@ export function clearSelectedBranch() {
   storage()?.removeItem(BRANCH);
 }
 
-/** Head admin view: null is every branch, a number is one branch. Tab session only. */
-export function readHeadScopeBranchId() {
+/** Head admin view: empty is every branch. Tab session only. Old single id still reads. */
+export function readHeadScopeBranchIds() {
   const raw = storage()?.getItem(HEAD_SCOPE) || "";
-  if (!/^\d+$/.test(raw)) return null;
-  return Number(raw);
+  if (!raw) return [];
+  const ids = raw
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => /^\d+$/.test(part))
+    .map(Number);
+  return [...new Set(ids)];
+}
+
+export function readHeadScopeBranchId() {
+  const ids = readHeadScopeBranchIds();
+  return ids.length === 1 ? ids[0] : null;
+}
+
+export function saveHeadScopeBranchIds(branchIds) {
+  const s = storage();
+  if (!s) return;
+  const ids = [...new Set((branchIds || []).map(Number).filter((id) => Number.isFinite(id) && id > 0))];
+  if (!ids.length) {
+    s.removeItem(HEAD_SCOPE);
+    return;
+  }
+  s.setItem(HEAD_SCOPE, ids.join(","));
 }
 
 export function saveHeadScopeBranchId(branchId) {
-  const s = storage();
-  if (!s || branchId == null) return;
-  s.setItem(HEAD_SCOPE, String(branchId));
+  saveHeadScopeBranchIds(branchId == null ? [] : [branchId]);
 }
 
 export function clearHeadScopeBranchId() {

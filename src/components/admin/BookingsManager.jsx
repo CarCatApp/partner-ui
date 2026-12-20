@@ -124,9 +124,11 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
   const [vinFocus, setVinFocus] = useState(null);
   const head = isHeadAdmin();
   const scope = useHeadScope();
-  const viewingAll = head && !scope.scoped;
-  const boardBranchId = head ? scope.branchId : profile?.branchId;
-  const scopeKey = viewingAll ? "all" : head ? `branch:${boardBranchId ?? ""}` : "staff";
+  const branchIds = head ? scope.branchIds || [] : [];
+  const viewingAll = head && branchIds.length !== 1;
+  const boardBranchId = head ? (branchIds.length === 1 ? branchIds[0] : null) : profile?.branchId;
+  const scopeKey = head ? (branchIds.length ? branchIds.join(",") : "all") : "staff";
+  const branchKey = branchIds.join(",");
   const effectiveFilter = lockedStatus ?? filter;
   useEffect(() => {
     setData([]);
@@ -160,7 +162,8 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     loadBookingRows({ head: true })
       .then((rows) => {
         if (!alive) return;
-        setData(rows);
+        const ids = branchKey ? branchKey.split(",").map(Number) : [];
+        setData(ids.length > 1 ? rows.filter((row) => ids.includes(Number(row.branchId))) : rows);
       })
       .catch((err) => {
         if (!alive) return;
@@ -170,7 +173,7 @@ export function BookingsManager({ initialFilter = "pending", hideFilters = false
     return () => {
       alive = false;
     };
-  }, [viewingAll, reloadTick]);
+  }, [viewingAll, reloadTick, branchKey]);
   useEffect(() => {
     if (!viewingAll) return undefined;
     return subscribeBookingRefresh(() => setReloadTick((n) => n + 1));

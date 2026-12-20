@@ -677,6 +677,7 @@ const dict = {
   "branches.loading": { az: "Şöbələr yüklənir", en: "Loading branches", ru: "Филиалы загружаются" },
   "headScope.branch": { az: "Şöbə", en: "Branch", ru: "Филиал" },
   "headScope.all": { az: "Hamısı", en: "All", ru: "Все" },
+  "headScope.count": { az: "{n} şöbə", en: "{n} branches", ru: "{n} филиала" },
   "chat.dockTitle": { az: "Mesajlaşma", en: "Messaging", ru: "Сообщения" },
   "chat.search": {
     az: "Ad, telefon və ya avtomobil nömrəsi",

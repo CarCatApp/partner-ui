@@ -1,27 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Building2 } from "lucide-react";
+import { Building2, Check } from "lucide-react";
 import { fetchChatInbox } from "@/lib/booking-chat";
 import {
   clearHeadScopeBranchId,
   isHeadAdmin,
-  readHeadScopeBranchId,
-  saveHeadScopeBranchId,
+  readHeadScopeBranchIds,
+  saveHeadScopeBranchIds,
 } from "@/lib/auth";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import { useLang } from "./LanguageProvider";
 
 const EMPTY = {
   branchId: null,
+  branchIds: [],
   branches: [],
   scoped: false,
   ready: true,
   setBranchId: () => {},
+  setBranchIds: () => {},
 };
 
 const HeadScopeContext = createContext(EMPTY);
@@ -34,13 +31,19 @@ function byName(a, b) {
   return String(a?.name || "").localeCompare(String(b?.name || ""), "az", { sensitivity: "base" });
 }
 
+function sameIds(left, right) {
+  if (left.length !== right.length) return false;
+  const set = new Set(left.map(Number));
+  return right.every((id) => set.has(Number(id)));
+}
+
 /**
- * Head admin only. null = every branch (today's head view). A number = that branch's board and messages.
+ * Head admin only. Empty branchIds = every branch. One or more ids = that subset.
  */
 export function HeadScopeProvider({ children }) {
   const head = isHeadAdmin();
   const [branches, setBranches] = useState([]);
-  const [branchId, setBranchIdState] = useState(() => (head ? readHeadScopeBranchId() : null));
+  const [branchIds, setBranchIdsState] = useState(() => (head ? readHeadScopeBranchIds() : []));
   const [ready, setReady] = useState(!head);
 
   useEffect(() => {
@@ -54,13 +57,13 @@ export function HeadScopeProvider({ children }) {
           .slice()
           .sort(byName);
         setBranches(list);
-        const stored = readHeadScopeBranchId();
-        if (stored != null && !list.some((row) => Number(row.id) === Number(stored))) {
-          clearHeadScopeBranchId();
-        }
-        setBranchIdState((prev) =>
-          prev != null && list.some((row) => Number(row.id) === Number(prev)) ? prev : null,
-        );
+        const known = new Set(list.map((row) => Number(row.id)));
+        setBranchIdsState((prev) => {
+          const next = prev.filter((id) => known.has(Number(id)));
+          if (next.length === list.length) return [];
+          if (!sameIds(next, prev)) saveHeadScopeBranchIds(next);
+          return next;
+        });
       })
       .catch(() => {})
       .finally(() => {
@@ -71,41 +74,65 @@ export function HeadScopeProvider({ children }) {
     };
   }, [head]);
 
+  const setBranchIds = useCallback(
+    (ids) => {
+      if (!head) return;
+      const known = new Set(branches.map((row) => Number(row.id)));
+      let next = [...new Set((ids || []).map(Number).filter((id) => known.has(id)))];
+      if (branches.length && next.length === branches.length) next = [];
+      setBranchIdsState(next);
+      if (!next.length) clearHeadScopeBranchId();
+      else saveHeadScopeBranchIds(next);
+    },
+    [head, branches],
+  );
+
   const setBranchId = useCallback(
     (id) => {
-      if (!head) return;
-      const next = id == null || Number.isNaN(Number(id)) ? null : Number(id);
-      setBranchIdState(next);
-      if (next == null) clearHeadScopeBranchId();
-      else saveHeadScopeBranchId(next);
+      setBranchIds(id == null || Number.isNaN(Number(id)) ? [] : [Number(id)]);
     },
-    [head],
+    [setBranchIds],
   );
+
+  const branchId = branchIds.length === 1 ? branchIds[0] : null;
 
   const value = useMemo(() => {
     if (!head) return EMPTY;
     return {
       branchId,
+      branchIds,
       branches,
-      scoped: branchId != null,
+      scoped: branchIds.length > 0,
       ready,
       setBranchId,
+      setBranchIds,
     };
-  }, [head, branchId, branches, ready, setBranchId]);
+  }, [head, branchId, branchIds, branches, ready, setBranchId, setBranchIds]);
 
   return <HeadScopeContext.Provider value={value}>{children}</HeadScopeContext.Provider>;
 }
 
 export function HeadBranchBar() {
   const { t } = useLang();
-  const { branchId, branches, ready, setBranchId } = useHeadScope();
+  const { branchIds, branches, ready, setBranchIds } = useHeadScope();
+  const [open, setOpen] = useState(false);
   if (!isHeadAdmin()) return null;
-  const known = branches.some((row) => Number(row.id) === Number(branchId));
-  const value = branchId == null ? "all" : String(branchId);
-  const selectedName =
-    branchId == null
+  const selected = new Set(branchIds.map(Number));
+  const allOn = branchIds.length === 0;
+  const label =
+    branchIds.length === 0
       ? t("headScope.all")
-      : branches.find((row) => Number(row.id) === Number(branchId))?.name || "…";
+      : branchIds.length === 1
+        ? branches.find((row) => Number(row.id) === Number(branchIds[0]))?.name || "…"
+        : t("headScope.count").replace("{n}", String(branchIds.length));
+
+  function toggle(id) {
+    const next = new Set(selected);
+    if (next.has(Number(id))) next.delete(Number(id));
+    else next.add(Number(id));
+    setBranchIds([...next]);
+  }
+
   return (
     <div className="border-t border-border">
       <div className="mx-auto flex w-full max-w-[1760px] items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
@@ -113,39 +140,59 @@ export function HeadBranchBar() {
           {t("headScope.branch")}
         </span>
         <div className="w-full min-w-0 max-w-[20rem]">
-          <Select
-            value={value}
-            disabled={!ready}
-            onValueChange={(next) => setBranchId(next === "all" ? null : Number(next))}
-          >
-            <SelectTrigger
-              aria-label={t("headScope.branch")}
-              title={selectedName}
-              className="h-10 w-full min-w-0 gap-2 rounded-full border-border bg-background px-3 text-[13px] font-semibold text-foreground shadow-none hover:bg-accent focus:ring-0 disabled:opacity-60 [&_svg]:shrink-0 [&>span]:min-w-0 [&>span]:flex-1"
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                disabled={!ready}
+                aria-label={t("headScope.branch")}
+                title={label}
+                className="flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-background px-3 text-left text-[13px] font-semibold text-foreground hover:bg-accent disabled:opacity-60"
+              >
+                <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="start"
+              className="w-[20rem] rounded-2xl border-border bg-popover p-2 text-popover-foreground"
             >
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="min-w-[18rem] rounded-2xl" position="popper">
-              <SelectItem value="all" className="rounded-lg text-[13px]">
+              <button
+                type="button"
+                onClick={() => setBranchIds([])}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-foreground hover:bg-accent",
+                  allOn && "bg-muted",
+                )}
+              >
+                <span className="grid h-4 w-4 place-items-center rounded border border-border bg-background">
+                  {allOn ? <Check className="h-3 w-3 text-foreground" /> : null}
+                </span>
                 {t("headScope.all")}
-              </SelectItem>
-              {branchId != null && !known ? (
-                <SelectItem value={String(branchId)} className="rounded-lg text-[13px]">
-                  …
-                </SelectItem>
-              ) : null}
-              {branches.map((branch) => (
-                <SelectItem
-                  key={branch.id}
-                  value={String(branch.id)}
-                  className="rounded-lg text-[13px]"
-                >
-                  {branch.name || "—"}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              </button>
+              <div className="mt-1 max-h-72 overflow-y-auto">
+                {branches.map((branch) => {
+                  const on = selected.has(Number(branch.id));
+                  return (
+                    <button
+                      key={branch.id}
+                      type="button"
+                      onClick={() => toggle(branch.id)}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-foreground hover:bg-accent",
+                        on && "bg-muted",
+                      )}
+                    >
+                      <span className="grid h-4 w-4 place-items-center rounded border border-border bg-background">
+                        {on ? <Check className="h-3 w-3 text-foreground" /> : null}
+                      </span>
+                      <span className="min-w-0 truncate">{branch.name || "—"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
     </div>

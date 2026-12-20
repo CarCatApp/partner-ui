@@ -144,9 +144,9 @@ function PaidList({ booking }) {
 
 export function BookingRow(props) {
   const { booking: b, t, cancelNotes, noShowNotes, onVinClick } = props;
-  const { scoped } = useHeadScope();
+  const { branchIds } = useHeadScope();
   const branchMark =
-    isHeadAdmin() && !scoped && b.branchName ? (
+    isHeadAdmin() && (branchIds?.length || 0) !== 1 && b.branchName ? (
       <span
         title={b.branchName}
         className="block w-full truncate rounded-full border border-border bg-muted px-2 py-0.5 text-center text-[11px] font-semibold text-foreground"

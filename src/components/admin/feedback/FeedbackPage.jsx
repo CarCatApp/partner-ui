@@ -9,8 +9,9 @@ import { useLang } from "../LanguageProvider";
 export function FeedbackPage() {
   const { t } = useLang();
   const head = isHeadAdmin();
-  const { branchId } = useHeadScope();
-  const scope = head ? (branchId == null ? "all" : String(branchId)) : "own";
+  const { branchId, branchIds } = useHeadScope();
+  const picked = head ? branchIds || [] : [];
+  const scope = head ? (picked.length ? picked.join(",") : "all") : "own";
   const [page, setPage] = useState(1);
   const [seenScope, setSeenScope] = useState(scope);
   const [body, setBody] = useState(null);
@@ -28,7 +29,8 @@ export function FeedbackPage() {
     setLoading(true);
     setError("");
     fetchStaffFeedbacks({
-      branchId: head && branchId != null ? branchId : undefined,
+      branchId: head && picked.length === 1 ? picked[0] : head && branchId != null ? branchId : undefined,
+      branchIds: head && picked.length > 1 ? picked : undefined,
       page: requestPage,
     })
       .then((data) => {
@@ -45,7 +47,7 @@ export function FeedbackPage() {
     return () => {
       live = false;
     };
-  }, [head, branchId, requestPage]);
+  }, [head, branchId, picked.join(","), requestPage]);
 
   const items = Array.isArray(body?.items) ? body.items : [];
   const totalPages = Math.max(Number(body?.totalPages) || 1, 1);
