@@ -3,7 +3,7 @@ import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider } from "./StaffProfileProvider";
 import { BookingArrivals } from "./BookingArrivals";
 import { BookingChatDock } from "./chat/BookingChatDock";
-import { ChatInboxProvider, UnreadBadge, useChatInbox } from "./chat/ChatInboxProvider";
+import { ChatInboxProvider } from "./chat/ChatInboxProvider";
 import {
   ArrowLeft,
   Bell,
@@ -16,7 +16,6 @@ import {
   Settings,
   LayoutDashboard,
   CalendarClock,
-  MessageSquare,
   Star,
 } from "lucide-react";
 import { useTheme } from "./ThemeProvider";
@@ -44,7 +43,6 @@ const tabs = [
   { to: "/slots", labelKey: "sidebar.slots", icon: CalendarClock },
   { to: "/catalog", labelKey: "sidebar.catalog", icon: Settings },
   { to: "/feedback", labelKey: "sidebar.feedback", icon: Star },
-  { to: "/messages", labelKey: "sidebar.messages", icon: MessageSquare },
 ];
 
 function PanelArrivals() {
@@ -58,19 +56,12 @@ function pathOf(pathname) {
   return String(pathname || "").replace(/\/$/, "") || "/";
 }
 
-function isMessagesPath(pathname) {
-  const path = pathOf(pathname);
-  return path === "/messages" || path.endsWith("/messages");
-}
-
 function headMayOpen(pathname) {
   const path = pathOf(pathname);
   return (
     path === "/" ||
     path === "/dashboard" ||
     path.endsWith("/dashboard") ||
-    path === "/messages" ||
-    path.endsWith("/messages") ||
     path === "/feedback" ||
     path.endsWith("/feedback") ||
     path === "/vin-history" ||
@@ -81,26 +72,19 @@ function headMayOpen(pathname) {
 function AdminShell({ children }) {
   const { theme, toggle } = useTheme();
   const { lang, setLang, t } = useLang();
-  const { unreadTotal } = useChatInbox();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const head = isHeadAdmin();
-  const onMessages = isMessagesPath(pathname);
   const visibleTabs = head
-    ? tabs.filter(
-        (tab) => tab.to === "/dashboard" || tab.to === "/feedback" || tab.to === "/messages",
-      )
+    ? tabs.filter((tab) => tab.to === "/dashboard" || tab.to === "/feedback")
     : tabs;
 
   return (
     <>
       <PanelArrivals />
-      {onMessages ? null : <BookingChatDock />}
+      <BookingChatDock />
       <div
-        className={[
-          "flex w-full flex-col bg-background",
-          onMessages ? "h-dvh overflow-hidden" : "min-h-screen",
-        ].join(" ")}
+        className="flex min-h-screen w-full flex-col bg-background"
         style={head ? { "--admin-top": "12rem" } : undefined}
       >
         <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-background">
@@ -157,9 +141,6 @@ function AdminShell({ children }) {
                     ].join(" ")}
                   >
                     {t(tab.labelKey)}
-                    {tab.to === "/messages" ? (
-                      <UnreadBadge count={unreadTotal} className="absolute -right-3.5 -top-1.5" />
-                    ) : null}
                     {active && (
                       <span className="absolute -bottom-0.5 left-0 right-0 h-[2px] rounded-full bg-foreground" />
                     )}
@@ -267,13 +248,7 @@ function AdminShell({ children }) {
           <HeadBranchBar />
         </header>
 
-        <main
-          className={
-            onMessages
-              ? "mx-auto flex min-h-0 w-full max-w-[1760px] flex-1 flex-col overflow-hidden px-4 sm:px-6 lg:px-10"
-              : "mx-auto w-full max-w-[1760px] flex-1 animate-fade-in px-4 py-6 sm:px-6 lg:px-10 lg:py-10"
-          }
-        >
+        <main className="mx-auto w-full max-w-[1760px] flex-1 animate-fade-in px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
           {children}
         </main>
       </div>
