@@ -76,8 +76,27 @@ function takeInboxLive(buffer) {
       if (line.startsWith("event:")) name = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).trim());
     }
+    if (name === "arrival" && data.length) {
+      try {
+        window.dispatchEvent(
+          new CustomEvent("carcat-booking-arrival", { detail: JSON.parse(data.join("\n")) }),
+        );
+      } catch {
+        /* skip */
+      }
+      continue;
+    }
     if (name !== "chat" && name !== "refresh") continue;
     if (name === "refresh") {
+      let bookingId = null;
+      if (data.length) {
+        try {
+          bookingId = JSON.parse(data.join("\n"))?.bookingId ?? null;
+        } catch {
+          bookingId = null;
+        }
+      }
+      window.dispatchEvent(new CustomEvent("carcat-booking-gone", { detail: { bookingId } }));
       chats.push({ refresh: true });
       continue;
     }
@@ -103,11 +122,7 @@ export function ChatInboxProvider({ children }) {
   scopedRef.current = Boolean(lockedBranchId) || Boolean(multiKey);
   const multiRef = useRef([]);
   const [allBranchIds, setAllBranchIds] = useState([]);
-  multiRef.current = multiKey
-    ? multiKey.split(",").map(Number)
-    : headAll
-      ? allBranchIds
-      : [];
+  multiRef.current = multiKey ? multiKey.split(",").map(Number) : headAll ? allBranchIds : [];
   const [threads, setThreads] = useState([]);
   const [directThreads, setDirectThreads] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -188,7 +203,9 @@ export function ChatInboxProvider({ children }) {
         const list = data.branches || [];
         setBranches(list);
         setBranchId(null);
-        setAllBranchIds(list.map((branch) => Number(branch.id)).filter((id) => Number.isFinite(id)));
+        setAllBranchIds(
+          list.map((branch) => Number(branch.id)).filter((id) => Number.isFinite(id)),
+        );
         if (!list.length) setLoading(false);
       })
       .catch(() => {
@@ -249,8 +266,7 @@ export function ChatInboxProvider({ children }) {
               const openId = getOpenChatBookingId();
               const openDirectId = getOpenDirectChatId();
               const direct = ev?.direct === true;
-              const customerPing =
-                fromRole === "customer" && (!scopedRef.current || onDockBranch);
+              const customerPing = fromRole === "customer" && (!scopedRef.current || onDockBranch);
               if (
                 customerPing &&
                 direct &&

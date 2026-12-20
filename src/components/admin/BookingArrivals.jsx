@@ -5,6 +5,8 @@ import { armChime, startRing, stopRing } from "@/lib/booking-chime";
 import { cn } from "@/lib/utils";
 import {
   acceptStaffBooking,
+  fetchHeadBookings,
+  fetchStaffBookings,
   fetchStaffNotes,
   openBookingLive,
   openHeadBookingLive,
@@ -51,6 +53,7 @@ function writeMuted(muted) {
 
 function takeLive(buffer) {
   const cards = [];
+  const gone = [];
   let refresh = false;
   let rest = buffer.replace(/\r\n/g, "\n");
   while (true) {
@@ -67,6 +70,14 @@ function takeLive(buffer) {
     }
     if (name === "refresh") {
       refresh = true;
+      if (data.length) {
+        try {
+          const payload = JSON.parse(data.join("\n"));
+          if (payload?.bookingId != null) gone.push(Number(payload.bookingId));
+        } catch {
+          /* keep the connection; skip a broken line */
+        }
+      }
       continue;
     }
     if (name !== "arrival" || data.length === 0) continue;
@@ -76,7 +87,20 @@ function takeLive(buffer) {
       /* keep the connection; skip a broken line */
     }
   }
-  return { cards, rest, refresh };
+  return { cards, rest, refresh, gone };
+}
+
+const OPEN_ARRIVAL = new Set(["pending", "auto_accepted"]);
+
+async function closedArrivalIds(head, branchId) {
+  const board = head
+    ? await fetchHeadBookings({ status: "all", page: 1 })
+    : await fetchStaffBookings(branchId);
+  const ids = new Set();
+  for (const row of board?.items || []) {
+    if (row?.bookingId != null && !OPEN_ARRIVAL.has(row.status)) ids.add(Number(row.bookingId));
+  }
+  return ids;
 }
 
 function inScope(card, { head, branchId, branchIds }) {
@@ -139,6 +163,62 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
     else stopRing();
   };
 
+  const dismiss = (bookingId) => {
+    setCards((prev) => {
+      const next = prev.filter((row) => Number(row.bookingId) !== Number(bookingId));
+      writeStored(next);
+      return next;
+    });
+  };
+
+  const dropGone = (ids) => {
+    const gone = new Set((ids || []).map(Number).filter((id) => Number.isFinite(id)));
+    if (!gone.size) return;
+    setCards((prev) => {
+      const next = prev.filter((row) => !gone.has(Number(row.bookingId)));
+      writeStored(next);
+      return next;
+    });
+  };
+
+  const pruneClosed = async () => {
+    if (!head && branchId == null) return;
+    try {
+      const closed = await closedArrivalIds(head, branchId);
+      setCards((prev) => {
+        const next = prev.filter((row) => !closed.has(Number(row.bookingId)));
+        writeStored(next);
+        return next;
+      });
+    } catch {
+      /* keep the cards if the list cannot be read */
+    }
+  };
+
+  const takeArrival = (card) => {
+    if (!card?.bookingId || seen.current.has(card.bookingId)) return;
+    seen.current.add(card.bookingId);
+    setCards((prev) => {
+      const next = [card, ...prev];
+      writeStored(next);
+      return next;
+    });
+    if (inScope(card, scopeRef.current)) {
+      writeMuted(false);
+      setMuted(false);
+      startRing();
+    }
+    notifyBookingsChanged();
+    notifySlotsChanged();
+  };
+
+  const dropGoneRef = useRef(dropGone);
+  dropGoneRef.current = dropGone;
+  const pruneClosedRef = useRef(pruneClosed);
+  pruneClosedRef.current = pruneClosed;
+  const takeArrivalRef = useRef(takeArrival);
+  takeArrivalRef.current = takeArrival;
+
   useEffect(() => {
     const arm = () => {
       armChime();
@@ -161,8 +241,27 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
   }, []);
 
   useEffect(() => {
+    void pruneClosedRef.current();
+  }, [head, branchId]);
+
+  useEffect(() => {
     syncRing(cards, muted);
   }, [cards, muted, head, branchId, branchKey]);
+
+  useEffect(() => {
+    const onArrival = (event) => takeArrivalRef.current(event.detail);
+    const onGone = (event) => {
+      const bookingId = event.detail?.bookingId;
+      if (bookingId != null) dropGoneRef.current([bookingId]);
+      else void pruneClosedRef.current();
+    };
+    window.addEventListener("carcat-booking-arrival", onArrival);
+    window.addEventListener("carcat-booking-gone", onGone);
+    return () => {
+      window.removeEventListener("carcat-booking-arrival", onArrival);
+      window.removeEventListener("carcat-booking-gone", onGone);
+    };
+  }, []);
 
   useEffect(() => {
     if (!head && !branchId) return undefined;
@@ -187,25 +286,12 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
             const parsed = takeLive(buf);
             buf = parsed.rest;
             if (parsed.refresh) {
+              if (parsed.gone.length) dropGoneRef.current(parsed.gone);
+              else void pruneClosedRef.current();
               notifyBookingsChanged();
               notifySlotsChanged();
             }
-            for (const card of parsed.cards) {
-              if (!card?.bookingId || seen.current.has(card.bookingId)) continue;
-              seen.current.add(card.bookingId);
-              setCards((prev) => {
-                const next = [card, ...prev];
-                writeStored(next);
-                return next;
-              });
-              if (inScope(card, scopeRef.current)) {
-                writeMuted(false);
-                setMuted(false);
-                startRing();
-              }
-              notifyBookingsChanged();
-              notifySlotsChanged();
-            }
+            for (const card of parsed.cards) takeArrivalRef.current(card);
           }
         } catch {
           /* drop and open again */
@@ -219,14 +305,6 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
       controller?.abort();
     };
   }, [head, branchId]);
-
-  const dismiss = (bookingId) => {
-    setCards((prev) => {
-      const next = prev.filter((row) => row.bookingId !== bookingId);
-      writeStored(next);
-      return next;
-    });
-  };
 
   const requestClose = (bookingId) => {
     if (exiting.has(bookingId)) return;
