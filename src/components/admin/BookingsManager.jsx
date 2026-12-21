@@ -83,6 +83,8 @@ function mapBooking(row, staffHidden) {
     acceptedTime: row.acceptedTime || null,
     completedTime: row.completedTime || null,
     rejectedTime: row.rejectedTime || null,
+    appointmentAt: row.appointmentAt || row.startsAt || null,
+    timeline: Array.isArray(row.timeline) ? row.timeline : [],
     timezone: row.timezone || "Asia/Baku",
     branchId: row.branchId ?? null,
     branchName: row.branchName || "",

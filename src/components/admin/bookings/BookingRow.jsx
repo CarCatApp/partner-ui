@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Info, MessageSquare, Phone } from "lucide-react";
+import { History, Info, MessageSquare, Phone } from "lucide-react";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
+import { BookingHistorySheet } from "./BookingHistorySheet";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { HoverPopover } from "./HoverPopover";
 import { cn } from "@/lib/utils";
@@ -164,6 +165,7 @@ export function BookingRow(props) {
   const label = customerLabel(b.customerName, b.phone);
   const [chatOpen, setChatOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const ccRef = /^cc-/i.test(String(b.ref || "").trim());
   const reservationCode = (showKind) =>
     ccRef ? (
@@ -182,6 +184,17 @@ export function BookingRow(props) {
       className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
     >
       <MessageSquare className="h-4 w-4" />
+    </button>
+  );
+  const historyBtn = (
+    <button
+      type="button"
+      onClick={() => setHistoryOpen(true)}
+      aria-label={t("history.open")}
+      title={t("history.open")}
+      className="shrink-0 h-9 w-9 inline-flex items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+    >
+      <History className="h-4 w-4" />
     </button>
   );
   const avatar = (size) => (
@@ -237,6 +250,7 @@ export function BookingRow(props) {
             </div>
           </div>
           <div className="shrink-0 flex items-center gap-2">
+            {historyBtn}
             {chatBtn}
             {status}
           </div>
@@ -347,6 +361,7 @@ export function BookingRow(props) {
         <div className="flex min-w-0 items-center justify-between gap-2 overflow-hidden">
           <PaidList booking={b} />
           <div className="flex items-center gap-2">
+            {historyBtn}
             {chatBtn}
             {status}
           </div>
@@ -363,6 +378,11 @@ export function BookingRow(props) {
       <BookingFeedbackDialog
         booking={feedbackOpen ? b : null}
         onOpenChange={(open) => !open && setFeedbackOpen(false)}
+      />
+      <BookingHistorySheet
+        booking={historyOpen ? b : null}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
       />
     </div>
   );

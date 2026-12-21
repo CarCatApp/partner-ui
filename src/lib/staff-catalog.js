@@ -434,6 +434,14 @@ export async function fetchHeadBookings({
   return res.json();
 }
 
+export async function fetchStaffBookingHistory(bookingId) {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/history`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchStaffNotes(kind) {
   const query = new URLSearchParams({ kind });
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/notes?${query}`, {

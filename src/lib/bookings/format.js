@@ -6,18 +6,36 @@ export const shiftIso = (iso, days) => {
   d.setDate(d.getDate() + days);
   return isoOf(d);
 };
-/** Always renders "27 May 2026" (az-AZ would render "2026 M05 27"). */
-export function formatDateLabel(iso, _lang = "en") {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+const AZ_MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"];
+const AZ_WEEKDAYS = ["B.", "B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş."];
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const RU_MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const EN_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const RU_WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+function partsOf(iso) {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
 }
+
+/** "20 dek 2026" in az. en/ru keep their own short month names. */
+export function formatDateLabel(iso, lang = "az") {
+  const d = partsOf(iso);
+  if (!d) return "";
+  const day = String(d.getDate()).padStart(2, "0");
+  const year = d.getFullYear();
+  if (lang === "az") return `${day} ${AZ_MONTHS[d.getMonth()]} ${year}`;
+  if (lang === "ru") return `${day} ${RU_MONTHS[d.getMonth()]} ${year}`;
+  return `${day} ${EN_MONTHS[d.getMonth()]} ${year}`;
+}
+
 export function weekdayLabel(iso, lang = "en") {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(lang === "az" ? "az-AZ" : "en-GB", {
-    weekday: "long",
-  });
+  const d = partsOf(iso);
+  if (!d) return "";
+  if (lang === "az") return AZ_WEEKDAYS[d.getDay()];
+  if (lang === "ru") return RU_WEEKDAYS[d.getDay()];
+  return EN_WEEKDAYS[d.getDay()];
 }
 export function parseDurationMin(d) {
   const h = d.match(/(\d+)\s*h/);

@@ -102,26 +102,76 @@ export function requestOf(booking) {
     ...(repair ? { detail: inspection.message } : {}),
   };
 }
-/** "02 Nov 2026, 06:16" in the branch timezone. 24-hour clock. */
-export function formatCreatedAt(value, timeZone = "Asia/Baku") {
+const AZ_MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"];
+const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const RU_MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+function zonedParts(value, timeZone) {
   const d = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(d.getTime())) return null;
   const zone = timeZone || "Asia/Baku";
-  const date = new Intl.DateTimeFormat("en-GB", {
+  const bag = {};
+  for (const part of new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
-    month: "short",
+    month: "numeric",
     year: "numeric",
-    timeZone: zone,
-  }).format(d);
-  const parts = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
     timeZone: zone,
-  }).formatToParts(d);
-  const hour = (parts.find((part) => part.type === "hour")?.value ?? "00").padStart(2, "0");
-  const minute = (parts.find((part) => part.type === "minute")?.value ?? "00").padStart(2, "0");
-  return `${date}, ${hour}:${minute}`;
+  }).formatToParts(d)) {
+    bag[part.type] = part.value;
+  }
+  return {
+    day: (bag.day ?? "01").padStart(2, "0"),
+    month: Number(bag.month ?? 1) - 1,
+    year: bag.year ?? "",
+    hour: (bag.hour ?? "00").padStart(2, "0"),
+    minute: (bag.minute ?? "00").padStart(2, "0"),
+  };
+}
+
+/** "20 dek 2026, 13:53" in the branch timezone. 24-hour clock. */
+export function formatCreatedAt(value, timeZone = "Asia/Baku", lang = "az") {
+  const parts = zonedParts(value, timeZone);
+  if (!parts) return null;
+  const months = lang === "ru" ? RU_MONTHS : lang === "en" ? EN_MONTHS : AZ_MONTHS;
+  return `${parts.day} ${months[parts.month]} ${parts.year}, ${parts.hour}:${parts.minute}`;
+}
+
+/** Tooltip stamp without the year: "20 dek, 13:53". Missing value is —. */
+export function formatTimelineAt(value, timeZone = "Asia/Baku", lang = "az") {
+  if (value == null || value === "") return "—";
+  const parts = zonedParts(value, timeZone);
+  if (!parts) return "—";
+  const months = lang === "ru" ? RU_MONTHS : lang === "en" ? EN_MONTHS : AZ_MONTHS;
+  return `${parts.day} ${months[parts.month]}, ${parts.hour}:${parts.minute}`;
+}
+
+/** 95 → "+1 saat 35 dəq", -10 → "−10 dəq", 0 → "0 dəq". Missing is —. */
+export function formatSignedMinutes(total, lang = "az", signed = true) {
+  if (total == null || total === "") return "—";
+  const n = Number(total);
+  if (!Number.isFinite(n)) return "—";
+  const language = lang === "en" || lang === "ru" ? lang : "az";
+  const sign = !signed || n === 0 ? "" : n > 0 ? "+" : "−";
+  const abs = Math.abs(Math.trunc(n));
+  if (abs < 1) return signed && n === 0 ? `0 ${leadUnit(language, "min", 0)}` : `0 ${leadUnit(language, "min", 0)}`;
+  const days = Math.floor(abs / 1440);
+  const hours = Math.floor((abs % 1440) / 60);
+  const mins = abs % 60;
+  const bits = [];
+  if (days) bits.push(`${days} ${leadUnit(language, "day", days)}`);
+  if (hours) bits.push(`${hours} ${leadUnit(language, "hour", hours)}`);
+  if (mins) bits.push(`${mins} ${leadUnit(language, "min", mins)}`);
+  return `${sign}${bits.join(" ")}`;
+}
+
+export function minutesSince(from, now = Date.now()) {
+  if (from == null || from === "") return null;
+  const start = from instanceof Date ? from.getTime() : new Date(from).getTime();
+  if (Number.isNaN(start)) return null;
+  return Math.trunc((now - start) / 60000);
 }
 
 /** Whole minutes between two instants. Under a minute is 0. Negative or invalid is empty. */

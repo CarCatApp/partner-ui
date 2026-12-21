@@ -1,7 +1,13 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { PopoverArrow, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { formatCreatedAt, formatLeadTime, requestOf } from "@/lib/booking-request";
+import {
+  formatSignedMinutes,
+  formatTimelineAt,
+  minutesSince,
+  requestOf,
+} from "@/lib/booking-request";
+import { fetchStaffBookingHistory } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
 import { HoverPopover } from "./HoverPopover";
@@ -15,7 +21,7 @@ export function ServicePopover({ booking, children, showKind = false }) {
         side="top"
         align="center"
         sideOffset={8}
-        className="w-[280px] rounded-2xl border-0 bg-[#1c1c1e] p-0 text-white shadow-[0_16px_40px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+        className="w-[300px] rounded-2xl border-0 bg-[#1c1c1e] p-0 text-white shadow-[0_16px_40px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
       >
         <ServiceDetails booking={booking} showKind={showKind} />
         <PopoverArrow width={16} height={8} className="fill-[#1c1c1e]" />
@@ -42,31 +48,70 @@ export function ServiceKindBadge({ booking, truncate = false }) {
   );
 }
 
+function statusLabel(status, t) {
+  const value = String(status || "").toLowerCase();
+  if (value === "created") return t("popover.created");
+  if (value === "pending") return t("filter.pending");
+  if (value === "confirmed" || value === "auto_accepted" || value === "accepted") {
+    return t("filter.confirmed");
+  }
+  if (value === "processing") return t("filter.processing");
+  if (value === "completed") return t("filter.completed");
+  if (value === "rejected") return t("filter.rejected");
+  if (value === "canceled" || value === "cancelled") return t("filter.canceled");
+  if (value === "no_show") return t("status.noShow");
+  return status || "—";
+}
+
+function appointmentLabel(booking, lang) {
+  if (booking.appointmentAt) return formatTimelineAt(booking.appointmentAt, booking.timezone, lang);
+  if (booking.date && booking.time) {
+    const stamp = formatTimelineAt(`${booking.date}T${booking.time}:00`, booking.timezone, lang);
+    return stamp === "—" ? `${booking.date} ${booking.time}` : stamp;
+  }
+  return "—";
+}
+
+function liveMinutes(item, now) {
+  if (!item?.live || !item.liveFrom) return item?.durationMinutes ?? null;
+  return minutesSince(item.liveFrom, now);
+}
+
+function durationClass(item, minutes) {
+  const vsAppointment = item?.live ? Boolean(item.liveSigned) : item?.durationType === "vs_appointment";
+  if (!vsAppointment || minutes == null) return "text-white";
+  return minutes > 0 ? "text-orange-400" : "text-emerald-400";
+}
+
 function ServiceDetails({ booking, showKind }) {
   const { t, lang } = useLang();
   const req = requestOf(booking);
   const zone = booking.timezone;
-  const createdAt = booking.createdAt ? formatCreatedAt(booking.createdAt, zone) : null;
-  const auto = String(booking.bookingMode || "").toLowerCase() === "instant";
-  const ready = booking.status === "confirmed" || booking.status === "processing";
-  const done = booking.status === "completed";
-  const rejected = booking.status === "rejected";
-  const acceptedAt =
-    !auto && (ready || done) && booking.acceptedTime
-      ? formatCreatedAt(booking.acceptedTime, zone)
-      : null;
-  const acceptWait = acceptedAt
-    ? formatLeadTime(booking.createdAt, booking.acceptedTime, lang)
-    : null;
-  const completeWait = done
-    ? formatLeadTime(booking.acceptedTime, booking.completedTime, lang)
-    : null;
-  const rejectWait = rejected
-    ? formatLeadTime(booking.createdAt, booking.rejectedTime, lang)
-    : null;
-  const showAuto = auto && (ready || done);
+  const [timeline, setTimeline] = useState(booking.timeline || []);
+  const [now, setNow] = useState(() => Date.now());
   const hasBody = Boolean(showKind || req.packageName || req.services?.length || req.detail);
-  const hasTimes = Boolean(createdAt || showAuto || acceptedAt || completeWait || rejectWait);
+
+  useEffect(() => {
+    setTimeline(booking.timeline || []);
+    if (!booking?.id) return undefined;
+    let alive = true;
+    fetchStaffBookingHistory(booking.id)
+      .then((body) => {
+        if (alive && Array.isArray(body?.timeline)) setTimeline(body.timeline);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [booking?.id, booking?.status, booking?.timeline]);
+
+  useEffect(() => {
+    const live = (timeline || []).some((item) => item?.live);
+    if (!live) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, [timeline]);
+
   return (
     <div>
       {hasBody && (
@@ -103,32 +148,83 @@ function ServiceDetails({ booking, showKind }) {
           {req.detail && (
             <p className="text-[14px] font-medium leading-snug text-white">{req.detail}</p>
           )}
+          <div className="text-[13px] text-neutral-300">
+            {t("popover.appointment")}: {appointmentLabel(booking, lang)}
+          </div>
         </div>
       )}
-      {hasTimes && (
-        <div className="space-y-3 border-t border-white/10 px-4 py-3">
-          <TimeLine label="Sorğu yaradıldı" value={createdAt} />
-          {showAuto && (
-            <div className="text-[14px] font-medium leading-snug text-white">
-              {t("popover.autoQueue")}
+      <div className="space-y-2.5 border-t border-white/10 px-4 py-3">
+        {(timeline.length ? timeline : fallbackTimeline(booking)).map((item, index) => {
+          const minutes = liveMinutes(item, now);
+          const signed = item.live ? Boolean(item.liveSigned) : true;
+          const showDuration =
+            Boolean(item.live) ||
+            (item.status !== "created" && (minutes != null || item.durationMinutes != null));
+          const rejected = item.status === "rejected";
+          return (
+            <div key={`${item.status}-${item.at || "none"}-${index}`} className="flex gap-2">
+              <span
+                className={cn(
+                  "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                  rejected ? "bg-red-500" : "bg-white/70",
+                )}
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span
+                    className={cn(
+                      "text-[13px] font-medium",
+                      rejected ? "text-red-400" : "text-white",
+                    )}
+                  >
+                    {statusLabel(item.status, t)}
+                  </span>
+                  {showDuration && (
+                    <span className={cn("text-[12px] tabular-nums", durationClass(item, minutes))}>
+                      ({formatSignedMinutes(minutes, lang, signed || minutes < 0)})
+                    </span>
+                  )}
+                </div>
+                <div className="text-[12px] tabular-nums text-neutral-400">
+                  {formatTimelineAt(item.at, zone, lang)}
+                </div>
+                {rejected && (
+                  <div className="mt-0.5 text-[12px] text-red-300">
+                    {[
+                      item.changedByRole ? t(`popover.by.${item.changedByRole}`) : null,
+                      item.reason,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "—"}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-          <TimeLine label={t("popover.accepted")} value={acceptedAt} />
-          <TimeLine label={t("popover.acceptWait")} value={acceptWait} />
-          <TimeLine label={t("popover.completeWait")} value={completeWait} />
-          <TimeLine label={t("popover.rejectWait")} value={rejectWait} />
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function TimeLine({ label, value }) {
-  if (!value) return null;
-  return (
-    <div>
-      <div className="text-[13px] text-neutral-400">{label}</div>
-      <div className="mt-0.5 text-[14px] font-medium tabular-nums text-white">{value}</div>
-    </div>
-  );
+function fallbackTimeline(booking) {
+  const rows = [{ status: "created", at: booking.createdAt || null }];
+  if (booking.acceptedTime) {
+    rows.push({
+      status: booking.bookingMode === "instant" ? "auto_accepted" : "confirmed",
+      at: booking.acceptedTime,
+    });
+  }
+  if (booking.status === "processing" || booking.status === "completed") {
+    rows.push({ status: "processing", at: null });
+  }
+  if (booking.completedTime) rows.push({ status: "completed", at: booking.completedTime });
+  if (booking.rejectedTime) {
+    rows.push({
+      status: "rejected",
+      at: booking.rejectedTime,
+      reason: booking.cancelReason || null,
+    });
+  }
+  return rows;
 }
