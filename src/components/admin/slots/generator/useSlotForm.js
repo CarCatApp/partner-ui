@@ -94,6 +94,8 @@ const initialValues = (today) => ({
   weekendBreakStart: "13:00",
   weekendBreakEnd: "14:00",
 });
+const keepIf = (list, test) => (list.every(test) ? list : list.filter(test));
+
 /** All state, validation and submission logic of the slot generator. */
 export function useSlotForm(onDone) {
   const today = isoDate(new Date());
@@ -109,14 +111,15 @@ export function useSlotForm(onDone) {
     setLines((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const toggleRoutine = (key) =>
     setRoutineSel((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
-  // Drop selections that became unavailable.
-  useEffect(() => setLines((prev) => prev.filter((id) => active[id])), [active]);
+  // Drop selections that became unavailable. A list with nothing to drop stays the same
+  // array: a new one on every pass kept the page re-rendering in a loop.
+  useEffect(() => setLines((prev) => keepIf(prev, (id) => active[id])), [active]);
   useEffect(() => {
     const keys = new Set(routineOptions.map((o) => o.key));
-    setRoutineSel((prev) => prev.filter((k) => keys.has(k)));
+    setRoutineSel((prev) => keepIf(prev, (k) => keys.has(k)));
   }, [routineOptions]);
   useEffect(() => {
-    if (!lines.includes("routine")) setRoutineSel([]);
+    if (!lines.includes("routine")) setRoutineSel((prev) => keepIf(prev, () => false));
   }, [lines]);
   const applyPreset = (p) => {
     const t = isoDate(new Date());
