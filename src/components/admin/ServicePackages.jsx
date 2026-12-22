@@ -80,7 +80,7 @@ function PackageHead({
           placeholder={uiText(lang, "Paket adı", "Package name", "Название пакета")}
           aria-label={uiText(lang, "Paket adı", "Package name", "Название пакета")}
           className={cn(
-            "min-w-0 flex-1 rounded-sm border px-1 py-0.5 text-center text-[15px] font-semibold tracking-[-0.01em] outline-none transition placeholder:font-medium",
+            "min-w-0 flex-1 rounded-sm border px-2 py-1.5 text-center text-[15px] font-semibold tracking-[-0.01em] outline-none transition placeholder:font-medium",
             "border-input bg-card text-foreground placeholder:text-muted-foreground focus:border-foreground",
           )}
         />
@@ -93,7 +93,7 @@ function PackageHead({
         placeholder={uiText(lang, "Təsvir", "Description", "Описание")}
         aria-label={uiText(lang, "Paket təsviri", "Package description", "Описание пакета")}
         className={cn(
-          "w-full resize-none rounded-sm border px-2 py-1 text-center text-[13px] leading-snug outline-none transition placeholder:font-medium",
+          "w-full resize-none rounded-sm border px-2 py-1.5 text-center text-[13px] font-normal leading-snug outline-none transition placeholder:font-medium",
           "border-input bg-card text-foreground placeholder:text-muted-foreground focus:border-foreground",
         )}
       />

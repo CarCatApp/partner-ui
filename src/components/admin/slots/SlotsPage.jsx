@@ -26,7 +26,11 @@ import { useDaySlots, useSlotChange, useSlotCoverage } from "./useSlots";
 import { WeekStrip } from "./WeekStrip";
 
 const MINUTE = 60_000;
-const TONE = { ok: "text-muted-foreground", warn: "text-amber-700", bad: "text-destructive" };
+const TONE = {
+  ok: "text-muted-foreground",
+  warn: "text-amber-700 dark:text-amber-400 [.red_&]:text-amber-400",
+  bad: "text-destructive",
+};
 
 /** Service id in the shape the day and delete requests take. */
 function targetOf(serviceId) {

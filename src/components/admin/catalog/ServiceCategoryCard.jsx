@@ -29,7 +29,7 @@ export function ServiceCategoryCard({
         }
       }}
       className={cn(
-        "glass group flex h-full min-h-[172px] w-full cursor-pointer items-stretch gap-4 rounded-2xl p-6 text-left transition-colors hover:bg-accent",
+        "glass group flex h-full sm:min-h-[172px] w-full cursor-pointer items-stretch gap-4 rounded-2xl p-6 text-left transition-colors hover:bg-accent",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       )}
     >
@@ -66,7 +66,7 @@ export function ServiceCategoryCard({
       </span>
 
       {openable ? (
-        <span className="mt-1 inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
+        <span className="mt-1 inline-flex shrink-0 items-center self-start gap-1 text-[13px] font-semibold text-muted-foreground transition-colors group-hover:text-foreground">
           {openLabel}
           <ChevronRight className="size-5 transition-transform group-hover:translate-x-1" />
         </span>

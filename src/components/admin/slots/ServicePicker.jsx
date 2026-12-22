@@ -4,6 +4,7 @@ import {
   SelectGroup,
   SelectItem,
   SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -19,12 +20,12 @@ export function ServicePicker({ value, routineIds, onChange }) {
         aria-label={t("slots.service")}
         className="h-14 w-full border-0 text-base font-semibold sm:w-auto sm:min-w-80"
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <span className="font-normal text-muted-foreground">{t("slots.service")}</span>
           <span className="truncate">
             <SelectValue />
           </span>
-        </span>
+        </div>
       </SelectTrigger>
       <SelectContent>
         {routineIds.length > 0 && (
@@ -35,6 +36,7 @@ export function ServicePicker({ value, routineIds, onChange }) {
                 {serviceLabel(id, lang)}
               </SelectItem>
             ))}
+            <SelectSeparator />
           </SelectGroup>
         )}
         <SelectItem value="repair">{serviceLabel("repair", lang)}</SelectItem>

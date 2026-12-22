@@ -141,7 +141,7 @@ function sameRange(left, right) {
 function HoursRow({ label, start, end, onStart, onEnd, startLabel, endLabel }) {
   return (
     <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(88px,140px)_1fr_1fr]">
-      <div className="pb-3 text-[15px] font-medium text-foreground">{label}</div>
+      <div className="text-[15px] sm:pb-3 font-medium text-foreground">{label}</div>
       <label className="space-y-1.5">
         <span className="text-[13px] text-muted-foreground">{startLabel}</span>
         <TimeInput24 value={start} onChange={onStart} />
