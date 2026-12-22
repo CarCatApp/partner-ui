@@ -1,0 +1,256 @@
+import { useState } from "react";
+import { ChevronDown, MessageCircle, MessageSquare, Phone } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { bookingNumber } from "@/lib/booking-number";
+import { requestOf } from "@/lib/booking-request";
+import { customerLabel } from "@/lib/customer-label";
+import { formatPhone, phoneLink } from "@/lib/phone";
+import { formatMileage } from "@/lib/vehicle-specs";
+import { BrandLogo } from "../BrandLogo";
+import { BookingChatDialog } from "../chat/BookingChatDialog";
+import { useLang } from "../LanguageProvider";
+import { BookingActions } from "./BookingActions";
+import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
+import { CopyButton } from "./CopyButton";
+import { CustomerPhoto } from "./CustomerPhoto";
+import type { Booking } from "@/lib/bookings/booking";
+import type { ChangeStatus } from "@/components/admin/bookings/useBookings";
+import type { Car } from "@/types/api";
+import type { ReactNode } from "react";
+
+const money = (amount: number) => `${Number(amount).toFixed(2)} AZN`;
+
+function Section({ children }: { children: ReactNode }) {
+  return <section className="space-y-3 border-t border-border pt-5">{children}</section>;
+}
+
+interface PriceRowProps {
+  label: string;
+  value: string;
+}
+
+function PriceRow({ label, value }: PriceRowProps) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-lg font-semibold tabular-nums">{value}</span>
+    </div>
+  );
+}
+
+function Service({ booking }: { booking: Booking }) {
+  const { t } = useLang();
+  const { packageName, services = [], detail } = requestOf(booking);
+  const paid = booking.paidAmounts.map(Number).filter(Number.isFinite);
+  const price = paid.length === 0 ? booking.packagePrice : null;
+  if (!packageName && !services.length && !detail && !paid.length && price == null) return null;
+  return (
+    <Section>
+      {packageName && (
+        <p className="text-[15px]">
+          <span className="block text-sm text-muted-foreground">{t("bookings.package")}</span>
+          {packageName}
+        </p>
+      )}
+      {services.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-[15px] marker:text-muted-foreground">
+          {services.map((service) => (
+            <li key={service}>{service}</li>
+          ))}
+        </ul>
+      )}
+      {detail && (
+        <p className="text-[15px]">
+          <span className="block text-sm text-muted-foreground">{t("bookings.problem")}</span>
+          {detail}
+        </p>
+      )}
+      {/* packagePrice comes in qəpik, paid amounts in AZN */}
+      {price != null && <PriceRow label={t("history.field.price")} value={money(price / 100)} />}
+      {paid.length > 0 && (
+        <PriceRow
+          label={t("bookings.paid")}
+          value={money(paid.reduce((sum, amount) => sum + amount, 0))}
+        />
+      )}
+    </Section>
+  );
+}
+
+interface CustomerProps {
+  booking: Booking;
+  onChat: () => void;
+}
+
+function Customer({ booking, onChat }: CustomerProps) {
+  const { t } = useLang();
+  const name = customerLabel(booking.customerName, booking.phone);
+  const phone = phoneLink(booking.phone);
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center gap-3">
+        <CustomerPhoto
+          userId={booking.customerUserId}
+          name={name}
+          size={48}
+          className="shrink-0 rounded-full object-cover"
+        />
+        <div className="min-w-0 space-y-1">
+          <div className="truncate text-base font-semibold">{name}</div>
+          <CustomerTypeBadge status={booking.customerStatus} />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-[15px] tabular-nums">
+          {formatPhone(booking.phone)}
+        </span>
+        {phone && (
+          <>
+            <CopyButton value={formatPhone(booking.phone)} />
+            <Button asChild size="icon" variant="soft">
+              <a href={`tel:+${phone}`} aria-label={t("customer.call")} title={t("customer.call")}>
+                <Phone />
+              </a>
+            </Button>
+            <Button asChild size="icon" variant="soft">
+              <a
+                href={`https://web.whatsapp.com/send?phone=${phone}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("customer.whatsapp")}
+                title={t("customer.whatsapp")}
+              >
+                <MessageCircle />
+              </a>
+            </Button>
+          </>
+        )}
+        <Button
+          size="icon"
+          variant="soft"
+          onClick={onChat}
+          aria-label={t("bookings.chat")}
+          title={t("bookings.chat")}
+        >
+          <MessageSquare />
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+interface VehicleProps {
+  booking: Booking;
+  onVinHistory: (booking: Booking) => void;
+}
+
+function Vehicle({ booking, onVinHistory }: VehicleProps) {
+  const { t } = useLang();
+  const { brand, model, plate, vin } = booking;
+  const car: Car = booking.car ?? {};
+  const allFacts: [key: string, value?: string | number | false][] = [
+    ["car.year", car.modelYear],
+    ["car.color", car.color],
+    ["car.body", car.bodyType],
+    ["car.fuel", car.engineType],
+    ["car.engine", car.engineVolume != null && `${car.engineVolume} sm³`],
+    ["car.mileage", car.mileage != null && formatMileage(car.mileage)],
+  ];
+  const facts = allFacts.filter(([, value]) => value);
+  return (
+    <Section>
+      <div className="flex items-start gap-3">
+        <BrandLogo brandId={car.brandId} brand={brand} className="size-12" imgClassName="size-8" />
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex items-start justify-between gap-2">
+            <span className="min-w-0 pt-1 text-base font-semibold">{`${brand} ${model}`}</span>
+            {vin && (
+              <Button size="sm" variant="soft" onClick={() => onVinHistory(booking)}>
+                {t("vin.history.title")}
+              </Button>
+            )}
+          </div>
+          {plate && (
+            <div className="flex items-center gap-1">
+              <PlateBadge value={plate} />
+              <CopyButton value={plate} />
+            </div>
+          )}
+          {vin && (
+            <div className="flex items-center gap-1">
+              <span className="truncate text-sm tabular-nums text-muted-foreground">{vin}</span>
+              <CopyButton value={vin} />
+            </div>
+          )}
+        </div>
+      </div>
+      {facts.length > 0 && (
+        <Collapsible defaultOpen>
+          <CollapsibleTrigger className="group flex cursor-pointer items-center gap-1.5 text-sm font-semibold">
+            {t("bookings.carDetails")}
+            <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <dl className="mt-2 space-y-1.5 text-sm">
+              {facts.map(([key, value]) => (
+                <div key={key} className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">{t(key)}</dt>
+                  <dd className="text-right">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
+    </Section>
+  );
+}
+
+interface BookingDetailsProps {
+  booking: Booking;
+  onStatusChange: ChangeStatus;
+  onVinHistory: (booking: Booking) => void;
+}
+
+/**
+ * Everything about one booking, with its actions in a footer. Fills a flex column.
+ * Render with key={booking.id}.
+ */
+export function BookingDetails({ booking, onStatusChange, onVinHistory }: BookingDetailsProps) {
+  const { t } = useLang();
+  const [chatOpen, setChatOpen] = useState(false);
+
+  return (
+    <>
+      <div className="min-h-0 flex-1 animate-fade-in space-y-5 overflow-y-auto p-6">
+        <header className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <StatusBadge booking={booking} />
+            <span className="text-sm text-muted-foreground">#{bookingNumber(booking)}</span>
+          </div>
+          <PromoBadge booking={booking} />
+          {booking.cancelReason && (
+            <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm">
+              <span className="block font-semibold text-destructive">{t("cancel.reason")}</span>
+              {booking.cancelReason}
+            </p>
+          )}
+        </header>
+
+        <Customer booking={booking} onChat={() => setChatOpen(true)} />
+        <Vehicle booking={booking} onVinHistory={onVinHistory} />
+        <Service booking={booking} />
+      </div>
+      <BookingActions booking={booking} onStatusChange={onStatusChange} />
+
+      <BookingChatDialog
+        bookingRef={chatOpen ? booking.id : null}
+        bookingStatus={booking.status}
+        customerName={customerLabel(booking.customerName, booking.phone)}
+        subtitle={`${booking.date} · ${booking.time}`}
+        onOpenChange={setChatOpen}
+      />
+    </>
+  );
+}
