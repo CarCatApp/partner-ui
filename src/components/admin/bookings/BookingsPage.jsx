@@ -107,6 +107,7 @@ export function BookingsPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         {days.length > 0 ? (
           <BookingList
+            key={tab}
             days={days}
             collapsed={collapsed}
             onToggleDay={(day) => setCollapsed((prev) => ({ ...prev, [day]: !prev[day] }))}

@@ -1,4 +1,5 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { requestOf } from "@/lib/booking-request";
 import { formatDateLabel, weekdayName } from "@/lib/bookings/format";
@@ -7,10 +8,11 @@ import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
 import { hasNextStep, isTooEarly, NextStepButton } from "./BookingActions";
 import { PlateBadge, StatusBadge } from "./BookingBadges";
+import { BookingTimeline } from "./BookingTimeline";
 
 /** Shared by the column titles and the rows, so the columns line up. */
 const COLUMNS =
-  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_128px] sm:gap-x-3.5";
+  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_128px_40px] sm:gap-x-3.5";
 
 function ColumnTitles() {
   const { t } = useLang();
@@ -28,63 +30,82 @@ function ColumnTitles() {
 }
 
 function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onStatusChange }) {
+  const { t } = useLang();
   const { label: service } = requestOf(booking);
-  const problem = booking.inspection?.message?.trim();
   const canStep = hasNextStep(booking) && !isTooEarly(booking);
   return (
-    <li
-      className={cn(
-        "relative space-y-3 border-t px-5 py-4 transition-colors hover:bg-background sm:items-start sm:space-y-0",
-        COLUMNS,
-        selected && "bg-background",
-      )}
-    >
-      {/* The button's ::after covers the row, so a click anywhere on it opens the booking */}
-      <button
-        type="button"
-        onClick={onSelect}
-        aria-pressed={selected}
-        className="grid w-full cursor-pointer grid-cols-[52px_minmax(0,1fr)] gap-x-4 gap-y-2 text-left text-[15px] after:absolute after:inset-0 sm:contents"
+    <Collapsible asChild>
+      <li
+        className={cn(
+          "relative space-y-3 border-t px-5 py-4 sm:items-start sm:space-y-0",
+          COLUMNS,
+          // A bar marks the open booking and, lighter, the hovered one. A grey row would melt into
+          // the page when it is the only one.
+          "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
+          !selected &&
+            "before:scale-y-0 before:opacity-0 hover:before:scale-y-100 hover:before:opacity-20",
+        )}
       >
-        <span className="font-semibold tabular-nums">{booking.time}</span>
-        <span className="min-w-0 space-y-1.5">
-          <span className="block font-semibold">{`${booking.brand} ${booking.model}`}</span>
-          <PlateBadge value={booking.plate} />
-        </span>
-        <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
-          <span className="block">{customerLabel(booking.customerName, booking.phone)}</span>
-          {showBranch && (
-            <span className="block text-sm text-muted-foreground">{booking.branchName}</span>
-          )}
-        </span>
-        <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
-          <span className="block">
+        {/* The button's ::after covers the row, so a click anywhere on it opens the booking */}
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={selected}
+          className="grid w-full cursor-pointer grid-cols-[52px_minmax(0,1fr)] gap-x-4 gap-y-2 text-left text-[15px] after:absolute after:inset-0 sm:contents"
+        >
+          <span className="font-semibold tabular-nums">{booking.time}</span>
+          <span className="min-w-0 space-y-1.5">
+            <span className="block font-semibold">{`${booking.brand} ${booking.model}`}</span>
+            <PlateBadge value={booking.plate} />
+          </span>
+          <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
+            <span className="block">{customerLabel(booking.customerName, booking.phone)}</span>
+            {showBranch && (
+              <span className="block text-sm text-muted-foreground">{booking.branchName}</span>
+            )}
+          </span>
+          <span className="col-start-2 min-w-0 sm:col-start-auto">
             {service}
             {booking.promoCode && <span className="font-semibold"> · %</span>}
           </span>
-          {problem && <span className="line-clamp-3 text-sm text-muted-foreground">{problem}</span>}
-        </span>
-      </button>
-      {(showStatus || canStep) && (
-        <div className="flex flex-col items-start gap-2 pl-[68px] sm:pl-0">
-          {/* Long statuses wrap to stay inside the column */}
-          {showStatus && (
-            <StatusBadge
-              booking={booking}
-              className="h-auto min-h-7 shrink whitespace-normal py-1 leading-tight"
-            />
-          )}
-          {canStep && (
-            <NextStepButton
-              booking={booking}
-              onStatusChange={onStatusChange}
-              variant={booking.status === "pending" ? "default" : "secondary"}
-              className="relative z-10 w-full"
-            />
-          )}
-        </div>
-      )}
-    </li>
+        </button>
+        {(showStatus || canStep) && (
+          <div className="flex flex-col items-start gap-2 pl-[68px] sm:pl-0">
+            {/* Long statuses wrap to stay inside the column */}
+            {showStatus && (
+              <StatusBadge
+                booking={booking}
+                className="h-auto min-h-7 shrink whitespace-normal py-1 leading-tight"
+              />
+            )}
+            {canStep && (
+              <NextStepButton
+                booking={booking}
+                onStatusChange={onStatusChange}
+                variant={booking.status === "pending" ? "default" : "secondary"}
+                className="relative z-10 w-full"
+              />
+            )}
+          </div>
+        )}
+        <CollapsibleTrigger asChild>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={t("history.title")}
+            title={t("history.title")}
+            className="absolute right-3 top-2.5 z-10 !mt-0 size-10 text-muted-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground sm:relative sm:right-auto sm:top-0.5 sm:col-start-6 sm:row-start-1"
+          >
+            <Info className="!size-5" />
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent className="!mt-0 sm:col-span-full">
+          <div className="mt-4 rounded-xl bg-background p-4">
+            <BookingTimeline booking={booking} />
+          </div>
+        </CollapsibleContent>
+      </li>
+    </Collapsible>
   );
 }
 
@@ -99,7 +120,7 @@ export function BookingList({
 }) {
   const { lang } = useLang();
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-in space-y-6">
       {days.map(([day, bookings]) => (
         <Collapsible
           key={day}

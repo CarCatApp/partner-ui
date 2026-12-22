@@ -5,8 +5,7 @@ export const inputClass =
 /** Light red fill while a required field is empty. Pulse is the border after Complete is clicked. */
 export function emptyTone(empty, pulse) {
   if (!empty) return "";
-  const fill =
-    "!bg-red-50 !text-neutral-950 placeholder:!text-neutral-500 dark:!bg-red-950/45 dark:!text-red-50 dark:placeholder:!text-red-200/70";
+  const fill = "!bg-red-50 !text-neutral-950 placeholder:!text-neutral-500";
   return pulse ? `${fill} field-pulse` : fill;
 }
 

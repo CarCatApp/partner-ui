@@ -12,10 +12,10 @@ export function StatusBadge({ booking, className }) {
 }
 
 const CUSTOMER_TYPE = {
-  new: "bg-emerald-100 text-emerald-950 dark:bg-emerald-400/20 dark:text-emerald-50",
-  reactivated: "bg-sky-100 text-sky-950 dark:bg-sky-400/20 dark:text-sky-50",
-  old: "bg-amber-100 text-amber-950 dark:bg-amber-400/20 dark:text-amber-50",
-  failed: "bg-red-100 text-red-950 dark:bg-red-400/20 dark:text-red-50",
+  new: "bg-emerald-100 text-emerald-950",
+  reactivated: "bg-sky-100 text-sky-950",
+  old: "bg-amber-100 text-amber-950",
+  failed: "bg-red-100 text-red-950",
 };
 
 /** New, returning or won-back customer. Nothing when the API has no status ("-"). */

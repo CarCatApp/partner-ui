@@ -79,7 +79,7 @@ function StatusTabs({ value, counts, onChange }) {
           aria-pressed={tab === value}
           onClick={() => onChange(tab)}
           className={cn(
-            "bk-chip flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold",
+            "bk-chip flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors duration-200",
             tab === value ? `bk-active-${tab}` : `bk-${tab}`,
           )}
         >

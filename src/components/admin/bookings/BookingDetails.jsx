@@ -14,7 +14,6 @@ import { BookingActions } from "./BookingActions";
 import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
 import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
 import { BookingHistorySheet } from "./BookingHistorySheet";
-import { BookingTimeline } from "./BookingTimeline";
 import { CopyButton } from "./CopyButton";
 import { CustomerPhoto } from "./CustomerPhoto";
 
@@ -165,7 +164,7 @@ function Vehicle({ booking, onVinHistory }) {
         </>
       )}
       {facts.length > 0 && (
-        <Collapsible>
+        <Collapsible defaultOpen>
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-1.5 text-sm font-semibold">
             {t("bookings.carDetails")}
             <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
@@ -193,7 +192,7 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
   const close = () => setOpened(null);
 
   return (
-    <div className="space-y-5">
+    <div className="animate-fade-in space-y-5">
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge booking={booking} />
@@ -213,20 +212,16 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       <Vehicle booking={booking} onVinHistory={onVinHistory} />
       <Service booking={booking} />
       <Section>
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">{t("history.title")}</h3>
-          <div className="flex gap-2">
-            {canHaveReview(booking) && (
-              <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
-                {t("bookings.review")}
-              </Button>
-            )}
-            <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
-              {t("bookings.changes")}
+        <div className="flex gap-2">
+          {canHaveReview(booking) && (
+            <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
+              {t("bookings.review")}
             </Button>
-          </div>
+          )}
+          <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
+            {t("bookings.changes")}
+          </Button>
         </div>
-        <BookingTimeline booking={booking} />
       </Section>
 
       <BookingChatDialog

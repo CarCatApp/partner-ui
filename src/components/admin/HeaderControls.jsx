@@ -1,11 +1,8 @@
-import { Contrast, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLang } from "./LanguageProvider";
-import { useTheme } from "./ThemeProvider";
 
 const LANGUAGES = ["az", "en", "ru"];
-const THEME_ICONS = { light: Moon, dark: Contrast, red: Sun };
 
 export function LanguageSwitch({ className }) {
   const { lang, setLang, t } = useLang();
@@ -24,22 +21,5 @@ export function LanguageSwitch({ className }) {
         </Button>
       ))}
     </div>
-  );
-}
-
-export function ThemeToggle() {
-  const { theme, toggle } = useTheme();
-  const { t } = useLang();
-  const Icon = THEME_ICONS[theme] ?? Moon;
-  return (
-    <Button
-      size="icon"
-      variant="soft"
-      onClick={toggle}
-      aria-label={t("header.toggleTheme")}
-      className="shrink-0"
-    >
-      <Icon />
-    </Button>
   );
 }

@@ -28,7 +28,7 @@ import { WeekStrip } from "./WeekStrip";
 const MINUTE = 60_000;
 const TONE = {
   ok: "text-muted-foreground",
-  warn: "text-amber-700 dark:text-amber-400 [.red_&]:text-amber-400",
+  warn: "text-amber-700",
   bad: "text-destructive",
 };
 

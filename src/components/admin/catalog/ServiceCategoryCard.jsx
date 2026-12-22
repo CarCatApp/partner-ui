@@ -55,9 +55,7 @@ export function ServiceCategoryCard({
           <span
             className={cn(
               "mt-3 inline-flex rounded-full px-3 py-1 text-[12px] font-semibold",
-              active
-                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-                : "bg-muted text-muted-foreground",
+              active ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground",
             )}
           >
             {active ? statusOn : statusOff}

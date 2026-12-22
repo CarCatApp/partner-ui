@@ -6,15 +6,15 @@ import { cn } from "@/lib/utils";
 import { TIERS, addTierEntry, removeTierEntry, updateTierEntry } from "@/lib/service-lines";
 const TIER_STYLE = {
   simple: {
-    badge: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    badge: "bg-emerald-500/10 text-emerald-700",
     dot: "bg-emerald-500",
   },
   medium: {
-    badge: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    badge: "bg-amber-500/10 text-amber-700",
     dot: "bg-amber-500",
   },
   complex: {
-    badge: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+    badge: "bg-rose-500/10 text-rose-700",
     dot: "bg-rose-500",
   },
 };
