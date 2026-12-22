@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { bookingNumber } from "@/lib/booking-number";
 import { requestOf } from "@/lib/booking-request";
-import { addMinutes, formatDateLabel, weekdayLabel } from "@/lib/bookings/format";
 import { customerLabel } from "@/lib/customer-label";
 import { formatPhone, phoneLink } from "@/lib/phone";
 import { formatMileage } from "@/lib/vehicle-specs";
@@ -82,7 +81,7 @@ function Customer({ booking, onChat }) {
   const name = customerLabel(booking.customerName, booking.phone);
   const phone = phoneLink(booking.phone);
   return (
-    <Section>
+    <section className="space-y-3">
       <div className="flex items-center gap-3">
         <CustomerPhoto
           userId={booking.customerUserId}
@@ -130,7 +129,7 @@ function Customer({ booking, onChat }) {
           <MessageSquare />
         </Button>
       </div>
-    </Section>
+    </section>
   );
 }
 
@@ -188,13 +187,10 @@ function Vehicle({ booking, onVinHistory }) {
 }
 
 /** Everything about one booking, with its actions. Render with key={booking.id}. */
-export function BookingDetails({ booking, onStatusChange, onVinHistory, showBranch }) {
-  const { t, lang } = useLang();
+export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
+  const { t } = useLang();
   const [opened, setOpened] = useState(null);
   const close = () => setOpened(null);
-  const { label: service } = requestOf(booking);
-  const showMode = ["pending", "confirmed", "processing"].includes(booking.status);
-  const end = booking.time && addMinutes(booking.time, booking.minutes);
 
   return (
     <div className="space-y-5">
@@ -202,24 +198,6 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory, showBran
         <div className="flex items-center justify-between gap-3">
           <StatusBadge booking={booking} />
           <span className="text-sm text-muted-foreground">#{bookingNumber(booking)}</span>
-        </div>
-        <div>
-          <h2 className="text-[24px] font-bold leading-8 tracking-tight">
-            {weekdayLabel(booking.date, lang)}, {formatDateLabel(booking.date, lang)}
-          </h2>
-          <p className="text-lg font-semibold tabular-nums">
-            {[booking.time, end].filter(Boolean).join("–")}
-          </p>
-          <p className="mt-1 text-[15px] text-muted-foreground">
-            {[
-              service,
-              `${booking.minutes} ${t("bookings.minutes")}`,
-              showMode && t(booking.bookingMode === "instant" ? "mode.instant" : "mode.approval"),
-              showBranch && booking.branchName,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
         </div>
         <PromoBadge booking={booking} />
         {booking.cancelReason && (
@@ -230,8 +208,8 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory, showBran
         )}
       </header>
 
-      <BookingActions booking={booking} onStatusChange={onStatusChange} />
       <Customer booking={booking} onChat={() => setOpened("chat")} />
+      <BookingActions booking={booking} onStatusChange={onStatusChange} />
       <Vehicle booking={booking} onVinHistory={onVinHistory} />
       <Service booking={booking} />
       <Section>

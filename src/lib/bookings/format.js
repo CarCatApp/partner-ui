@@ -37,6 +37,18 @@ export function weekdayLabel(iso, lang = "en") {
   if (lang === "ru") return RU_WEEKDAYS[d.getDay()];
   return EN_WEEKDAYS[d.getDay()];
 }
+
+const WEEKDAY_NAMES = {
+  az: ["Bazar", "Bazar ertəsi", "Çərşənbə axşamı", "Çərşənbə", "Cümə axşamı", "Cümə", "Şənbə"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  ru: ["Воскресенье", "Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота"],
+};
+
+/** Full name of the weekday: "Çərşənbə axşamı". */
+export function weekdayName(iso, lang = "az") {
+  const d = partsOf(iso);
+  return d ? (WEEKDAY_NAMES[lang] ?? WEEKDAY_NAMES.az)[d.getDay()] : "";
+}
 export function parseDurationMin(d) {
   const h = d.match(/(\d+)\s*h/);
   const m = d.match(/(\d+)\s*m(?!in)/);

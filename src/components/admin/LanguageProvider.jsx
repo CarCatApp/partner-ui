@@ -218,8 +218,11 @@ const dict = {
     en: "Service completed",
     ru: "Услуга завершена",
   },
+  "bookings.col.time": { az: "Saat", en: "Time", ru: "Время" },
+  "bookings.col.car": { az: "Avtomobil", en: "Car", ru: "Автомобиль" },
+  "bookings.col.customer": { az: "Müştəri", en: "Customer", ru: "Клиент" },
+  "bookings.col.service": { az: "Xidmət", en: "Service", ru: "Услуга" },
   "bookings.details": { az: "Rezerv məlumatları", en: "Booking details", ru: "Данные записи" },
-  "bookings.minutes": { az: "dəq", en: "min", ru: "мин" },
   "bookings.package": { az: "Paket", en: "Package", ru: "Пакет" },
   "bookings.problem": {
     az: "Müştərinin təsvir etdiyi problem",
