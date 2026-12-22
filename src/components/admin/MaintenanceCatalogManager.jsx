@@ -20,19 +20,19 @@ export function MaintenanceCatalogManager() {
   return (
     <section className="glass space-y-4 rounded-2xl p-6">
       <div>
-        <h2 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+        <h2 className="text-xl font-bold tracking-tight text-foreground">
           {t("settings.brands.title")}
         </h2>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">{t("settings.brands.desc")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings.brands.desc")}</p>
       </div>
 
       <div className="relative max-w-xs">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={t("settings.brands.search")}
-          className="h-9 pl-8 text-[13px]"
+          className="pl-10"
         />
       </div>
 

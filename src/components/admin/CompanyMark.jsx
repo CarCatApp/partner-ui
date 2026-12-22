@@ -1,39 +1,16 @@
-import { useEffect, useState } from "react";
-import { Camera } from "lucide-react";
+import { Building2 } from "lucide-react";
 import { useStaffProfile } from "./StaffProfileProvider";
 
-/** Branch photo, then the partner logo, then a camera icon. Never a company logo. */
-export function CompanyMark({ className = "h-16 w-auto max-w-[240px]" }) {
-  const { profile, branchPhotoUrl, partnerPhotoUrl, logoReady } = useStaffProfile();
+/** Branch photo, then the partner logo, then a building icon. Never a company logo. */
+export function CompanyMark() {
+  const { branchPhotoUrl, partnerPhotoUrl } = useStaffProfile();
   const src = branchPhotoUrl || partnerPhotoUrl;
-  const [showFallback, setShowFallback] = useState(false);
-  useEffect(() => {
-    if (!logoReady || src) {
-      setShowFallback(false);
-      return undefined;
-    }
-    const timer = setTimeout(() => setShowFallback(true), 700);
-    return () => clearTimeout(timer);
-  }, [logoReady, src]);
-  if (!logoReady || (!src && !showFallback)) {
-    return <span className="inline-block h-16 w-16 shrink-0" aria-hidden />;
-  }
-  if (!src) {
-    return (
-      <span
-        className="grid h-16 w-16 shrink-0 place-items-center rounded-md border border-border bg-muted text-muted-foreground"
-        aria-hidden
-      >
-        <Camera className="h-6 w-6" />
-      </span>
-    );
+  if (src) {
+    return <img src={src} alt="" className="size-10 shrink-0 rounded-lg object-contain" />;
   }
   return (
-    <img
-      src={src}
-      alt={profile?.name || ""}
-      className={`${className} object-contain select-none`}
-      draggable={false}
-    />
+    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-background text-muted-foreground">
+      <Building2 className="size-5" />
+    </span>
   );
 }

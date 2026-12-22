@@ -46,12 +46,7 @@ function parsePrice(text) {
 
 function SavePricesButton({ lang, disabled, needsPrices, saving, onClick }) {
   const button = (
-    <Button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="h-10 w-full rounded-xl text-[13px] font-semibold"
-    >
+    <Button type="button" disabled={disabled} onClick={onClick} size="lg" className="w-full">
       {saving
         ? uiText(lang, "Saxlanır...", "Saving...", "Сохранение...")
         : uiText(lang, "Saxla", "Save", "Сохранить")}
@@ -63,7 +58,7 @@ function SavePricesButton({ lang, disabled, needsPrices, saving, onClick }) {
       <TooltipTrigger asChild>
         <span
           tabIndex={0}
-          className="inline-flex w-full cursor-not-allowed rounded-xl outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="inline-flex w-full cursor-not-allowed rounded-full outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {button}
         </span>
@@ -77,18 +72,10 @@ function SavePricesButton({ lang, disabled, needsPrices, saving, onClick }) {
 
 function TierHead({ tier, lang }) {
   const Icon = tier.icon;
-  const top = tier.id === "complex";
   return (
-    <div
-      className={cn(
-        "flex h-20 items-center justify-center gap-1.5 rounded-2xl border px-3 py-3 text-center",
-        top
-          ? "border-primary/40 bg-primary/5 text-primary ring-1 ring-primary/20"
-          : "border-border bg-card text-card-foreground",
-      )}
-    >
-      <Icon className={cn("size-4", top ? "text-primary" : "text-muted-foreground")} />
-      <span className="max-w-[110px] text-[13px] font-semibold leading-tight tracking-[-0.01em]">
+    <div className="flex h-16 items-center justify-center gap-2 rounded-lg bg-background px-3 text-center">
+      <Icon className="size-4 text-muted-foreground" />
+      <span className="max-w-[110px] text-sm font-semibold leading-tight">
         {uiText(lang, tier.az, tier.en, tier.ru)}
       </span>
     </div>
@@ -128,7 +115,8 @@ export function IndividualCare() {
   }
 
   function activeOf(service) {
-    if (Object.prototype.hasOwnProperty.call(activeDraft, service.id)) return activeDraft[service.id];
+    if (Object.prototype.hasOwnProperty.call(activeDraft, service.id))
+      return activeDraft[service.id];
     return service.active === true;
   }
 
@@ -167,7 +155,9 @@ export function IndividualCare() {
     const prices = {};
     for (const service of targets) {
       if (needsPrices(service)) {
-        setError(uiText(lang, "3 qiyməti də əlavə edin", "Add all 3 prices", "Добавьте все 3 цены"));
+        setError(
+          uiText(lang, "3 qiyməti də əlavə edin", "Add all 3 prices", "Добавьте все 3 цены"),
+        );
         return;
       }
       const row = {};
@@ -195,12 +185,20 @@ export function IndividualCare() {
       for (const service of targets) {
         let saved = service;
         if (activeOf(service) !== (service.active === true)) {
-          saved = { ...saved, ...(await setIndividualServiceActive(service.id, activeOf(service))) };
+          saved = {
+            ...saved,
+            ...(await setIndividualServiceActive(service.id, activeOf(service))),
+          };
         }
         if (pricesDirty(service)) {
-          saved = { ...saved, ...(await updateIndividualServicePrices(service.id, prices[service.id])) };
+          saved = {
+            ...saved,
+            ...(await updateIndividualServicePrices(service.id, prices[service.id])),
+          };
         }
-        nextServices = nextServices.map((row) => (row.id === service.id ? { ...row, ...saved } : row));
+        nextServices = nextServices.map((row) =>
+          row.id === service.id ? { ...row, ...saved } : row,
+        );
       }
       setServices(nextServices);
       setDrafts({});
@@ -222,7 +220,7 @@ export function IndividualCare() {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <section className="overflow-x-auto">
+      <section className="glass overflow-x-auto rounded-2xl p-4 sm:p-6">
         <table className="w-full min-w-[760px] table-fixed border-collapse">
           <colgroup>
             <col className="w-[40%]" />
@@ -233,7 +231,7 @@ export function IndividualCare() {
           <thead>
             <tr>
               <th className="pb-4 pr-4 align-bottom text-left">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+                <span className="text-[13px] font-medium text-muted-foreground">
                   {uiText(lang, "Xidmətlər", "Services", "Услуги")}
                 </span>
               </th>
@@ -249,11 +247,8 @@ export function IndividualCare() {
               const title = catalogText(service.title, lang);
               const on = activeOf(service);
               return (
-                <tr
-                  key={service.id}
-                  className="border-b border-border/60 last:border-b-0 hover:bg-muted/25"
-                >
-                  <td className="py-2.5 pr-4 pl-3 text-[13px] leading-snug">
+                <tr key={service.id} className="border-b border-border last:border-b-0">
+                  <td className="py-2.5 pr-4 pl-3 text-sm leading-snug">
                     <div className="flex items-center gap-2.5">
                       <Switch
                         checked={on}
@@ -261,7 +256,7 @@ export function IndividualCare() {
                         onCheckedChange={(value) => toggleActive(service, value)}
                         aria-label={`${title} — ${uiText(lang, "aktivləşdir", "activate", "активировать")}`}
                       />
-                      <span className="inline-flex h-6 min-w-[38px] shrink-0 items-center justify-center rounded-md border border-border bg-muted px-1.5 font-mono text-[11px] font-semibold tracking-[0.04em] text-foreground">
+                      <span className="inline-flex h-6 min-w-[38px] shrink-0 items-center justify-center rounded-full bg-background px-2 text-[12px] font-semibold text-foreground">
                         {service.code}
                       </span>
                       <span
@@ -285,10 +280,7 @@ export function IndividualCare() {
                           placeholder="0"
                           onChange={(e) => editPrice(service, tier.field, e.target.value)}
                           aria-label={`${title} — ${uiText(lang, tier.az, tier.en, tier.ru)}`}
-                          className={cn(
-                            "h-10 rounded-xl border-input bg-background pr-7 text-right text-[15px] font-semibold tabular-nums tracking-[-0.02em] text-foreground",
-                            tier.id === "complex" && "text-primary",
-                          )}
+                          className="pr-8 text-right font-semibold tabular-nums"
                         />
                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
                           ₼
@@ -301,10 +293,14 @@ export function IndividualCare() {
             })}
           </tbody>
         </table>
-        <div className="sticky bottom-0 mt-4 bg-background/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 mt-4 bg-card py-3">
           <SavePricesButton
             lang={lang}
-            disabled={!services.some(rowDirty) || services.some((row) => rowDirty(row) && needsPrices(row)) || saving}
+            disabled={
+              !services.some(rowDirty) ||
+              services.some((row) => rowDirty(row) && needsPrices(row)) ||
+              saving
+            }
             needsPrices={services.some((row) => rowDirty(row) && needsPrices(row))}
             saving={saving}
             onClick={saveAll}

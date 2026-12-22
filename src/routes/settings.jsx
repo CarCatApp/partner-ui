@@ -4,6 +4,8 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 import { MaintenanceCatalogManager } from "@/components/admin/MaintenanceCatalogManager";
 import { ServicedGoodsManager } from "@/components/admin/ServicedGoodsManager";
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
+import { useLang } from "@/components/admin/LanguageProvider";
+import { PageHeader } from "@/components/admin/PageHeader";
 import { ProfileCard } from "@/components/admin/settings/ProfileCard";
 import { AboutServiceCard } from "@/components/admin/settings/AboutServiceCard";
 export const Route = createFileRoute("/settings")({
@@ -20,12 +22,14 @@ export const Route = createFileRoute("/settings")({
   component: SettingsPage,
 });
 function SettingsBody() {
+  const { t } = useLang();
   const { reload } = useStaffProfile();
   useEffect(() => {
     reload().catch(() => {});
   }, [reload]);
   return (
-    <div className="max-w-[980px] space-y-6">
+    <div className="max-w-[980px] space-y-5">
+      <PageHeader title={t("sidebar.settings")} />
       <ProfileCard />
       <AboutServiceCard />
       <MaintenanceCatalogManager />

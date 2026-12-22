@@ -1,5 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Building2, Check } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { fetchChatInbox } from "@/lib/booking-chat";
 import {
   clearHeadScopeBranchId,
@@ -7,8 +14,6 @@ import {
   readHeadScopeBranchIds,
   saveHeadScopeBranchIds,
 } from "@/lib/auth";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import { useLang } from "./LanguageProvider";
 
 const EMPTY = {
@@ -112,89 +117,52 @@ export function HeadScopeProvider({ children }) {
   return <HeadScopeContext.Provider value={value}>{children}</HeadScopeContext.Provider>;
 }
 
-export function HeadBranchBar() {
+/** Head admin's branch filter for the top bar. */
+export function HeadBranchPicker() {
   const { t } = useLang();
   const { branchIds, branches, ready, setBranchIds } = useHeadScope();
-  const [open, setOpen] = useState(false);
-  if (!isHeadAdmin()) return null;
   const selected = new Set(branchIds.map(Number));
-  const allOn = branchIds.length === 0;
   const label =
-    branchIds.length === 0
+    selected.size === 0
       ? t("headScope.all")
-      : branchIds.length === 1
-        ? branches.find((row) => Number(row.id) === Number(branchIds[0]))?.name || "…"
-        : t("headScope.count").replace("{n}", String(branchIds.length));
+      : selected.size === 1
+        ? branches.find((row) => selected.has(Number(row.id)))?.name || "…"
+        : t("headScope.count").replace("{n}", String(selected.size));
 
   function toggle(id) {
     const next = new Set(selected);
-    if (next.has(Number(id))) next.delete(Number(id));
-    else next.add(Number(id));
+    if (!next.delete(id)) next.add(id);
     setBranchIds([...next]);
   }
 
   return (
-    <div className="border-t border-border">
-      <div className="mx-auto flex w-full max-w-[1760px] items-center gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
-        <span className="shrink-0 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">
-          {t("headScope.branch")}
-        </span>
-        <div className="w-full min-w-0 max-w-[20rem]">
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                disabled={!ready}
-                aria-label={t("headScope.branch")}
-                title={label}
-                className="flex h-10 w-full min-w-0 items-center gap-2 rounded-full border border-border bg-background px-3 text-left text-[13px] font-semibold text-foreground hover:bg-accent disabled:opacity-60"
-              >
-                <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1 truncate">{label}</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-[20rem] rounded-2xl border-border bg-popover p-2 text-popover-foreground"
-            >
-              <button
-                type="button"
-                onClick={() => setBranchIds([])}
-                className={cn(
-                  "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-foreground hover:bg-accent",
-                  allOn && "bg-muted",
-                )}
-              >
-                <span className="grid h-4 w-4 place-items-center rounded border border-border bg-background">
-                  {allOn ? <Check className="h-3 w-3 text-foreground" /> : null}
-                </span>
-                {t("headScope.all")}
-              </button>
-              <div className="mt-1 max-h-72 overflow-y-auto">
-                {branches.map((branch) => {
-                  const on = selected.has(Number(branch.id));
-                  return (
-                    <button
-                      key={branch.id}
-                      type="button"
-                      onClick={() => toggle(branch.id)}
-                      className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-foreground hover:bg-accent",
-                        on && "bg-muted",
-                      )}
-                    >
-                      <span className="grid h-4 w-4 place-items-center rounded border border-border bg-background">
-                        {on ? <Check className="h-3 w-3 text-foreground" /> : null}
-                      </span>
-                      <span className="min-w-0 truncate">{branch.name || "—"}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
-      </div>
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="soft" disabled={!ready} title={label} className="min-w-0 max-w-80">
+          <span className="font-normal text-muted-foreground">{t("headScope.branch")}</span>
+          <span className="truncate">{label}</span>
+          <ChevronDown />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-96 w-72">
+        <DropdownMenuCheckboxItem
+          checked={selected.size === 0}
+          onSelect={(event) => event.preventDefault()}
+          onCheckedChange={() => setBranchIds([])}
+        >
+          {t("headScope.all")}
+        </DropdownMenuCheckboxItem>
+        {branches.map((branch) => (
+          <DropdownMenuCheckboxItem
+            key={branch.id}
+            checked={selected.has(Number(branch.id))}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={() => toggle(Number(branch.id))}
+          >
+            {branch.name || "—"}
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

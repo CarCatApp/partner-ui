@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useLang } from "@/components/admin/LanguageProvider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   BookingModeSection,
@@ -20,6 +21,7 @@ import {
 } from "./generator/sections";
 import { useSlotForm } from "./generator/useSlotForm";
 export function SlotGeneratorSheet({ onCreated }) {
+  const { t } = useLang();
   const [open, setOpen] = useState(false);
   const form = useSlotForm(() => {
     setOpen(false);
@@ -28,9 +30,9 @@ export function SlotGeneratorSheet({ onCreated }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button size="lg" className="rounded-xl">
-          <Plus className="mr-1.5 h-4 w-4" />
-          Slot Yarat
+        <Button size="lg">
+          <Plus />
+          {t("slots.add")}
         </Button>
       </SheetTrigger>
 
@@ -39,9 +41,7 @@ export function SlotGeneratorSheet({ onCreated }) {
         className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-[520px]"
       >
         <SheetHeader className="border-b border-border px-5 py-4 text-left">
-          <SheetTitle className="text-[18px] font-extrabold tracking-tight">
-            Slot yaratma
-          </SheetTitle>
+          <SheetTitle className="text-[18px] font-bold tracking-tight">Slot yaratma</SheetTitle>
           <SheetDescription className="text-[12.5px]">
             Xidmət növü, tarix aralığı, iş saatları və həftəsonu qaydalarını təyin edin.
           </SheetDescription>
@@ -61,9 +61,14 @@ export function SlotGeneratorSheet({ onCreated }) {
           </div>
         </TooltipProvider>
 
-        <div className="sticky bottom-0 space-y-2 border-t border-border bg-background px-5 py-4">
+        <div className="sticky bottom-0 space-y-2 border-t border-border bg-card px-5 py-4">
           {form.error && <p className="text-[12px] font-medium text-destructive">{form.error}</p>}
-          <Button className="w-full" size="lg" onClick={form.submit} disabled={!!form.error || form.saving}>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={form.submit}
+            disabled={!!form.error || form.saving}
+          >
             Slotları Yarat
           </Button>
         </div>

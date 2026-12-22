@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { isHeadAdmin } from "@/lib/auth";
+import { mapBooking } from "@/lib/bookings/booking";
+import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
+import {
+  acceptStaffBooking,
+  completeStaffBooking,
+  fetchHeadBookings,
+  fetchStaffBookings,
+  fetchStaffNotes,
+  noShowStaffBooking,
+  rejectStaffBooking,
+  returnReadyStaffBooking,
+  startProcessingStaffBooking,
+} from "@/lib/staff-catalog";
+import { useHeadScope } from "../HeadBranchScope";
+import { useStaffProfile } from "../StaffProfileProvider";
+
+const CHANGE_STATUS = {
+  confirmed: acceptStaffBooking,
+  canceled: rejectStaffBooking,
+  processing: startProcessingStaffBooking,
+  ready: returnReadyStaffBooking,
+  completed: completeStaffBooking,
+  no_show: noShowStaffBooking,
+};
+
+const showError = (err) => toast.error(err instanceof Error ? err.message : "");
+
+/** Bookings of the current branch, or of every branch in the head admin's filter. */
+export function useBookings() {
+  const head = isHeadAdmin();
+  const { profile } = useStaffProfile();
+  const scope = useHeadScope();
+  const manyBranches = head && scope.branchIds.length !== 1;
+  const branchId = head ? scope.branchIds[0] : profile?.branchId;
+  const branchKey = head ? scope.branchIds.join() : "";
+  const waiting = head && !scope.ready;
+  const [bookings, setBookings] = useState(null);
+  const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((n) => n + 1), []);
+
+  useEffect(() => setBookings(null), [branchKey]);
+  useEffect(() => subscribeBookingRefresh(refresh), [refresh]);
+  useEffect(() => {
+    if (waiting) return undefined;
+    let alive = true;
+    const request = manyBranches
+      ? fetchHeadBookings({ status: "all", page: 1 })
+      : fetchStaffBookings(branchId);
+    request
+      .then((body) => {
+        if (!alive) return;
+        const picked = manyBranches && branchKey ? branchKey.split(",").map(Number) : null;
+        setBookings(
+          (body?.items ?? [])
+            .filter((row) => row.day && (!picked || picked.includes(Number(row.branchId))))
+            .map(mapBooking),
+        );
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setBookings([]);
+        showError(err);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [waiting, manyBranches, branchId, branchKey, version]);
+
+  /** Resolves true on success, so a dialog can stay open (and keep its form) on an API error. */
+  const changeStatus = async (id, status, payload) => {
+    try {
+      await CHANGE_STATUS[status](id, payload);
+      refresh();
+      return true;
+    } catch (err) {
+      showError(err);
+      return false;
+    }
+  };
+
+  return { bookings, changeStatus, manyBranches };
+}
+
+/** Reasons the branch can pick from. `kind` is "reject" or "no_show". */
+export function useStaffNotes(kind) {
+  const { profile } = useStaffProfile();
+  const [notes, setNotes] = useState([]);
+  useEffect(() => {
+    fetchStaffNotes(kind)
+      .then((body) => setNotes(body?.items ?? []))
+      .catch(() => setNotes([]));
+  }, [kind, profile?.branchId]);
+  return notes;
+}

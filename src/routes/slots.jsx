@@ -4,13 +4,12 @@ import { SlotsPage } from "@/components/admin/slots/SlotsPage";
 export const Route = createFileRoute("/slots")({
   head: () => ({
     meta: [
-      { title: "Onlayn rezervasiya — CarCat" },
+      { title: "Vaxt slotları — CarCat" },
       {
         name: "description",
-        content:
-          "Xidmətlər üzrə servis slotları yaradın, filtrləyin və bağlayın.",
+        content: "Xidmətlər üzrə servis slotları yaradın, filtrləyin və bağlayın.",
       },
-      { property: "og:title", content: "Onlayn rezervasiya — CarCat" },
+      { property: "og:title", content: "Vaxt slotları — CarCat" },
       {
         property: "og:description",
         content: "Servis mərkəzi üçün slot generasiyası və tutum idarəetməsi.",

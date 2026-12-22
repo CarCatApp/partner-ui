@@ -1,21 +1,181 @@
+import { useEffect, useState } from "react";
+import { TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
+import { useLang } from "@/components/admin/LanguageProvider";
+import { PageHeader } from "@/components/admin/PageHeader";
+import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
+import { formatDateLabel, weekdayLabel } from "@/lib/bookings/format";
+import { subscribeCarePackages } from "@/lib/care-packages";
+import { subscribeIndividualServices } from "@/lib/individual-services";
+import { isoDate } from "@/lib/slots/time";
+import {
+  changeStaffSlotCapacity,
+  deleteStaffCalendar,
+  deleteStaffSlotsFromToday,
+  setStaffSlotDayHidden,
+  setStaffSlotHidden,
+} from "@/lib/staff-catalog";
+import { cn } from "@/lib/utils";
+import { coverageOf, slotDaysByService } from "./coverage";
+import { DayActions } from "./DayActions";
+import { serviceLabel } from "./labels";
+import { ServicePicker } from "./ServicePicker";
 import { SlotGeneratorSheet } from "./SlotGeneratorSheet";
-import { SlotsBoard } from "./SlotsBoard";
-export function SlotsPage() {
-  return (
-    <div className="w-full space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1.5">
-          <h1 className="text-[22px] font-extrabold tracking-tight sm:text-[28px]">
-            Onlayn rezervasiya
-          </h1>
-          <p className="text-[13px] text-muted-foreground">
-            Xidmət üzrə slotları yaradın və tutumu idarə edin.
-          </p>
-        </div>
-        <SlotGeneratorSheet />
-      </header>
+import { SlotRow } from "./SlotRow";
+import { useDaySlots, useSlotChange, useSlotCoverage } from "./useSlots";
+import { WeekStrip } from "./WeekStrip";
 
-      <SlotsBoard />
+const MINUTE = 60_000;
+const TONE = {
+  ok: "text-muted-foreground",
+  warn: "text-amber-700 dark:text-amber-400 [.red_&]:text-amber-400",
+  bad: "text-destructive",
+};
+
+/** Service id in the shape the day and delete requests take. */
+function targetOf(serviceId) {
+  const [kind, id] = serviceId.split(":");
+  if (kind === "pkg") return { packageId: Number(id) };
+  if (kind === "svc") return { individualServiceId: Number(id) };
+  return { repairInspection: true };
+}
+
+/** Packages first, then single services by name. */
+function byKindAndName(a, b) {
+  const packagesFirst = Number(b.startsWith("pkg:")) - Number(a.startsWith("pkg:"));
+  return packagesFirst || serviceLabel(a).localeCompare(serviceLabel(b), "az");
+}
+
+/** Selected day. A page left open overnight moves to the new today. */
+function useDay() {
+  const [date, setDate] = useState(() => isoDate(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const today = isoDate(new Date());
+      setDate((day) => (day < today ? today : day));
+    }, MINUTE);
+    return () => clearInterval(timer);
+  }, []);
+  return [date, setDate];
+}
+
+/** Service names load on their own, so redraw when they arrive. */
+function useServiceNames() {
+  const [, redraw] = useState(0);
+  useEffect(() => subscribeIndividualServices(() => redraw((n) => n + 1)), []);
+  useEffect(() => subscribeCarePackages(() => redraw((n) => n + 1)), []);
+}
+
+function CoverageNote({ days }) {
+  const { t, lang } = useLang();
+  const { lastDate, tone } = coverageOf(days);
+  return (
+    <p className={cn("flex items-center gap-2 text-sm font-medium", TONE[tone])}>
+      {tone !== "ok" && <TriangleAlert className="size-4 shrink-0" />}
+      {lastDate
+        ? t("slots.runOut").replace("{date}", formatDateLabel(lastDate, lang))
+        : t("slots.noneLeft")}
+    </p>
+  );
+}
+
+export function SlotsPage() {
+  useServiceNames();
+  const { t, lang } = useLang();
+  const { profile } = useStaffProfile();
+  const [date, setDate] = useDay();
+  const [picked, setPicked] = useState(null);
+  const slots = useDaySlots(date);
+  const coverage = useSlotCoverage();
+  const { busy, change } = useSlotChange();
+  const branchId = profile?.branchId;
+
+  const loading = !slots || !coverage;
+  const slotDays = slotDaysByService(coverage ?? []);
+  const routineIds = Object.keys(slotDays)
+    .filter((id) => id !== "repair")
+    .sort(byKindAndName);
+  const known = picked === "repair" || routineIds.includes(picked);
+  const serviceId = known ? picked : (routineIds[0] ?? "repair");
+  const serviceName = serviceLabel(serviceId, lang);
+  const target = targetOf(serviceId);
+
+  const daySlots = (loading ? [] : slots)
+    .filter((slot) => slot.date === date && slot.serviceId === serviceId)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const dayClosed = daySlots.length > 0 && daySlots.every((slot) => slot.dayHidden);
+  const calendarId = daySlots.find((slot) => slot.calendarId != null)?.calendarId;
+  const total = (key) => daySlots.reduce((sum, slot) => sum + slot[key], 0);
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title={t("sidebar.slots")} lead={t("slots.lead")}>
+        <SlotGeneratorSheet />
+      </PageHeader>
+
+      {coverage && (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <ServicePicker value={serviceId} routineIds={routineIds} onChange={setPicked} />
+          <CoverageNote days={slotDays[serviceId]} />
+        </div>
+      )}
+
+      <WeekStrip date={date} onDateChange={setDate} slotDays={slotDays[serviceId] ?? []} />
+
+      <section className="glass rounded-2xl p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3 pb-3 pt-1">
+          <h2 className="text-xl font-bold tracking-tight">
+            {weekdayLabel(date, lang)}, {formatDateLabel(date, lang)}{" "}
+            {daySlots.length > 0 && (
+              <span className="text-[15px] font-normal text-muted-foreground">
+                {t("slots.booked")
+                  .replace("{n}", total("booked"))
+                  .replace("{total}", total("capacity"))}
+              </span>
+            )}
+          </h2>
+          <DayActions
+            serviceName={serviceName}
+            dateLabel={formatDateLabel(date, lang)}
+            dayClosed={dayClosed}
+            disabled={busy || daySlots.length === 0}
+            canDelete={calendarId != null}
+            onToggleDay={() =>
+              change(() =>
+                setStaffSlotDayHidden({ day: date, branchId, hidden: !dayClosed, ...target }),
+              )
+            }
+            onDeleteDay={() =>
+              change(async () => {
+                await deleteStaffCalendar(calendarId, target);
+                toast.success(t("slots.deleted"));
+              })
+            }
+            onDeleteAll={() =>
+              change(async () => {
+                const body = await deleteStaffSlotsFromToday(target, branchId);
+                if (body?.message) toast.success(body.message);
+              })
+            }
+          />
+        </div>
+        {daySlots.length > 0 ? (
+          <ul>
+            {daySlots.map((slot) => (
+              <SlotRow
+                key={slot.id}
+                slot={slot}
+                onCapacity={(delta) => change(() => changeStaffSlotCapacity(slot.id, delta))}
+                onToggle={(open) => change(() => setStaffSlotHidden(slot.id, !open))}
+              />
+            ))}
+          </ul>
+        ) : (
+          <p className="border-t border-border px-6 py-16 text-center text-[15px] text-muted-foreground">
+            {t(loading ? "bookings.loading" : "slots.empty")}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

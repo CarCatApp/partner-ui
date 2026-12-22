@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { useLang } from "@/components/admin/LanguageProvider";
+import { PageHeader } from "@/components/admin/PageHeader";
 import { ServiceCategoryCard } from "@/components/admin/catalog/ServiceCategoryCard";
 import { RoutineCategoryDetail } from "@/components/admin/catalog/RoutineCategoryDetail";
 import { catalogText, categoryLook, REPAIR_DIAGNOSTICS, uiText } from "@/lib/service-categories";
-import { fetchCatalogCategories, fetchCategoryIcon, toggleCatalogCategory } from "@/lib/staff-catalog";
+import {
+  fetchCatalogCategories,
+  fetchCategoryIcon,
+  toggleCatalogCategory,
+} from "@/lib/staff-catalog";
 
 const UI = {
   on: { az: "Aktiv", en: "Active", ru: "Активно" },
@@ -133,24 +138,15 @@ function CatalogPage() {
             />
           ) : (
             <>
-              <header className="space-y-1.5">
-                <h1 className="text-[22px] font-extrabold tracking-tight sm:text-[28px]">
-                  {uiText(
-                    lang,
-                    "Xidmətlər",
-                    "Services",
-                    "Услуги",
-                  )}
-                </h1>
-                <p className="text-[13px] text-muted-foreground">
-                  {uiText(
-                    lang,
-                    "Servis istiqamətlərini aktivləşdirin və dövri qulluq paketlərini idarə edin.",
-                    "Activate service lines and manage routine care packages.",
-                    "Включайте направления сервиса и управляйте пакетами планового обслуживания.",
-                  )}
-                </p>
-              </header>
+              <PageHeader
+                title={uiText(lang, "Xidmətlər", "Services", "Услуги")}
+                lead={uiText(
+                  lang,
+                  "Servis istiqamətlərini aktivləşdirin və dövri qulluq paketlərini idarə edin.",
+                  "Activate service lines and manage routine care packages.",
+                  "Включайте направления сервиса и управляйте пакетами планового обслуживания.",
+                )}
+              />
               {error ? <p className="text-[13px] font-medium text-destructive">{error}</p> : null}
 
               <div className="grid items-stretch gap-5 sm:grid-cols-2">
@@ -166,8 +162,6 @@ function CatalogPage() {
                       iconSrc={icons[row.id]}
                       Icon={look.Icon}
                       chip={look.chip}
-                      cardBg={look.cardBg}
-                      ring={look.ring}
                       statusOn={ui(lang, UI.on)}
                       statusOff={ui(lang, UI.off)}
                       openLabel={ui(lang, UI.open)}

@@ -7,7 +7,7 @@ import { subscribeIndividualServices } from "@/lib/individual-services";
 import { catalogText } from "@/lib/service-categories";
 import { fetchCatalogCategories, generateStaffSlots } from "@/lib/staff-catalog";
 import { notifySlotsChanged } from "@/lib/slots/refresh";
-import { addDays, isoDate, toMin } from "@/lib/slots/store";
+import { addDays, isoDate, toMin } from "@/lib/slots/time";
 
 function useIndividualServices() {
   const [services, setServices] = useState([]);
@@ -54,16 +54,20 @@ export function useRoutineOptions() {
   const services = useIndividualServices();
   const packages = useCarePackages();
   return useMemo(() => {
-    const packageOptions = packages.filter((row) => row.active).map((p) => ({
-      key: `pkg:${p.id}`,
-      label: p.name,
-      group: "package",
-    }));
-    const serviceOptions = services.filter((row) => row.active).map((row) => ({
-      key: `svc:${row.id}`,
-      label: catalogText(row.title, lang),
-      group: "service",
-    }));
+    const packageOptions = packages
+      .filter((row) => row.active)
+      .map((p) => ({
+        key: `pkg:${p.id}`,
+        label: p.name,
+        group: "package",
+      }));
+    const serviceOptions = services
+      .filter((row) => row.active)
+      .map((row) => ({
+        key: `svc:${row.id}`,
+        label: catalogText(row.title, lang),
+        group: "service",
+      }));
     return [...packageOptions, ...serviceOptions];
   }, [packages, services, lang]);
 }

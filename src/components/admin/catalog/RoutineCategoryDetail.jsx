@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ServicePackages } from "@/components/admin/ServicePackages";
 import { IndividualCare } from "@/components/admin/IndividualCare";
+import { PageHeader } from "@/components/admin/PageHeader";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { uiText } from "@/lib/service-categories";
 
@@ -12,30 +14,22 @@ export function RoutineCategoryDetail({ category, az, title, description, onBack
 
   return (
     <>
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
+      <Button variant="ghost" className="-ml-4 text-muted-foreground" onClick={onBack}>
+        <ArrowLeft />
         {uiText(lang, "Xidmətlər", "Services", "Услуги")}
-      </button>
+      </Button>
 
-      <header className="space-y-2">
-        <h1 className="text-[22px] font-extrabold tracking-tight sm:text-[28px]">
-          {title ?? (az ? category.az : category.en)}
-        </h1>
-        <p className="max-w-[640px] text-[13px] leading-relaxed text-muted-foreground">
-          {description ?? (az ? category.descAz : category.descEn)}
-        </p>
-      </header>
+      <PageHeader
+        title={title ?? (az ? category.az : category.en)}
+        lead={description ?? (az ? category.descAz : category.descEn)}
+      />
 
       <Tabs value={sub} onValueChange={setSub} className="w-full">
-        <TabsList className="h-11 w-full max-w-[560px] rounded-xl p-1">
-          <TabsTrigger value="packages" className="flex-1 rounded-lg text-[13px]">
+        <TabsList className="max-w-full">
+          <TabsTrigger value="packages">
             {uiText(lang, "Paketlər", "Packages", "Пакеты")}
           </TabsTrigger>
-          <TabsTrigger value="individual" className="flex-1 rounded-lg text-[13px]">
+          <TabsTrigger value="individual">
             {uiText(
               lang,
               "Fərdi dövri qulluq xidmətləri",

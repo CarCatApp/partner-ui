@@ -1,4 +1,4 @@
-import { slotCode } from "@/lib/slots/store";
+import { slotCode } from "@/lib/slots/time";
 
 /** Real booking ref when the API sent one. Otherwise the code printed on older rows. */
 export function bookingNumber(booking) {
