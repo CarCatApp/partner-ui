@@ -165,7 +165,7 @@ function Vehicle({ booking, onVinHistory }) {
         </>
       )}
       {facts.length > 0 && (
-        <Collapsible>
+        <Collapsible defaultOpen>
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-1.5 text-sm font-semibold">
             {t("bookings.carDetails")}
             <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
