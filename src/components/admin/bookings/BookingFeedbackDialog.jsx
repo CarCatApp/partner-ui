@@ -11,6 +11,7 @@ import { fetchStaffBookingFeedback } from "@/lib/staff-catalog";
 import { bookingNumber } from "@/lib/booking-number";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
+import { FeedbackSkeleton } from "../Skeletons";
 
 export function BookingFeedbackDialog({ booking, onOpenChange }) {
   const { t } = useLang();
@@ -54,7 +55,7 @@ export function BookingFeedbackDialog({ booking, onOpenChange }) {
           </DialogDescription>
         </DialogHeader>
 
-        {loading && <p className="text-[13px] text-muted-foreground">{t("feedback.loading")}</p>}
+        {loading && <FeedbackSkeleton label={t("feedback.loading")} count={1} />}
         {error && <p className="text-[13px] text-destructive">{error}</p>}
 
         {!loading && !error && row && !row.bookingFeedbackId && (

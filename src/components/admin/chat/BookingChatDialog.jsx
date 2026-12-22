@@ -25,6 +25,7 @@ import {
   serverMessageId,
 } from "@/components/admin/chat/chat-parts";
 import { useBookingConversation } from "@/components/admin/chat/useBookingConversation";
+import { MessagesSkeleton, TimesSkeleton } from "../Skeletons";
 
 function statusLabel(status, t) {
   const value = String(status || "").toLowerCase();
@@ -149,7 +150,7 @@ export function BookingChatDialog({
               </button>
             </div>
             {chat.offerLoading ? (
-              <p className="text-[12px] text-muted-foreground">{t("chat.loading")}</p>
+              <TimesSkeleton label={t("chat.loading")} />
             ) : chat.offerDays.length === 0 ? (
               <p className="text-[12px] text-muted-foreground">{t("chat.noSlots")}</p>
             ) : (
@@ -193,7 +194,7 @@ export function BookingChatDialog({
 
         <div className="flex h-[46vh] min-h-[260px] flex-col gap-2.5 overflow-y-auto bg-background px-5 py-4">
           {chat.loading ? (
-            <p className="m-auto text-[12.5px] text-muted-foreground">{t("chat.loading")}</p>
+            <MessagesSkeleton label={t("chat.loading")} />
           ) : chat.messages.length === 0 && !chat.peerTyping ? (
             <div className="m-auto max-w-[280px] text-center">
               <span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl border border-border bg-muted/40">

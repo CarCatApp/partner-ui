@@ -24,6 +24,7 @@ import { SlotGeneratorSheet } from "./SlotGeneratorSheet";
 import { SlotRow } from "./SlotRow";
 import { useDaySlots, useSlotChange, useSlotCoverage } from "./useSlots";
 import { WeekStrip } from "./WeekStrip";
+import { SlotRowsSkeleton } from "../Skeletons";
 
 const MINUTE = 60_000;
 const TONE = {
@@ -159,7 +160,9 @@ export function SlotsPage() {
             }
           />
         </div>
-        {daySlots.length > 0 ? (
+        {loading ? (
+          <SlotRowsSkeleton label={t("bookings.loading")} />
+        ) : daySlots.length > 0 ? (
           <ul>
             {daySlots.map((slot) => (
               <SlotRow
@@ -172,7 +175,7 @@ export function SlotsPage() {
           </ul>
         ) : (
           <p className="border-t border-border px-6 py-16 text-center text-[15px] text-muted-foreground">
-            {t(loading ? "bookings.loading" : "slots.empty")}
+            {t("slots.empty")}
           </p>
         )}
       </section>

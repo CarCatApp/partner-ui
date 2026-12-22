@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useHeadScope } from "../HeadBranchScope";
 import { useLang } from "../LanguageProvider";
 import { PageHeader } from "../PageHeader";
+import { FeedbackSkeleton } from "../Skeletons";
 
 export function FeedbackPage() {
   const { t } = useLang();
@@ -61,7 +62,7 @@ export function FeedbackPage() {
     <div className="w-full max-w-[920px] space-y-5">
       <PageHeader title={t("sidebar.feedback")} lead={t("feedback.listLead")} />
 
-      {loading && <p className="text-[13px] text-muted-foreground">{t("feedback.loading")}</p>}
+      {loading && <FeedbackSkeleton label={t("feedback.loading")} />}
       {error && <p className="text-[13px] text-destructive">{error}</p>}
 
       {!loading && !error && items.length === 0 && (

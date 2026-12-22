@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
 import { PlateBadge } from "./BookingBadges";
 import { CopyButton } from "./CopyButton";
+import { VisitsSkeleton } from "../Skeletons";
 
 function dateLabel(iso, lang) {
   if (!iso) return "—";
@@ -210,11 +211,7 @@ export function VinHistoryView({
       </Header>
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-4">
-        {(loading || waiting) && (
-          <div className="px-1 py-6 text-center text-[13px] text-muted-foreground">
-            {t("vin.history.loading")}
-          </div>
-        )}
+        {(loading || waiting) && <VisitsSkeleton label={t("vin.history.loading")} />}
         {!loading && !waiting && error && (
           <div className="rounded-xl border border-dashed border-border bg-muted/40 px-4 py-8 text-center text-[13px] text-foreground">
             {error}

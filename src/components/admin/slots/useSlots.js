@@ -28,7 +28,7 @@ function mapSlot(row) {
   };
 }
 
-/** Loads now and after every slot change. Null until the first answer. */
+/** Loads now and after every slot change. Null until the first answer for this `load`. */
 function useSlotData(load) {
   const [data, setData] = useState(null);
   useEffect(() => {
@@ -41,6 +41,7 @@ function useSlotData(load) {
           setData([]);
           showError(err);
         });
+    setData(null);
     run();
     const stop = subscribeSlotRefresh(run);
     return () => {

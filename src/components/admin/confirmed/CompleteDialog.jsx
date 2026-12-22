@@ -25,6 +25,7 @@ import { ServiceCard } from "./ServiceCard";
 import { Field, MileageInput, emptyTone, inputClass } from "./fields";
 import { money, num } from "./service-catalog";
 import { PERIODIC_KINDS, useCompleteForm } from "./useCompleteForm";
+import { CompleteFormSkeleton } from "../Skeletons";
 
 function SectionTitle({ children, count }) {
   return (
@@ -135,10 +136,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
         </DialogHeader>
 
         {form.status === "loading" && (
-          <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {tx("Yüklənir…", "Loading…", "Загрузка…")}
-          </div>
+          <CompleteFormSkeleton label={tx("Yüklənir…", "Loading…", "Загрузка…")} />
         )}
 
         {form.status === "error" && (
