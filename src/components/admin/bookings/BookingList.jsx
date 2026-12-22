@@ -29,14 +29,15 @@ function ColumnTitles() {
 
 function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onStatusChange }) {
   const { label: service } = requestOf(booking);
-  const problem = booking.inspection?.message?.trim();
   const canStep = hasNextStep(booking) && !isTooEarly(booking);
   return (
     <li
       className={cn(
-        "relative space-y-3 border-t px-5 py-4 transition-colors hover:bg-background sm:items-start sm:space-y-0",
+        "relative space-y-3 border-t px-5 py-4 transition-colors duration-200 hover:bg-background/60 sm:items-start sm:space-y-0",
         COLUMNS,
-        selected && "bg-background",
+        // A bar marks the open booking. A grey row would melt into the page when it is the only one.
+        "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
+        !selected && "before:scale-y-0 before:opacity-0",
       )}
     >
       {/* The button's ::after covers the row, so a click anywhere on it opens the booking */}
@@ -57,12 +58,9 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
             <span className="block text-sm text-muted-foreground">{booking.branchName}</span>
           )}
         </span>
-        <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
-          <span className="block">
-            {service}
-            {booking.promoCode && <span className="font-semibold"> · %</span>}
-          </span>
-          {problem && <span className="line-clamp-3 text-sm text-muted-foreground">{problem}</span>}
+        <span className="col-start-2 min-w-0 sm:col-start-auto">
+          {service}
+          {booking.promoCode && <span className="font-semibold"> · %</span>}
         </span>
       </button>
       {(showStatus || canStep) && (
@@ -99,7 +97,7 @@ export function BookingList({
 }) {
   const { lang } = useLang();
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-in space-y-6">
       {days.map(([day, bookings]) => (
         <Collapsible
           key={day}

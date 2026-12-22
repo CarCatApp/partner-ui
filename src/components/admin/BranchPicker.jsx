@@ -4,7 +4,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
 import { appHref } from "@/config";
 import { useLang } from "./LanguageProvider";
-import { LanguageSwitch, ThemeToggle } from "./HeaderControls";
+import { LanguageSwitch } from "./HeaderControls";
 import { PageHeader } from "./PageHeader";
 import { AuthError } from "@/components/auth/AuthLayout";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -134,7 +134,6 @@ export function BranchPicker() {
         <BrandMark />
         <div className="flex items-center gap-3">
           <LanguageSwitch className="hidden sm:flex" />
-          <ThemeToggle />
           <Button
             size="icon"
             variant="soft"

@@ -79,7 +79,7 @@ export function BookingChatDock() {
     <>
       <div
         className={cn(
-          "fixed bottom-16 right-3 z-40 flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground lg:bottom-0 shadow-[0_-4px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_-4px_24px_rgba(0,0,0,0.45)]",
+          "fixed bottom-16 right-3 z-40 flex w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-t-xl border border-border bg-card text-card-foreground lg:bottom-0 shadow-[0_-4px_24px_rgba(0,0,0,0.12)]",
           open ? "h-[min(34rem,calc(100vh-5rem))]" : "h-14",
         )}
       >

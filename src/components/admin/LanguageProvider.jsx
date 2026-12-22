@@ -37,7 +37,6 @@ const dict = {
     en: "Search bookings, VIN, plate…",
     ru: "Поиск записи, VIN, номера…",
   },
-  "header.toggleTheme": { az: "Mövzunu dəyişdir", en: "Toggle theme", ru: "Сменить тему" },
   "header.language": { az: "Dil", en: "Language", ru: "Язык" },
   // Stats
   "stats.totalOrders": { az: "Ümumi sifarişlər", en: "Total Orders", ru: "Всего заказов" },

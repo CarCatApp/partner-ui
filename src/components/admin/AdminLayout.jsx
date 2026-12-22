@@ -21,7 +21,7 @@ import { BookingChatDock } from "./chat/BookingChatDock";
 import { ChatInboxProvider } from "./chat/ChatInboxProvider";
 import { CompanyMark } from "./CompanyMark";
 import { HeadBranchPicker, HeadScopeProvider, useHeadScope } from "./HeadBranchScope";
-import { LanguageSwitch, ThemeToggle } from "./HeaderControls";
+import { LanguageSwitch } from "./HeaderControls";
 import { useLang } from "./LanguageProvider";
 import { StaffIdentity, StaffNameFields } from "./StaffIdentity";
 import { StaffProfileProvider, useStaffProfile } from "./StaffProfileProvider";
@@ -120,7 +120,6 @@ function AdminShell({ children }) {
           <BranchControl />
           <div className="flex shrink-0 items-center gap-3">
             <LanguageSwitch className="hidden sm:flex" />
-            <ThemeToggle />
             <ProfileMenu />
           </div>
         </header>

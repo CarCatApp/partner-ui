@@ -7,7 +7,6 @@ import { useLang } from "@/components/admin/LanguageProvider";
 import { AuthError, AuthField, AuthLayout, AuthSubmit } from "@/components/auth/AuthLayout";
 import { login, panelEntryPath, saveLogin } from "@/lib/auth";
 import { ArrivalCard } from "@/components/admin/BookingArrivals";
-import { useTheme } from "@/components/admin/ThemeProvider";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
@@ -42,14 +41,11 @@ const previewCard = {
 
 function LoginPage() {
   const { t } = useLang();
-  const { setTheme } = useTheme();
   const [preview, setPreview] = useState(false);
   useEffect(() => {
     const mode = new URLSearchParams(window.location.search).get("arrivalPreview");
-    if (mode == null) return;
-    setPreview(true);
-    if (mode === "dark" || mode === "light") setTheme(mode);
-  }, [setTheme]);
+    if (mode != null) setPreview(true);
+  }, []);
   const [loginValue, setLoginValue] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);

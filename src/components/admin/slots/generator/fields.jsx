@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 const clockSelectCls =
-  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-sm outline-none [color-scheme:light] focus:ring-1 focus:ring-ring dark:[color-scheme:dark] [.red_&]:[color-scheme:dark]";
+  "h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm tabular-nums text-foreground shadow-sm outline-none [color-scheme:light] focus:ring-1 focus:ring-ring";
 
 function clockParts(value) {
   const [rawH = "00", rawM = "00"] = (value || "00:00").split(":");

@@ -26,9 +26,7 @@ function KindBadges({ card, tx }) {
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <span
         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-          periodic
-            ? "bg-primary/10 text-primary"
-            : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+          periodic ? "bg-primary/10 text-primary" : "bg-amber-500/15 text-amber-700"
         }`}
       >
         {periodic

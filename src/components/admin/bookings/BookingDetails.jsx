@@ -193,7 +193,7 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
   const close = () => setOpened(null);
 
   return (
-    <div className="space-y-5">
+    <div className="animate-fade-in space-y-5">
       <header className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <StatusBadge booking={booking} />

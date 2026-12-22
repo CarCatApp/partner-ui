@@ -138,7 +138,7 @@ export function MessageBody({ bookingId, message, mine, frame = "inline" }) {
             className={cn(
               "mt-1 text-[11px]",
               status === "accepted"
-                ? "text-emerald-600 dark:text-emerald-400"
+                ? "text-emerald-600"
                 : mine
                   ? "text-primary-foreground/75"
                   : "text-muted-foreground",

@@ -43,9 +43,7 @@ function SummaryRow({ label, value, strong, accent }) {
       className={`flex items-center justify-between ${strong ? "text-[15px] font-bold" : "text-[13px]"}`}
     >
       <span className={strong ? "" : "text-muted-foreground"}>{label}</span>
-      <span
-        className={`tabular-nums ${accent ? "text-emerald-600 dark:text-emerald-400 font-semibold" : ""}`}
-      >
+      <span className={`tabular-nums ${accent ? "text-emerald-600 font-semibold" : ""}`}>
         {value}
       </span>
     </div>

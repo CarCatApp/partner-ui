@@ -221,7 +221,7 @@ export function MessageThread({ thread, onBack, onRead, onActivity }) {
                   {services ? ` / ${services}` : ""}
                 </span>
               </span>
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-emerald-700">
                 {t("chat.bookingConfirmed")}
                 <ChevronRight className="h-4 w-4" />
               </span>

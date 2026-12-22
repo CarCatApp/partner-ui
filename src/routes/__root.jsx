@@ -9,7 +9,6 @@ import {
 } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 import carcatFavicon from "@/assets/carcat-favicon.png";
-import { ThemeProvider } from "@/components/admin/ThemeProvider";
 import { LanguageProvider } from "@/components/admin/LanguageProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { appHref } from "@/config";
@@ -93,13 +92,11 @@ export const Route = createRootRouteWithContext()({
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
-const themeBoot = `(function(){try{var t=localStorage.getItem("theme");var r=document.documentElement;r.classList.toggle("dark",t==="dark");r.classList.toggle("red",t==="red");}catch(e){}})();`;
 
 function RootShell({ children }) {
   return (
     <html lang="en">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
         <HeadContent />
       </head>
       <body>
@@ -113,12 +110,10 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <LanguageProvider>
-          <Outlet />
-          <Toaster />
-        </LanguageProvider>
-      </ThemeProvider>
+      <LanguageProvider>
+        <Outlet />
+        <Toaster />
+      </LanguageProvider>
     </QueryClientProvider>
   );
 }
