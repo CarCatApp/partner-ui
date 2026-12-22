@@ -1,33 +1,41 @@
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { requestOf } from "@/lib/booking-request";
-import { formatDateLabel, isoOf, shiftIso, weekdayLabel } from "@/lib/bookings/format";
+import { formatDateLabel, weekdayName } from "@/lib/bookings/format";
 import { customerLabel } from "@/lib/customer-label";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
 import { hasNextStep, isTooEarly, NextStepButton } from "./BookingActions";
-import { CustomerTypeBadge, PlateBadge, StatusBadge } from "./BookingBadges";
+import { PlateBadge, StatusBadge } from "./BookingBadges";
 
-function useDayTitle() {
-  const { t, lang } = useLang();
-  const today = isoOf(new Date());
-  return (day) => {
-    const name =
-      day === today
-        ? t("filter.today")
-        : day === shiftIso(today, 1)
-          ? t("filter.tomorrow")
-          : weekdayLabel(day, lang);
-    return `${name}, ${formatDateLabel(day, lang)}`;
-  };
+/** Shared by the column titles and the rows, so the columns line up. */
+const COLUMNS =
+  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_116px] sm:gap-x-3.5";
+
+function ColumnTitles() {
+  const { t } = useLang();
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", COLUMNS)}
+    >
+      <span>{t("bookings.col.time")}</span>
+      <span>{t("bookings.col.car")}</span>
+      <span>{t("bookings.col.customer")}</span>
+      <span>{t("bookings.col.service")}</span>
+    </div>
+  );
 }
 
 function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onStatusChange }) {
   const { label: service } = requestOf(booking);
+  const problem = booking.inspection?.message?.trim();
+  const canStep = hasNextStep(booking) && !isTooEarly(booking);
   return (
     <li
       className={cn(
-        "relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg p-3 transition-colors hover:bg-background",
+        "relative space-y-3 border-t px-5 py-4 transition-colors hover:bg-background sm:items-start sm:space-y-0",
+        COLUMNS,
         selected && "bg-background",
       )}
     >
@@ -36,37 +44,39 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        className="grid min-w-0 flex-1 cursor-pointer grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-2 text-left after:absolute after:inset-0 after:rounded-lg sm:grid-cols-[52px_minmax(0,1.3fr)_minmax(0,1fr)]"
+        className="grid w-full cursor-pointer grid-cols-[52px_minmax(0,1fr)] gap-x-4 gap-y-2 text-left text-[15px] after:absolute after:inset-0 sm:contents"
       >
-        <span className="text-lg font-semibold tabular-nums">{booking.time}</span>
+        <span className="font-semibold tabular-nums">{booking.time}</span>
         <span className="min-w-0 space-y-1.5">
-          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="text-base font-semibold">{`${booking.brand} ${booking.model}`}</span>
-            <PlateBadge value={booking.plate} />
-          </span>
-          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <span className="text-sm text-muted-foreground">
-              {customerLabel(booking.customerName, booking.phone)}
-            </span>
-            <CustomerTypeBadge status={booking.customerStatus} />
-          </span>
+          <span className="block font-semibold">{`${booking.brand} ${booking.model}`}</span>
+          <PlateBadge value={booking.plate} />
         </span>
-        <span className="col-start-2 min-w-0 space-y-1.5 text-sm sm:col-start-3">
+        <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
+          <span className="block">{customerLabel(booking.customerName, booking.phone)}</span>
+          {showBranch && (
+            <span className="block text-sm text-muted-foreground">{booking.branchName}</span>
+          )}
+        </span>
+        <span className="col-start-2 min-w-0 space-y-1 sm:col-start-auto">
           <span className="block">
             {service}
             {booking.promoCode && <span className="font-semibold"> · %</span>}
           </span>
-          {showBranch && <span className="block text-muted-foreground">{booking.branchName}</span>}
-          {showStatus && <StatusBadge booking={booking} />}
+          {problem && <span className="line-clamp-3 text-sm text-muted-foreground">{problem}</span>}
         </span>
       </button>
-      {hasNextStep(booking) && !isTooEarly(booking) && (
-        <NextStepButton
-          booking={booking}
-          onStatusChange={onStatusChange}
-          variant={booking.status === "pending" ? "default" : "secondary"}
-          className="relative z-10 ml-16 w-full min-w-28 sm:ml-0 sm:w-auto"
-        />
+      {(showStatus || canStep) && (
+        <div className="flex flex-col items-start gap-2 pl-[68px] sm:pl-0">
+          {showStatus && <StatusBadge booking={booking} />}
+          {canStep && (
+            <NextStepButton
+              booking={booking}
+              onStatusChange={onStatusChange}
+              variant={booking.status === "pending" ? "default" : "secondary"}
+              className="relative z-10 w-full"
+            />
+          )}
+        </div>
       )}
     </li>
   );
@@ -81,30 +91,43 @@ export function BookingList({
   onStatusChange,
   ...rowProps
 }) {
-  const dayTitle = useDayTitle();
-  return days.map(([day, bookings]) => (
-    <Collapsible key={day} open={!collapsed[day]} onOpenChange={() => onToggleDay(day)}>
-      <h2>
-        <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-3 pb-2 pt-5 text-sm font-semibold text-muted-foreground">
-          {dayTitle(day)}
-          <span className="font-medium tabular-nums">{bookings.length}</span>
-          <ChevronDown className="ml-auto size-4 transition-transform group-data-[state=open]:rotate-180" />
-        </CollapsibleTrigger>
-      </h2>
-      <CollapsibleContent asChild>
-        <ul>
-          {bookings.map((booking) => (
-            <BookingRow
-              key={booking.id}
-              booking={booking}
-              selected={booking.id === selectedId}
-              onSelect={() => onSelect(booking.id)}
-              onStatusChange={(status, payload) => onStatusChange(booking.id, status, payload)}
-              {...rowProps}
-            />
-          ))}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
-  ));
+  const { lang } = useLang();
+  return (
+    <div className="space-y-6">
+      {days.map(([day, bookings]) => (
+        <Collapsible
+          key={day}
+          open={!collapsed[day]}
+          onOpenChange={() => onToggleDay(day)}
+          className="glass overflow-hidden rounded-2xl"
+        >
+          <h2>
+            <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2.5 px-5 py-4 text-base">
+              <span className="font-semibold">{weekdayName(day, lang)}</span>
+              <span className="text-muted-foreground">{formatDateLabel(day, lang)}</span>
+              <span className="rounded-full bg-muted px-2.5 py-0.5 text-[13px] font-semibold tabular-nums">
+                {bookings.length}
+              </span>
+              <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+            </CollapsibleTrigger>
+          </h2>
+          <CollapsibleContent>
+            <ColumnTitles />
+            <ul>
+              {bookings.map((booking) => (
+                <BookingRow
+                  key={booking.id}
+                  booking={booking}
+                  selected={booking.id === selectedId}
+                  onSelect={() => onSelect(booking.id)}
+                  onStatusChange={(status, payload) => onStatusChange(booking.id, status, payload)}
+                  {...rowProps}
+                />
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      ))}
+    </div>
+  );
 }
