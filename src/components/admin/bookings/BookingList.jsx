@@ -40,9 +40,10 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
           "relative space-y-3 border-t px-5 py-4 sm:items-start sm:space-y-0",
           COLUMNS,
           // A bar marks the open booking and, lighter, the hovered one. A grey row would melt into
-        // the page when it is the only one.
+          // the page when it is the only one.
           "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
-          !selected && "before:scale-y-0 before:opacity-0 hover:before:scale-y-100 hover:before:opacity-20",
+          !selected &&
+            "before:scale-y-0 before:opacity-0 hover:before:scale-y-100 hover:before:opacity-20",
         )}
       >
         {/* The button's ::after covers the row, so a click anywhere on it opens the booking */}
