@@ -65,27 +65,23 @@ function PackageHead({
   return (
     <div
       className={cn(
-        "flex min-h-[168px] flex-col items-center gap-2.5 rounded-2xl border px-3 py-4 text-center",
-        create
-          ? "border-border bg-card text-card-foreground shadow-sm"
-          : "border-border bg-muted text-card-foreground",
+        "flex min-h-[168px] flex-col items-center gap-2.5 rounded-lg border px-3 py-4 text-center",
+        create ? "border-dashed border-input" : "border-transparent bg-background",
       )}
     >
-      <span className="rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-primary-foreground">
+      <span className="rounded-full bg-primary px-3 py-1 text-[12px] font-semibold text-primary-foreground">
         {badge}
       </span>
       <div className="flex w-full items-center justify-center gap-1.5">
-        <Crown
-          className="size-4 shrink-0 text-muted-foreground"
-        />
+        <Crown className="size-4 shrink-0 text-muted-foreground" />
         <input
           value={name}
           onChange={(e) => onName(e.target.value.slice(0, 80))}
           placeholder={uiText(lang, "Paket adı", "Package name", "Название пакета")}
           aria-label={uiText(lang, "Paket adı", "Package name", "Название пакета")}
           className={cn(
-            "min-w-0 flex-1 rounded-md border px-1 py-0.5 text-center text-[15px] font-semibold tracking-[-0.01em] outline-none transition placeholder:font-medium",
-            "border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-foreground",
+            "min-w-0 flex-1 rounded-sm border px-1 py-0.5 text-center text-[15px] font-semibold tracking-[-0.01em] outline-none transition placeholder:font-medium",
+            "border-input bg-card text-foreground placeholder:text-muted-foreground focus:border-foreground",
           )}
         />
       </div>
@@ -97,8 +93,8 @@ function PackageHead({
         placeholder={uiText(lang, "Təsvir", "Description", "Описание")}
         aria-label={uiText(lang, "Paket təsviri", "Package description", "Описание пакета")}
         className={cn(
-          "w-full resize-none rounded-md border px-2 py-1 text-center text-[12px] leading-snug outline-none transition placeholder:font-medium",
-          "border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-foreground",
+          "w-full resize-none rounded-sm border px-2 py-1 text-center text-[13px] leading-snug outline-none transition placeholder:font-medium",
+          "border-input bg-card text-foreground placeholder:text-muted-foreground focus:border-foreground",
         )}
       />
       <div className="relative w-full max-w-[150px]">
@@ -111,8 +107,8 @@ function PackageHead({
           placeholder="0"
           aria-label={uiText(lang, "Paket qiyməti", "Package price", "Цена пакета")}
           className={cn(
-            "h-10 rounded-xl pr-7 text-right text-[19px] font-semibold tabular-nums tracking-[-0.02em]",
-            "border-input bg-background text-foreground placeholder:text-muted-foreground",
+            "pr-7 text-right text-[19px] font-semibold tabular-nums tracking-[-0.02em]",
+            "border-input bg-card text-foreground placeholder:text-muted-foreground",
           )}
         />
         <span
@@ -130,11 +126,7 @@ function PackageHead({
           onCheckedChange={onActive}
           aria-label={uiText(lang, "Paketi aktivləşdir", "Activate package", "Активировать пакет")}
         />
-        <span
-          className={cn(
-            "text-[11px] font-medium text-muted-foreground",
-          )}
-        >
+        <span className={cn("text-[12px] font-medium text-muted-foreground")}>
           {active
             ? uiText(lang, "Aktiv", "Active", "Активно")
             : uiText(lang, "Bağlı", "Off", "Выключено")}
@@ -320,12 +312,12 @@ export function ServicePackages() {
   }
 
   return (
-    <section className="overflow-x-auto">
+    <section className="glass overflow-x-auto rounded-2xl p-4 sm:p-6">
       <table className="w-full border-collapse" style={{ minWidth: 280 + columns.length * 200 }}>
-        <thead className="sticky top-0 z-10 bg-background">
+        <thead className="sticky top-0 z-10 bg-card">
           <tr>
-            <th className="min-w-[220px] bg-background pb-4 pr-4 align-bottom text-left">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <th className="min-w-[220px] bg-card pb-4 pr-4 align-bottom text-left">
+              <span className="text-[13px] font-medium text-muted-foreground">
                 {uiText(lang, "Xidmətlər", "Services", "Услуги")}
               </span>
             </th>
@@ -333,7 +325,7 @@ export function ServicePackages() {
               const form = columnForm(pkg);
               const id = pkg ? pkg.id : "create";
               return (
-                <th key={id} className="min-w-[190px] bg-background px-1.5 pb-4 align-bottom">
+                <th key={id} className="min-w-[190px] bg-card px-1.5 pb-4 align-bottom">
                   <PackageHead
                     lang={lang}
                     variant={pkg ? "saved" : "create"}
@@ -354,11 +346,9 @@ export function ServicePackages() {
                   />
                   <Button
                     type="button"
-                    disabled={
-                      savingId != null || (pkg != null && !packageDirty(pkg, form))
-                    }
+                    disabled={savingId != null || (pkg != null && !packageDirty(pkg, form))}
                     onClick={() => submit(pkg)}
-                    className="mt-2 h-10 w-full rounded-xl text-[13px] font-semibold"
+                    className="mt-2 w-full"
                   >
                     {savingId === id
                       ? uiText(lang, "Saxlanır...", "Saving...", "Сохранение...")
@@ -376,10 +366,10 @@ export function ServicePackages() {
             const list = group.services ?? [];
             return (
               <Fragment key={group.id}>
-                <tr className="bg-muted/50">
+                <tr>
                   <td
                     colSpan={columnCount}
-                    className="border-y border-border px-3 py-2 text-[12px] font-bold uppercase tracking-[0.08em] text-foreground"
+                    className="border-b border-border px-3 pb-2 pt-6 text-[15px] font-bold text-foreground"
                   >
                     {catalogText(group.title, lang)}
                   </td>
@@ -387,8 +377,8 @@ export function ServicePackages() {
                 {list.map((it) => {
                   const title = catalogText(it.title, lang);
                   return (
-                    <tr key={it.id} className="border-b border-border/60 hover:bg-muted/25">
-                      <td className="py-2.5 pr-4 pl-3 text-[13px] leading-snug text-foreground">
+                    <tr key={it.id} className="border-b border-border">
+                      <td className="py-2.5 pr-4 pl-3 text-sm leading-snug text-foreground">
                         {title}
                       </td>
                       {columns.map((pkg) => {

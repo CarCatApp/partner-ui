@@ -20,9 +20,9 @@ export function DateRangeSection({ form }) {
             type="button"
             onClick={() => applyPreset(p.id)}
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition",
+              "rounded-full border px-4 py-2 text-[13px] font-semibold transition",
               values.preset === p.id
-                ? "border-primary bg-primary/10 text-primary"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:bg-muted/40",
             )}
           >

@@ -21,7 +21,7 @@ function VinHistoryPage() {
   const { vin, carId, branchId } = Route.useSearch();
   const { profile } = useStaffProfile();
   return (
-    <div className="mx-auto h-[calc(100dvh-var(--admin-top,8.5rem))] w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-background">
+    <div className="mx-auto glass h-[calc(100dvh-14rem)] w-full max-w-3xl overflow-hidden rounded-2xl lg:h-[calc(100dvh-9rem)]">
       <VinHistoryView
         vin={vin}
         carId={carId}

@@ -12,9 +12,11 @@ import {
   openHeadBookingLive,
   rejectStaffBooking,
 } from "@/lib/staff-catalog";
+import { minutesBetween } from "@/lib/bookings/booking";
 import { notifyBookingsChanged } from "@/lib/bookings/refresh";
 import { notifySlotsChanged } from "@/lib/slots/refresh";
-import { ConfirmDialog, RejectDialog } from "./BookingActions";
+import { ConfirmDialog } from "./bookings/ConfirmDialog";
+import { ReasonDialog } from "./bookings/ReasonDialog";
 import { useLang } from "./LanguageProvider";
 import { useStaffProfile } from "./StaffProfileProvider";
 
@@ -142,23 +144,14 @@ function inScope(card, { head, branchId, branchIds }) {
 function asBooking(card) {
   const parts = String(card.day || "").split(".");
   const date = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : String(card.day || "");
-  const start = String(card.start || "");
-  const end = String(card.end || "");
-  let duration = "30m";
-  if (start && end) {
-    const [sh, sm] = start.split(":").map(Number);
-    const [eh, em] = end.split(":").map(Number);
-    const mins = eh * 60 + em - (sh * 60 + sm);
-    if (Number.isFinite(mins) && mins > 0) duration = `${mins}m`;
-  }
   return {
     customerName: card.customerName,
     phone: card.phone,
     brand: card.brand,
     model: card.model,
     date,
-    time: start,
-    duration,
+    time: String(card.start || ""),
+    minutes: minutesBetween(card.start, card.end),
   };
 }
 
@@ -421,7 +414,7 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
   return (
     <>
       {visible.length > 0 ? (
-        <div className="fixed bottom-[4.5rem] right-3 z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
+        <div className="fixed bottom-32 right-3 lg:bottom-[4.5rem] z-50 flex max-h-[calc(100vh-6rem)] w-[min(30rem,calc(100vw-1rem))] flex-col-reverse gap-3 overflow-y-auto p-5">
           {visible.map((card) => (
             <ArrivalCard
               key={card.bookingId}
@@ -446,10 +439,13 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
         />
       ) : null}
       {rejectCard ? (
-        <RejectDialog
+        <ReasonDialog
+          title={t("reject.title")}
+          description={t("reject.desc")}
+          submitLabel={t("reject.cta")}
           notes={notes}
           onClose={() => setRejectCard(null)}
-          onDone={(payload) => decide(rejectCard, "reject", payload)}
+          onSubmit={(payload) => decide(rejectCard, "reject", payload)}
         />
       ) : null}
     </>

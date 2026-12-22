@@ -1,15 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { appHref } from "@/config";
-import {
-  AuthError,
-  AuthField,
-  AuthLayout,
-  AuthSubmit,
-  authInputClass,
-} from "@/components/auth/AuthLayout";
+import { AuthError, AuthField, AuthLayout, AuthSubmit } from "@/components/auth/AuthLayout";
 import {
   changePassword,
   panelEntryPath,
@@ -59,21 +52,23 @@ function ChangePasswordPage() {
 
   return (
     <AuthLayout title={t("password.update")} subtitle={t("password.updateLead")}>
-      <form className="mt-7 space-y-4" onSubmit={onSubmit}>
+      <form className="space-y-3.5" onSubmit={onSubmit}>
         <AuthError>{error}</AuthError>
-        <AuthField label={t("password.current")} icon={Lock}>
-          <input value={session.currentPassword} type="text" readOnly className={authInputClass} />
-        </AuthField>
-        <AuthField label={t("password.new")} icon={Lock}>
-          <input
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            type="password"
-            autoComplete="new-password"
-            required
-            className={authInputClass}
-          />
-        </AuthField>
+        <AuthField
+          id="current-password"
+          label={t("password.current")}
+          value={session.currentPassword}
+          type="text"
+          readOnly
+        />
+        <AuthField
+          id="new-password"
+          label={t("password.new")}
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          type="password"
+          autoComplete="new-password"
+        />
         <AuthSubmit busy={busy}>{t("password.save")}</AuthSubmit>
       </form>
     </AuthLayout>

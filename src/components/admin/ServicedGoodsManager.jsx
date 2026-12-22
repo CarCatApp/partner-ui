@@ -32,9 +32,11 @@ function PriceInput({ value, onChange, lang }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={uiText(lang, "Qiymət", "Price", "Цена")}
-        className="h-9 pr-7 text-[13px] tabular-nums"
+        className="pr-8 tabular-nums"
       />
-      <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground">₼</span>
+      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+        ₼
+      </span>
     </div>
   );
 }
@@ -50,31 +52,27 @@ function NameRow({ brand, lang, onSave, onRemove }) {
   const dirty = name.trim() !== (brand.name || "") || price !== priceText(brand.price);
   return (
     <div className="flex items-center gap-2">
-      <Input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="h-9 text-[13px]"
-      />
+      <Input value={name} onChange={(e) => setName(e.target.value)} />
       <PriceInput value={price} onChange={setPrice} lang={lang} />
       {dirty ? (
         <Button
           type="button"
-          size="sm"
-          className="h-9"
           disabled={!name.trim() || Number.isNaN(parsed)}
           onClick={() => onSave(name.trim(), parsed).catch((err) => toast.error(err.message || ""))}
         >
           Saxla
         </Button>
       ) : null}
-      <button
+      <Button
         type="button"
+        size="icon"
+        variant="ghost"
+        className="shrink-0"
         onClick={() => onRemove().catch((err) => toast.error(err.message || ""))}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
         aria-label={name}
       >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
+        <Trash2 />
+      </Button>
     </div>
   );
 }
@@ -103,23 +101,25 @@ export function ServicedGoodsManager() {
   }
 
   return (
-    <section className="glass space-y-4 rounded-2xl border border-border bg-card p-6 text-card-foreground">
+    <section className="glass space-y-4 rounded-2xl p-6">
       <div>
-        <h2 className="text-[14.5px] font-semibold tracking-tight">{t("settings.goods.title")}</h2>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">{t("settings.goods.desc")}</p>
+        <h2 className="text-xl font-bold tracking-tight">{t("settings.goods.title")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings.goods.desc")}</p>
       </div>
       {error ? <p className="text-[13px] font-medium text-destructive">{error}</p> : null}
       <div className="space-y-3">
         {groups.map((group) => (
-          <article key={group.id} className="rounded-xl border border-border bg-background p-4">
-            <h3 className="text-[13px] font-semibold">{group.title}</h3>
+          <article key={group.id} className="rounded-lg bg-background p-5">
+            <h3 className="text-base font-semibold">{group.title}</h3>
             <div className="mt-3 space-y-2">
               {(group.brands ?? []).map((brand) => (
                 <NameRow
                   key={brand.id}
                   brand={brand}
                   lang={lang}
-                  onSave={(name, price) => updateServicedGood(group.id, brand.id, name, price).then(apply)}
+                  onSave={(name, price) =>
+                    updateServicedGood(group.id, brand.id, name, price).then(apply)
+                  }
                   onRemove={() => deleteServicedGood(group.id, brand.id).then(apply)}
                 />
               ))}
@@ -128,15 +128,16 @@ export function ServicedGoodsManager() {
                   value={drafts[group.id] || ""}
                   onChange={(e) => setDrafts((prev) => ({ ...prev, [group.id]: e.target.value }))}
                   placeholder={uiText(lang, "Marka adı…", "Brand name…", "Название марки…")}
-                  className="h-9 text-[13px]"
                 />
                 <PriceInput
                   value={priceDrafts[group.id] || ""}
                   onChange={(v) => setPriceDrafts((prev) => ({ ...prev, [group.id]: v }))}
                   lang={lang}
                 />
-                <button
+                <Button
                   type="button"
+                  size="icon"
+                  className="shrink-0"
                   aria-label={t("settings.goods.add")}
                   onClick={() => {
                     const name = (drafts[group.id] || "").trim();
@@ -150,10 +151,9 @@ export function ServicedGoodsManager() {
                       })
                       .catch((err) => toast.error(err.message || ""));
                   }}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground"
                 >
-                  <Plus className="h-4 w-4" />
-                </button>
+                  <Plus />
+                </Button>
               </div>
             </div>
           </article>

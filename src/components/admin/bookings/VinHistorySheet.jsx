@@ -10,11 +10,12 @@ import {
 } from "@/components/ui/sheet";
 import { appHref } from "@/config";
 import { openInNewTab } from "@/lib/auth";
-import { formatDateLabel } from "@/lib/bookings-data";
+import { formatDateLabel } from "@/lib/bookings/format";
 import { fetchStaffCarHistory } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
-import { CopyBtn, PlateBadge } from "./badges";
+import { PlateBadge } from "./BookingBadges";
+import { CopyButton } from "./CopyButton";
 
 function dateLabel(iso, lang) {
   if (!iso) return "—";
@@ -183,7 +184,7 @@ export function VinHistoryView({
       >
         <Title className="flex items-center gap-2 pr-2 text-[15px] font-bold text-foreground">
           <span className="truncate font-mono tracking-wide">{vin || "—"}</span>
-          {vin ? <CopyBtn value={vin} /> : null}
+          {vin ? <CopyButton value={vin} /> : null}
         </Title>
         <Description className="text-[12.5px] text-muted-foreground">
           {vehicle ? (

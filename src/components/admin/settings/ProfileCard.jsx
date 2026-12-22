@@ -8,7 +8,7 @@ import { useLang } from "../LanguageProvider";
 import { useStaffProfile } from "../StaffProfileProvider";
 
 const inputCls =
-  "h-9 w-full rounded-xl border border-border bg-background px-3 text-[13px] text-foreground outline-none [color-scheme:light] focus:border-primary/40 focus:ring-2 focus:ring-primary/20 dark:[color-scheme:dark] [.red_&]:[color-scheme:dark]";
+  "h-11 w-full rounded-lg border border-input bg-card px-3 text-[15px] outline-none focus-visible:border-primary";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
@@ -93,14 +93,16 @@ function TimeInput24({ value, onChange }) {
           className={cn(
             inputCls,
             "flex items-center gap-2 text-left tabular-nums",
-            open && "border-primary/40 ring-2 ring-primary/20",
+            open && "border-primary",
           )}
         >
           <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-          <span className={value ? "font-medium" : "text-muted-foreground"}>{value || "--:--"}</span>
+          <span className={value ? "font-medium" : "text-muted-foreground"}>
+            {value || "--:--"}
+          </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-52 rounded-xl p-3">
+      <PopoverContent align="start" className="w-52 p-3">
         <div className="relative flex items-end gap-1">
           <div
             className="pointer-events-none absolute inset-x-0 rounded-lg bg-muted"
@@ -139,13 +141,13 @@ function sameRange(left, right) {
 function HoursRow({ label, start, end, onStart, onEnd, startLabel, endLabel }) {
   return (
     <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(88px,140px)_1fr_1fr]">
-      <div className="pb-2 text-[12.5px] font-medium text-foreground">{label}</div>
+      <div className="pb-3 text-[15px] font-medium text-foreground">{label}</div>
       <label className="space-y-1.5">
-        <span className="text-[12px] text-muted-foreground">{startLabel}</span>
+        <span className="text-[13px] text-muted-foreground">{startLabel}</span>
         <TimeInput24 value={start} onChange={onStart} />
       </label>
       <label className="space-y-1.5">
-        <span className="text-[12px] text-muted-foreground">{endLabel}</span>
+        <span className="text-[13px] text-muted-foreground">{endLabel}</span>
         <TimeInput24 value={end} onChange={onEnd} />
       </label>
     </div>
@@ -200,10 +202,10 @@ export function ProfileCard() {
   return (
     <div className="glass rounded-2xl p-6">
       <div className="mb-5">
-        <h1 className="text-[14.5px] font-semibold tracking-tight text-foreground">
+        <h2 className="text-xl font-bold tracking-tight text-foreground">
           {t("settings.profile.title")}
-        </h1>
-        <p className="mt-0.5 text-[12px] text-muted-foreground">{t("settings.profile.desc")}</p>
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("settings.profile.desc")}</p>
       </div>
       <div className="space-y-3">
         {rows.map(([label, value]) => (
@@ -211,16 +213,14 @@ export function ProfileCard() {
             key={label}
             className="flex items-center justify-between gap-4 border-t border-border py-3 first:border-t-0 first:pt-0"
           >
-            <div className="text-[12.5px] text-muted-foreground">{label}</div>
-            <div className="text-[13px] font-medium text-foreground">{value}</div>
+            <div className="text-sm text-muted-foreground">{label}</div>
+            <div className="text-[15px] font-medium text-foreground">{value}</div>
           </div>
         ))}
       </div>
 
       <div className="mt-2 border-t border-border pt-4">
-        <h2 className="text-[13.5px] font-semibold tracking-tight text-foreground">
-          {t("settings.hours.title")}
-        </h2>
+        <h3 className="text-base font-bold text-foreground">{t("settings.hours.title")}</h3>
         <div className="mt-4 space-y-3">
           <HoursRow
             label={t("settings.hours.weekday")}
@@ -250,7 +250,7 @@ export function ProfileCard() {
             endLabel={t("settings.hours.end")}
           />
         </div>
-        <Button type="button" size="sm" className="mt-4 h-9" disabled={!dirty || busy} onClick={saveHours}>
+        <Button type="button" className="mt-5" disabled={!dirty || busy} onClick={saveHours}>
           {t("settings.hours.save")}
         </Button>
       </div>

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { isHeadAdmin } from "@/lib/auth";
 import { requestOpenBooking } from "@/lib/booking-chat";
 import { fetchStaffFeedbacks } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useHeadScope } from "../HeadBranchScope";
 import { useLang } from "../LanguageProvider";
+import { PageHeader } from "../PageHeader";
 
 export function FeedbackPage() {
   const { t } = useLang();
@@ -30,7 +32,8 @@ export function FeedbackPage() {
     setLoading(true);
     setError("");
     fetchStaffFeedbacks({
-      branchId: head && picked.length === 1 ? picked[0] : head && branchId != null ? branchId : undefined,
+      branchId:
+        head && picked.length === 1 ? picked[0] : head && branchId != null ? branchId : undefined,
       branchIds: head && picked.length > 1 ? picked : undefined,
       page: requestPage,
     })
@@ -56,18 +59,13 @@ export function FeedbackPage() {
 
   return (
     <div className="w-full max-w-[920px] space-y-5">
-      <header className="space-y-1.5">
-        <h1 className="text-[22px] font-extrabold tracking-tight text-foreground sm:text-[28px]">
-          {t("sidebar.feedback")}
-        </h1>
-        <p className="text-[13px] text-muted-foreground">{t("feedback.listLead")}</p>
-      </header>
+      <PageHeader title={t("sidebar.feedback")} lead={t("feedback.listLead")} />
 
       {loading && <p className="text-[13px] text-muted-foreground">{t("feedback.loading")}</p>}
       {error && <p className="text-[13px] text-destructive">{error}</p>}
 
       {!loading && !error && items.length === 0 && (
-        <p className="rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center text-[13px] text-muted-foreground">
+        <p className="glass rounded-2xl px-6 py-16 text-center text-[15px] text-muted-foreground">
           {t("feedback.listEmpty")}
         </p>
       )}
@@ -75,32 +73,35 @@ export function FeedbackPage() {
       {!loading && !error && items.length > 0 && (
         <div className="space-y-3">
           {items.map((row) => (
-            <FeedbackCard key={row.bookingFeedbackId || row.bookingId} row={row} head={head} t={t} />
+            <FeedbackCard
+              key={row.bookingFeedbackId || row.bookingId}
+              row={row}
+              head={head}
+              t={t}
+            />
           ))}
         </div>
       )}
 
       {!loading && !error && totalPages > 1 && (
         <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
+          <Button
+            variant="outline"
             disabled={current <= 1}
             onClick={() => setPage((value) => Math.max(1, value - 1))}
-            className="h-10 rounded-full border border-border bg-background px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-40"
           >
             {t("bookings.prev")}
-          </button>
+          </Button>
           <span className="text-[13px] tabular-nums text-muted-foreground">
             {t("bookings.page")} {current}/{totalPages}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="outline"
             disabled={current >= totalPages}
             onClick={() => setPage((value) => value + 1)}
-            className="h-10 rounded-full border border-border bg-background px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent disabled:opacity-40"
           >
             {t("bookings.next")}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -119,7 +120,7 @@ function FeedbackCard({ row, head, t }) {
   const ref = String(row.ref || "").trim();
 
   return (
-    <article className="rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5">
+    <article className="glass rounded-2xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           {ref ? (
@@ -132,16 +133,16 @@ function FeedbackCard({ row, head, t }) {
                   status: "completed",
                 })
               }
-              className="font-mono text-[12px] font-semibold tracking-wide text-primary underline-offset-2 hover:underline"
+              className="cursor-pointer text-[13px] font-semibold tabular-nums underline-offset-2 hover:underline"
             >
               {ref}
             </button>
           ) : (
-            <div className="font-mono text-[12px] font-semibold tracking-wide">—</div>
+            <div className="text-[13px] font-semibold">—</div>
           )}
-          <div className="truncate text-[15px] font-semibold">{row.customerName || "—"}</div>
+          <div className="truncate text-[17px] font-semibold">{row.customerName || "—"}</div>
         </div>
-        <div className="text-right text-[12px] leading-5 text-muted-foreground">
+        <div className="text-right text-[13px] leading-5 text-muted-foreground">
           {head ? (
             <div className="font-semibold text-card-foreground">{row.branchName || "—"}</div>
           ) : null}
@@ -150,19 +151,24 @@ function FeedbackCard({ row, head, t }) {
       </div>
 
       <div className="mt-3 space-y-2">
-        {waiting && <p className="text-[13.5px]">{t("feedback.waiting")}</p>}
-        {closed && <p className="text-[13.5px]">{t("feedback.closed")}</p>}
+        {waiting && <p className="text-[15px]">{t("feedback.waiting")}</p>}
+        {closed && <p className="text-[15px]">{t("feedback.closed")}</p>}
         {submitted && (
           <>
             <Stars value={row.rating} />
-            <p className={cn("text-[13.5px] leading-snug", row.note ? "text-card-foreground" : "text-muted-foreground")}>
+            <p
+              className={cn(
+                "text-[15px] leading-snug",
+                row.note ? "text-card-foreground" : "text-muted-foreground",
+              )}
+            >
               {row.note || t("feedback.noNote")}
             </p>
           </>
         )}
       </div>
 
-      <p className="mt-3 text-[12px] tabular-nums text-muted-foreground">{when}</p>
+      <p className="mt-3 text-[13px] tabular-nums text-muted-foreground">{when}</p>
     </article>
   );
 }
@@ -174,10 +180,15 @@ function Stars({ value }) {
       {Array.from({ length: 5 }, (_, i) => (
         <Star
           key={i}
-          className={cn("h-4 w-4", i < score ? "fill-amber-500 text-amber-500" : "text-muted-foreground")}
+          className={cn(
+            "h-4 w-4",
+            i < score ? "fill-amber-500 text-amber-500" : "text-muted-foreground",
+          )}
         />
       ))}
-      <span className="ml-1 text-[13px] font-semibold tabular-nums text-card-foreground">{score}/5</span>
+      <span className="ml-1 text-[13px] font-semibold tabular-nums text-card-foreground">
+        {score}/5
+      </span>
     </div>
   );
 }

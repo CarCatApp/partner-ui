@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AdminLayout } from "@/components/admin/AdminLayout";
-import { BookingsManager } from "@/components/admin/BookingsManager";
+import { BookingsPage } from "@/components/admin/bookings/BookingsPage";
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
-      { title: "İdarə paneli — CarCat" },
+      { title: "Rezervlər — CarCat" },
       { name: "description", content: "CarCat rezervasiya idarə paneli." },
-      { property: "og:title", content: "İdarə paneli — CarCat" },
+      { property: "og:title", content: "Rezervlər — CarCat" },
       { property: "og:description", content: "Rezervasiyaları və xidmət sorğularını idarə edin." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -14,9 +14,7 @@ export const Route = createFileRoute("/dashboard")({
   }),
   component: () => (
     <AdminLayout>
-      <div className="space-y-8 max-w-[1400px]">
-        <BookingsManager />
-      </div>
+      <BookingsPage />
     </AdminLayout>
   ),
 });

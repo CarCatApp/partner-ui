@@ -10,8 +10,6 @@ export function ServiceCategoryCard({
   iconSrc,
   Icon,
   chip,
-  cardBg,
-  ring,
   statusOn,
   statusOff,
   openLabel,
@@ -31,18 +29,13 @@ export function ServiceCategoryCard({
         }
       }}
       className={cn(
-        "group relative flex h-full min-h-[172px] w-full cursor-pointer items-stretch gap-4 rounded-2xl border bg-gradient-to-br p-6 text-left shadow-sm transition-all duration-200 ease-out",
-        "hover:-translate-y-1 hover:shadow-md hover:ring-1",
+        "glass group flex h-full min-h-[172px] w-full cursor-pointer items-stretch gap-4 rounded-2xl p-6 text-left transition-colors hover:bg-accent",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        ring,
-        !openable && active
-          ? cn("border-transparent ring-1", cardBg)
-          : "border-border bg-card hover:bg-accent/30",
       )}
     >
       <span
         className={cn(
-          "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl shadow-sm",
+          "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg",
           chip,
         )}
       >
@@ -54,8 +47,8 @@ export function ServiceCategoryCard({
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold tracking-[-0.01em]">{title}</span>
-        <span className="mt-1.5 block text-[13px] leading-relaxed text-muted-foreground">
+        <span className="block text-lg font-bold tracking-tight">{title}</span>
+        <span className="mt-1.5 block text-[15px] leading-relaxed text-muted-foreground">
           {description}
         </span>
         {!openable && (
@@ -84,11 +77,7 @@ export function ServiceCategoryCard({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <Switch
-            checked={active}
-            onCheckedChange={onToggle}
-            aria-label={`${title} ${statusOn}`}
-          />
+          <Switch checked={active} onCheckedChange={onToggle} aria-label={`${title} ${statusOn}`} />
         </span>
       )}
     </div>

@@ -28,7 +28,7 @@ export function ServiceTypeSection({ form }) {
               disabled={!isActive}
               onClick={() => toggleLine(id)}
               className={cn(
-                "flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition",
+                "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition",
                 isActive
                   ? "border-border hover:border-primary/50 hover:bg-muted/40"
                   : "cursor-not-allowed border-dashed border-border opacity-55",
@@ -47,7 +47,7 @@ export function ServiceTypeSection({ form }) {
                 <span className="block truncate text-[14px] font-semibold">
                   {catalogText(LABELS[id], lang)}
                 </span>
-                <span className="block truncate text-[12px] text-muted-foreground">
+                <span className="block truncate text-[13px] text-muted-foreground">
                   {isActive ? catalogText(HINTS[id], lang) : "Xidmətlər bölməsində deaktivdir"}
                 </span>
               </span>
@@ -81,12 +81,12 @@ export function ServiceTypeSection({ form }) {
 function RoutinePicker({ form }) {
   const { routineOptions, routineSel, toggleRoutine } = form;
   return (
-    <div className="ml-1 rounded-2xl border border-primary/20 bg-primary/[0.03] p-3 shadow-sm">
-      <p className="mb-2 text-[12px] font-semibold text-muted-foreground">
+    <div className="ml-1 rounded-lg border border-border bg-background p-3">
+      <p className="mb-2 text-[13px] font-semibold text-muted-foreground">
         Dövri qulluq alt seçimi (bir və ya bir neçə)
       </p>
       {routineOptions.length === 0 ? (
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           «Xidmətlər» bölməsində aktiv paket və ya xidmət yoxdur.
         </p>
       ) : (
@@ -96,7 +96,7 @@ function RoutinePicker({ form }) {
             if (items.length === 0) return null;
             return (
               <div key={group} className="space-y-1.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[11px] font-semibold text-muted-foreground">
                   {group === "package" ? "Paketlər" : "Fərdi dövri qulluq xidmətləri"}
                 </p>
                 {items.map((o) => (

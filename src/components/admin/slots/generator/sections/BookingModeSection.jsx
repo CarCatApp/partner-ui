@@ -26,9 +26,9 @@ function ModePicker({ value, onChange }) {
             type="button"
             onClick={() => onChange(m.id)}
             className={cn(
-              "flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition",
+              "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition",
               isOn
-                ? "border-primary bg-primary/5 shadow-sm"
+                ? "border-primary bg-primary/5"
                 : "border-border hover:border-primary/50 hover:bg-muted/40",
             )}
           >
@@ -42,7 +42,7 @@ function ModePicker({ value, onChange }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-semibold">{m.title}</span>
-              <span className="block text-[12px] text-muted-foreground">{m.desc}</span>
+              <span className="block text-[13px] text-muted-foreground">{m.desc}</span>
             </span>
           </button>
         );
@@ -60,15 +60,13 @@ export function BookingModeSection({ form }) {
         title="Rezervasiya qaydası"
         description="Həftəiçi və həftəsonu üçün rezervasiyanın təsdiq qaydasını ayrıca seçin."
       />
-      <div className="space-y-2 rounded-2xl border border-border p-3">
-        <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Həftəiçi (B.e–Cümə · 1–5)
-        </p>
+      <div className="space-y-2 rounded-lg border border-border p-3">
+        <p className="text-[13px] font-semibold text-muted-foreground">Həftəiçi (B.e–Cümə · 1–5)</p>
         <ModePicker value={values.bookingMode} onChange={(v) => set("bookingMode", v)} />
       </div>
       {weekendOn && (
-        <div className="space-y-2 rounded-2xl border border-primary/20 bg-primary/[0.03] p-3">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <div className="space-y-2 rounded-lg border border-border bg-background p-3">
+          <p className="text-[13px] font-semibold text-muted-foreground">
             Həftəsonu (Şənbə–Bazar · 6–7)
           </p>
           <ModePicker

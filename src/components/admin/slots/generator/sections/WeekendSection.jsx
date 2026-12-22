@@ -21,8 +21,8 @@ export function WeekendSection({ form }) {
           <div
             key={d.key}
             className={cn(
-              "flex items-center justify-between rounded-2xl border p-3 transition",
-              values[d.key] ? "border-primary/30 bg-primary/[0.03]" : "border-border",
+              "flex items-center justify-between rounded-lg border p-3 transition",
+              values[d.key] ? "border-primary bg-primary/5" : "border-border",
             )}
           >
             <span className="text-[13.5px] font-medium">{d.label}</span>
@@ -32,7 +32,7 @@ export function WeekendSection({ form }) {
       </div>
 
       {weekendOn && (
-        <div className="grid gap-3 rounded-2xl border border-border bg-muted/30 p-3 sm:grid-cols-2">
+        <div className="grid gap-3 rounded-lg border border-border bg-background p-3 sm:grid-cols-2">
           <TimeField
             label="Həftəsonu — başlama"
             value={values.weekendStart}
