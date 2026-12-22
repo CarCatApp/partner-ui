@@ -774,7 +774,7 @@ const dict = {
     ru: "Сбросить данные рабочего пространства",
   },
   // Login
-  "login.welcome": { az: "Xoş qayıtdınız", en: "Welcome back", ru: "С возвращением" },
+  "login.welcome": { az: "Xoş gəldiniz", en: "Welcome", ru: "Добро пожаловать" },
   "login.subtitle": {
     az: "Rezervlərinizi idarə etmək üçün daxil olun.",
     en: "Log in to manage your bookings.",
@@ -796,8 +796,6 @@ const dict = {
   "login.hidePassword": { az: "Şifrəni gizlət", en: "Hide password", ru: "Скрыть пароль" },
   "login.forgot": { az: "Şifrəni unutdunuz?", en: "Forgot password?", ru: "Забыли пароль?" },
   "login.submit": { az: "Daxil ol", en: "Log in", ru: "Войти" },
-  "login.noAccount": { az: "Hesabınız yoxdur?", en: "Don't have an account?", ru: "Нет аккаунта?" },
-  "login.request": { az: "Giriş tələb et", en: "Request access", ru: "Запросить доступ" },
   "login.footer": {
     az: "© 2026 CarCat · Premium servis planlaşdırması",
     en: "© 2026 CarCat · Premium service scheduling",

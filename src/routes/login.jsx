@@ -115,13 +115,6 @@ function LoginPage() {
 
           <AuthSubmit busy={busy}>{t("login.submit")}</AuthSubmit>
         </form>
-
-        <div className="text-center text-sm text-muted-foreground">
-          {t("login.noAccount")}{" "}
-          <a href="#" className="font-semibold text-foreground hover:underline">
-            {t("login.request")}
-          </a>
-        </div>
       </AuthLayout>
       {preview ? (
         <div className="fixed bottom-3 right-3 z-50 w-[min(30rem,calc(100vw-1rem))] p-5">
