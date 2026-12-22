@@ -68,7 +68,6 @@ export function BookingsPage() {
     <BookingDetails
       key={selected.id}
       booking={selected}
-      showBranch={manyBranches}
       onStatusChange={(status, payload) => changeStatus(selected.id, status, payload)}
       onVinHistory={setVinFocus}
     />

@@ -223,7 +223,6 @@ const dict = {
   "bookings.col.customer": { az: "Müştəri", en: "Customer", ru: "Клиент" },
   "bookings.col.service": { az: "Xidmət", en: "Service", ru: "Услуга" },
   "bookings.details": { az: "Rezerv məlumatları", en: "Booking details", ru: "Данные записи" },
-  "bookings.minutes": { az: "dəq", en: "min", ru: "мин" },
   "bookings.package": { az: "Paket", en: "Package", ru: "Пакет" },
   "bookings.problem": {
     az: "Müştərinin təsvir etdiyi problem",
