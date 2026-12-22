@@ -14,7 +14,6 @@ import { BookingActions } from "./BookingActions";
 import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
 import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
 import { BookingHistorySheet } from "./BookingHistorySheet";
-import { BookingTimeline } from "./BookingTimeline";
 import { CopyButton } from "./CopyButton";
 import { CustomerPhoto } from "./CustomerPhoto";
 
@@ -213,20 +212,16 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       <Vehicle booking={booking} onVinHistory={onVinHistory} />
       <Service booking={booking} />
       <Section>
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">{t("history.title")}</h3>
-          <div className="flex gap-2">
-            {canHaveReview(booking) && (
-              <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
-                {t("bookings.review")}
-              </Button>
-            )}
-            <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
-              {t("bookings.changes")}
+        <div className="flex gap-2">
+          {canHaveReview(booking) && (
+            <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
+              {t("bookings.review")}
             </Button>
-          </div>
+          )}
+          <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
+            {t("bookings.changes")}
+          </Button>
         </div>
-        <BookingTimeline booking={booking} />
       </Section>
 
       <BookingChatDialog
