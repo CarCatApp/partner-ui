@@ -17,6 +17,7 @@ import {
   watchAccessExpiry,
 } from "@/lib/auth";
 import { fetchStaffBranches } from "@/lib/staff-catalog";
+import { BranchesSkeleton } from "./Skeletons";
 
 function branchOpen(branch) {
   return branch?.active !== false && branch?.partnerActive !== false;
@@ -154,11 +155,7 @@ export function BranchPicker() {
 
           <AuthError>{error}</AuthError>
 
-          {loading ? (
-            <div className="glass rounded-2xl p-12 text-center text-[13px] text-muted-foreground">
-              {t("branches.loading")}
-            </div>
-          ) : null}
+          {loading ? <BranchesSkeleton label={t("branches.loading")} /> : null}
 
           {!loading && !error && branches.length === 0 ? (
             <div className="glass rounded-2xl p-12 text-center text-[13px] text-muted-foreground">

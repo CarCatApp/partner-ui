@@ -13,7 +13,6 @@ import { useLang } from "../LanguageProvider";
 import { BookingActions } from "./BookingActions";
 import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
 import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
-import { BookingHistorySheet } from "./BookingHistorySheet";
 import { CopyButton } from "./CopyButton";
 import { CustomerPhoto } from "./CustomerPhoto";
 
@@ -146,23 +145,31 @@ function Vehicle({ booking, onVinHistory }) {
   ].filter(([, value]) => value);
   return (
     <Section>
-      <div className="flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <BrandLogo brandId={car.brandId} brand={brand} className="size-12" imgClassName="size-8" />
-        <span className="min-w-0 flex-1 text-base font-semibold">{`${brand} ${model}`}</span>
-        <PlateBadge value={plate} />
-        {plate && <CopyButton value={plate} />}
-      </div>
-      {vin && (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm tabular-nums text-muted-foreground">{vin}</span>
-            <CopyButton value={vin} />
+        <div className="min-w-0 flex-1">
+          <div className="mb-1 flex items-start justify-between gap-2">
+            <span className="min-w-0 pt-1 text-base font-semibold">{`${brand} ${model}`}</span>
+            {vin && (
+              <Button size="sm" variant="soft" onClick={() => onVinHistory(booking)}>
+                {t("vin.history.title")}
+              </Button>
+            )}
           </div>
-          <Button size="sm" variant="soft" onClick={() => onVinHistory(booking)}>
-            {t("vin.history.title")}
-          </Button>
-        </>
-      )}
+          {plate && (
+            <div className="flex items-center gap-1">
+              <PlateBadge value={plate} />
+              <CopyButton value={plate} />
+            </div>
+          )}
+          {vin && (
+            <div className="flex items-center gap-1">
+              <span className="truncate text-sm tabular-nums text-muted-foreground">{vin}</span>
+              <CopyButton value={vin} />
+            </div>
+          )}
+        </div>
+      </div>
       {facts.length > 0 && (
         <Collapsible defaultOpen>
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-1.5 text-sm font-semibold">
@@ -211,18 +218,13 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       <BookingActions booking={booking} onStatusChange={onStatusChange} />
       <Vehicle booking={booking} onVinHistory={onVinHistory} />
       <Service booking={booking} />
-      <Section>
-        <div className="flex gap-2">
-          {canHaveReview(booking) && (
-            <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
-              {t("bookings.review")}
-            </Button>
-          )}
-          <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
-            {t("bookings.changes")}
+      {canHaveReview(booking) && (
+        <Section>
+          <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
+            {t("bookings.review")}
           </Button>
-        </div>
-      </Section>
+        </Section>
+      )}
 
       <BookingChatDialog
         bookingRef={opened === "chat" ? booking.id : null}
@@ -233,11 +235,6 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       />
       <BookingFeedbackDialog
         booking={opened === "review" ? booking : null}
-        onOpenChange={(open) => !open && close()}
-      />
-      <BookingHistorySheet
-        booking={booking}
-        open={opened === "changes"}
         onOpenChange={(open) => !open && close()}
       />
     </div>

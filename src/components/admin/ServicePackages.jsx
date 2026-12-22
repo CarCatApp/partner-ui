@@ -13,6 +13,7 @@ import {
   updateCarePackage,
 } from "@/lib/staff-catalog";
 import { useLang } from "@/components/admin/LanguageProvider";
+import { PriceTableSkeleton } from "./Skeletons";
 
 function emptyCreate() {
   return { name: "", packageInfo: "", price: "", active: true, selected: new Set() };
@@ -295,11 +296,7 @@ export function ServicePackages() {
   }
 
   if (loading) {
-    return (
-      <p className="text-[13px] text-muted-foreground">
-        {uiText(lang, "Yüklənir...", "Loading...", "Загрузка...")}
-      </p>
-    );
+    return <PriceTableSkeleton label={uiText(lang, "Yüklənir...", "Loading...", "Загрузка...")} />;
   }
 
   const createBadge = uiText(lang, "Fərdi paket", "Custom", "Свой пакет");

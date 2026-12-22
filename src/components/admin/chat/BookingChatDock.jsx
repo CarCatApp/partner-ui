@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useLang } from "@/components/admin/LanguageProvider";
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
 import { CustomerPhoto } from "@/components/admin/bookings/CustomerPhoto";
+import { ConversationsSkeleton } from "@/components/admin/Skeletons";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { useChatInbox } from "@/components/admin/chat/ChatInboxProvider";
 
@@ -133,7 +134,9 @@ export function BookingChatDock() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {filtered.length === 0 ? (
+              {inbox.loading && filtered.length === 0 ? (
+                <ConversationsSkeleton label={t("chat.loading")} />
+              ) : filtered.length === 0 ? (
                 <p className="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
                   {t("chat.empty")}
                 </p>

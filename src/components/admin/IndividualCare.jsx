@@ -12,6 +12,7 @@ import {
   updateIndividualServicePrices,
 } from "@/lib/staff-catalog";
 import { useLang } from "@/components/admin/LanguageProvider";
+import { PriceTableSkeleton } from "./Skeletons";
 
 const TIERS = [
   { id: "simple", field: "priceSimple", icon: Sparkles, az: "Sadə", en: "Simple", ru: "Простой" },
@@ -211,11 +212,7 @@ export function IndividualCare() {
   }
 
   if (loading) {
-    return (
-      <p className="text-[13px] text-muted-foreground">
-        {uiText(lang, "Yüklənir...", "Loading...", "Загрузка...")}
-      </p>
-    );
+    return <PriceTableSkeleton label={uiText(lang, "Yüklənir...", "Loading...", "Загрузка...")} />;
   }
 
   return (

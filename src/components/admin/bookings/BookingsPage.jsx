@@ -15,6 +15,7 @@ import { BookingFilters } from "./BookingFilters";
 import { BookingList } from "./BookingList";
 import { useBookings } from "./useBookings";
 import { VinHistorySheet } from "./VinHistorySheet";
+import { BookingDetailsSkeleton, BookingListSkeleton } from "../Skeletons";
 
 /** Tabs that read better from the latest day back. */
 const NEWEST_FIRST = new Set(["completed", "rejected"]);
@@ -105,7 +106,9 @@ export function BookingsPage() {
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-        {days.length > 0 ? (
+        {!bookings ? (
+          <BookingListSkeleton label={t("bookings.loading")} />
+        ) : days.length > 0 ? (
           <BookingList
             key={tab}
             days={days}
@@ -119,9 +122,10 @@ export function BookingsPage() {
           />
         ) : (
           <p className="glass rounded-2xl px-6 py-20 text-center text-[15px] text-muted-foreground">
-            {t(bookings ? "bookings.empty" : "bookings.loading")}
+            {t("bookings.empty")}
           </p>
         )}
+        {sideBySide && !bookings && <BookingDetailsSkeleton />}
         {sideBySide && selected && (
           <aside
             aria-label={t("bookings.details")}

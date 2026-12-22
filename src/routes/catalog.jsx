@@ -11,6 +11,7 @@ import {
   fetchCategoryIcon,
   toggleCatalogCategory,
 } from "@/lib/staff-catalog";
+import { ServiceCategoriesSkeleton } from "@/components/admin/Skeletons";
 
 const UI = {
   on: { az: "Aktiv", en: "Active", ru: "Активно" },
@@ -56,6 +57,7 @@ function CatalogPage() {
   const { lang } = useLang();
   const az = lang === "az";
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [icons, setIcons] = useState({});
   const [error, setError] = useState("");
   const [openId, setOpenId] = useState(null);
@@ -71,6 +73,9 @@ function CatalogPage() {
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || "");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -149,6 +154,11 @@ function CatalogPage() {
               />
               {error ? <p className="text-[13px] font-medium text-destructive">{error}</p> : null}
 
+              {loading && (
+                <ServiceCategoriesSkeleton
+                  label={uiText(lang, "Yüklənir...", "Loading...", "Загрузка...")}
+                />
+              )}
               <div className="grid items-stretch gap-5 sm:grid-cols-2">
                 {items.map((row) => {
                   const look = categoryLook(row.code);
