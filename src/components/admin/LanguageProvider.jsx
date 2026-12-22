@@ -99,12 +99,7 @@ const dict = {
   "popover.by.admin": { az: "admin", en: "admin", ru: "админ" },
   "popover.by.system": { az: "sistem", en: "system", ru: "система" },
   "history.title": { az: "Tarixçə", en: "History", ru: "История" },
-  "history.empty": { az: "—", en: "—", ru: "—" },
-  "history.field.status": { az: "Status", en: "Status", ru: "Статус" },
-  "history.field.services": { az: "Xidmət", en: "Service", ru: "Услуга" },
   "history.field.price": { az: "Qiymət", en: "Price", ru: "Цена" },
-  "history.field.appointment": { az: "Randevu vaxtı", en: "Appointment time", ru: "Время записи" },
-  "history.field.reason": { az: "Səbəb", en: "Reason", ru: "Причина" },
   "history.open": { az: "Tarixçə", en: "History", ru: "История" },
   "filter.hidden": { az: "Silinmiş", en: "Deleted", ru: "Удалённые" },
   // Booking mode
@@ -233,7 +228,6 @@ const dict = {
   "bookings.copy": { az: "Kopyala", en: "Copy", ru: "Копировать" },
   "bookings.review": { az: "Rəyə bax", en: "See review", ru: "Смотреть отзыв" },
   "bookings.carDetails": { az: "Avtomobil haqqında", en: "Car details", ru: "Об автомобиле" },
-  "bookings.changes": { az: "Dəyişikliklər", en: "Changes", ru: "Изменения" },
   "customerType.failed": {
     az: "Müştəri tipi məlum deyil",
     en: "Unknown customer type",

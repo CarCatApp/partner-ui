@@ -13,7 +13,6 @@ import { useLang } from "../LanguageProvider";
 import { BookingActions } from "./BookingActions";
 import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
 import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
-import { BookingHistorySheet } from "./BookingHistorySheet";
 import { CopyButton } from "./CopyButton";
 import { CustomerPhoto } from "./CustomerPhoto";
 
@@ -219,18 +218,13 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       <BookingActions booking={booking} onStatusChange={onStatusChange} />
       <Vehicle booking={booking} onVinHistory={onVinHistory} />
       <Service booking={booking} />
-      <Section>
-        <div className="flex gap-2">
-          {canHaveReview(booking) && (
-            <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
-              {t("bookings.review")}
-            </Button>
-          )}
-          <Button size="sm" variant="soft" onClick={() => setOpened("changes")}>
-            {t("bookings.changes")}
+      {canHaveReview(booking) && (
+        <Section>
+          <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
+            {t("bookings.review")}
           </Button>
-        </div>
-      </Section>
+        </Section>
+      )}
 
       <BookingChatDialog
         bookingRef={opened === "chat" ? booking.id : null}
@@ -241,11 +235,6 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
       />
       <BookingFeedbackDialog
         booking={opened === "review" ? booking : null}
-        onOpenChange={(open) => !open && close()}
-      />
-      <BookingHistorySheet
-        booking={booking}
-        open={opened === "changes"}
         onOpenChange={(open) => !open && close()}
       />
     </div>

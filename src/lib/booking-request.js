@@ -131,14 +131,6 @@ function zonedParts(value, timeZone) {
   };
 }
 
-/** "20 dek 2026, 13:53" in the branch timezone. 24-hour clock. */
-export function formatCreatedAt(value, timeZone = "Asia/Baku", lang = "az") {
-  const parts = zonedParts(value, timeZone);
-  if (!parts) return null;
-  const months = lang === "ru" ? RU_MONTHS : lang === "en" ? EN_MONTHS : AZ_MONTHS;
-  return `${parts.day} ${months[parts.month]} ${parts.year}, ${parts.hour}:${parts.minute}`;
-}
-
 /** Tooltip stamp without the year: "20 dek, 13:53". Missing value is —. */
 export function formatTimelineAt(value, timeZone = "Asia/Baku", lang = "az") {
   if (value == null || value === "") return "—";
