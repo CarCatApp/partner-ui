@@ -12,8 +12,8 @@ import { ConversationsSkeleton } from "@/components/admin/Skeletons";
 import { BookingChatDialog } from "@/components/admin/chat/BookingChatDialog";
 import { useChatInbox } from "@/components/admin/chat/ChatInboxProvider";
 
-/** Tab changes remount the dock. A reload or a new login starts expanded. */
-let dockOpen = true;
+/** Tab changes remount the dock. A reload or a new login starts collapsed, clear of the booking actions. */
+let dockOpen = false;
 
 function threadRef(row) {
   if (row?.conversationId != null) return `d:${row.conversationId}`;

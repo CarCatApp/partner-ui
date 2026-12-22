@@ -121,10 +121,10 @@ export function ServiceCategoriesSkeleton({ label }) {
   );
 }
 
-export function FeedbackSkeleton({ label, count = 3 }) {
+export function FeedbackSkeleton({ label }) {
   return (
     <Loading label={label} className="space-y-3">
-      {times(count, (i) => (
+      {times(3, (i) => (
         <Card key={i} className="space-y-3 p-5 sm:p-6">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-5 w-48" />

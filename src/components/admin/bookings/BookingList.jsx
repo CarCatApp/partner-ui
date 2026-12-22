@@ -7,19 +7,25 @@ import { customerLabel } from "@/lib/customer-label";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
 import { hasNextStep, isTooEarly, NextStepButton } from "./BookingActions";
-import { PlateBadge, StatusBadge } from "./BookingBadges";
+import { PlateBadge } from "./BookingBadges";
 import { BookingTimeline } from "./BookingTimeline";
 
 /** Shared by the column titles and the rows, so the columns line up. */
 const COLUMNS =
+  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_40px] sm:gap-x-3.5";
+const COLUMNS_WITH_STEP =
   "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_128px_40px] sm:gap-x-3.5";
 
-function ColumnTitles() {
+/** New bookings are accepted in the details, after a look at them. */
+const canStepInRow = (booking) =>
+  booking.status !== "pending" && hasNextStep(booking) && !isTooEarly(booking);
+
+function ColumnTitles({ columns }) {
   const { t } = useLang();
   return (
     <div
       aria-hidden="true"
-      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", COLUMNS)}
+      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", columns)}
     >
       <span>{t("bookings.col.time")}</span>
       <span>{t("bookings.col.car")}</span>
@@ -29,16 +35,16 @@ function ColumnTitles() {
   );
 }
 
-function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onStatusChange }) {
+function BookingRow({ booking, columns, selected, showBranch, onSelect, onStatusChange }) {
   const { t } = useLang();
   const { label: service } = requestOf(booking);
-  const canStep = hasNextStep(booking) && !isTooEarly(booking);
+  const canStep = canStepInRow(booking);
   return (
     <Collapsible asChild>
       <li
         className={cn(
           "relative space-y-3 border-t px-5 py-4 sm:items-start sm:space-y-0",
-          COLUMNS,
+          columns,
           // A bar marks the open booking and, lighter, the hovered one. A grey row would melt into
           // the page when it is the only one.
           "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
@@ -69,23 +75,14 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
             {booking.promoCode && <span className="font-semibold"> · %</span>}
           </span>
         </button>
-        {(showStatus || canStep) && (
-          <div className="flex flex-col items-start gap-2 pl-[68px] sm:pl-0">
-            {/* Long statuses wrap to stay inside the column */}
-            {showStatus && (
-              <StatusBadge
-                booking={booking}
-                className="h-auto min-h-7 shrink whitespace-normal py-1 leading-tight"
-              />
-            )}
-            {canStep && (
-              <NextStepButton
-                booking={booking}
-                onStatusChange={onStatusChange}
-                variant={booking.status === "pending" ? "default" : "secondary"}
-                className="relative z-10 w-full"
-              />
-            )}
+        {canStep && (
+          <div className="pl-[68px] sm:pl-0">
+            <NextStepButton
+              booking={booking}
+              onStatusChange={onStatusChange}
+              variant="secondary"
+              className="relative z-10 w-full"
+            />
           </div>
         )}
         <CollapsibleTrigger asChild>
@@ -94,7 +91,7 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
             variant="ghost"
             aria-label={t("history.title")}
             title={t("history.title")}
-            className="absolute right-3 top-2.5 z-10 !mt-0 size-10 text-muted-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground sm:relative sm:right-auto sm:top-0.5 sm:col-start-6 sm:row-start-1"
+            className="absolute right-3 top-2.5 z-10 !mt-0 size-10 text-muted-foreground data-[state=open]:bg-secondary data-[state=open]:text-foreground sm:relative sm:right-auto sm:top-0.5 sm:col-end-[-1] sm:row-start-1"
           >
             <Info className="!size-5" />
           </Button>
@@ -119,6 +116,8 @@ export function BookingList({
   ...rowProps
 }) {
   const { lang } = useLang();
+  const hasStep = days.some(([, rows]) => rows.some(canStepInRow));
+  const columns = hasStep ? COLUMNS_WITH_STEP : COLUMNS;
   return (
     <div className="animate-fade-in space-y-6">
       {days.map(([day, bookings]) => (
@@ -139,12 +138,13 @@ export function BookingList({
             </CollapsibleTrigger>
           </h2>
           <CollapsibleContent>
-            <ColumnTitles />
+            <ColumnTitles columns={columns} />
             <ul>
               {bookings.map((booking) => (
                 <BookingRow
                   key={booking.id}
                   booking={booking}
+                  columns={columns}
                   selected={booking.id === selectedId}
                   onSelect={() => onSelect(booking.id)}
                   onStatusChange={(status, payload) => onStatusChange(booking.id, status, payload)}

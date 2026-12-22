@@ -5,10 +5,10 @@ import { useLang } from "../LanguageProvider";
 const PILL =
   "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold";
 
-export function StatusBadge({ booking, className }) {
+export function StatusBadge({ booking }) {
   const { t } = useLang();
   const label = booking.status === "no_show" ? t("status.noShow") : t(`filter.${booking.status}`);
-  return <span className={cn(PILL, "bk-chip", `bk-${tabOf(booking)}`, className)}>{label}</span>;
+  return <span className={cn(PILL, "bk-chip", `bk-${tabOf(booking)}`)}>{label}</span>;
 }
 
 const CUSTOMER_TYPE = {

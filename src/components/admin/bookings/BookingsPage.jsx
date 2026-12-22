@@ -53,10 +53,8 @@ export function BookingsPage() {
     () => (bookings ?? []).filter((b) => inDateRange(b, range) && matchesQuery(b, query)),
     [bookings, range, query],
   );
-  const inTab = (key) => (key === "all" ? matching : matching.filter((b) => tabOf(b) === key));
-  const counts = Object.fromEntries(
-    [...BOOKING_TABS, "all"].map((key) => [key, inTab(key).length]),
-  );
+  const inTab = (key) => matching.filter((b) => tabOf(b) === key);
+  const counts = Object.fromEntries(BOOKING_TABS.map((key) => [key, inTab(key).length]));
   const days = groupByDay(inTab(tab), { newestFirst: NEWEST_FIRST.has(tab) });
   // Collapsed days are left out of the Excel file too.
   const visible = days.flatMap(([day, rows]) => (collapsed[day] ? [] : rows));
@@ -117,7 +115,6 @@ export function BookingsPage() {
             selectedId={selected?.id}
             onSelect={setSelectedId}
             onStatusChange={changeStatus}
-            showStatus={tab === "all"}
             showBranch={manyBranches}
           />
         ) : (
@@ -129,7 +126,7 @@ export function BookingsPage() {
         {sideBySide && selected && (
           <aside
             aria-label={t("bookings.details")}
-            className="glass sticky top-[92px] max-h-[calc(100dvh-172px)] overflow-y-auto rounded-2xl p-6"
+            className="glass sticky top-[92px] flex max-h-[calc(100dvh-172px)] flex-col rounded-2xl"
           >
             {details}
           </aside>
@@ -140,7 +137,7 @@ export function BookingsPage() {
         <Sheet open={Boolean(selected)} onOpenChange={(open) => !open && setSelectedId(null)}>
           <SheetContent
             aria-describedby={undefined}
-            className="w-full overflow-y-auto pt-14 sm:max-w-md"
+            className="flex w-full flex-col gap-0 p-0 pt-8 sm:max-w-md"
           >
             <SheetTitle className="sr-only">{t("bookings.details")}</SheetTitle>
             {details}
