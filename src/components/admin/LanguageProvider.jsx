@@ -7,6 +7,8 @@ const dict = {
   "sidebar.slots": { az: "Vaxt slotları", en: "Time slots", ru: "Слоты времени" },
   "sidebar.more": { az: "Daha çox", en: "More", ru: "Ещё" },
   "sidebar.nav": { az: "Menyu", en: "Main menu", ru: "Меню" },
+  "sidebar.collapse": { az: "Menyunu yığ", en: "Collapse menu", ru: "Свернуть меню" },
+  "sidebar.expand": { az: "Menyunu aç", en: "Expand menu", ru: "Развернуть меню" },
   "sidebar.customers": { az: "Müştərilər", en: "Customers", ru: "Клиенты" },
   "sidebar.vehicles": { az: "Avtomobillər", en: "Vehicles", ru: "Автомобили" },
   "sidebar.reports": { az: "Hesabatlıq", en: "Reports", ru: "Отчёты" },
