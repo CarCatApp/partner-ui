@@ -10,7 +10,7 @@ import { PlateBadge, StatusBadge } from "./BookingBadges";
 
 /** Shared by the column titles and the rows, so the columns line up. */
 const COLUMNS =
-  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_116px] sm:gap-x-3.5";
+  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_128px] sm:gap-x-3.5";
 
 function ColumnTitles() {
   const { t } = useLang();
@@ -67,7 +67,13 @@ function BookingRow({ booking, selected, showStatus, showBranch, onSelect, onSta
       </button>
       {(showStatus || canStep) && (
         <div className="flex flex-col items-start gap-2 pl-[68px] sm:pl-0">
-          {showStatus && <StatusBadge booking={booking} />}
+          {/* Long statuses wrap to stay inside the column */}
+          {showStatus && (
+            <StatusBadge
+              booking={booking}
+              className="h-auto min-h-7 shrink whitespace-normal py-1 leading-tight"
+            />
+          )}
           {canStep && (
             <NextStepButton
               booking={booking}
