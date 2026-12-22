@@ -368,17 +368,6 @@ export async function fetchStaffCarHistory({ vin, carId, branchId }) {
   return res.json();
 }
 
-export async function fetchStaffBookingFeedback(bookingId) {
-  const res = await staffFetch(
-    `${apiBaseUrl}/api/v1/booking/staff/bookings/${bookingId}/feedback`,
-    {
-      headers: authHeaders(),
-    },
-  );
-  if (!res.ok) throw new Error(await apiMessage(res));
-  return res.json();
-}
-
 export async function fetchStaffFeedbacks({ branchId, branchIds, page } = {}) {
   const query = new URLSearchParams({ page: String(page || 1) });
   if (Array.isArray(branchIds) && branchIds.length > 1) query.set("branchIds", branchIds.join(","));

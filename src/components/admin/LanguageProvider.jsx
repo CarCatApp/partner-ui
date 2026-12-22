@@ -127,7 +127,6 @@ const dict = {
     ru: "Запись пропадёт из панели партнёра. У клиента бронь и статус не меняются.",
   },
   "cancel.reason": { az: "Ləğv səbəbi", en: "Cancel reason", ru: "Причина отмены" },
-  "filter.all": { az: "Hamısı", en: "All", ru: "Все" },
   "bookings.empty": {
     az: "Filtrlərə uyğun rezerv yoxdur.",
     en: "No bookings match your filters.",
@@ -226,7 +225,6 @@ const dict = {
   "bookings.paid": { az: "Ödənilib", en: "Paid", ru: "Оплачено" },
   "bookings.chat": { az: "Müştəri ilə yazışma", en: "Message customer", ru: "Написать клиенту" },
   "bookings.copy": { az: "Kopyala", en: "Copy", ru: "Копировать" },
-  "bookings.review": { az: "Rəyə bax", en: "See review", ru: "Смотреть отзыв" },
   "bookings.carDetails": { az: "Avtomobil haqqında", en: "Car details", ru: "Об автомобиле" },
   "customerType.failed": {
     az: "Müştəri tipi məlum deyil",
@@ -247,13 +245,7 @@ const dict = {
   "car.engine": { az: "Mühərrik həcmi", en: "Engine size", ru: "Объём двигателя" },
   "car.mileage": { az: "Təqribi cari yürüş", en: "Estimated mileage", ru: "Примерный пробег" },
   "bookings.excel": { az: "Excel endir", en: "Download Excel", ru: "Скачать Excel" },
-  "feedback.title": { az: "Rəy", en: "Feedback", ru: "Отзыв" },
   "feedback.loading": { az: "Yüklənir", en: "Loading", ru: "Загрузка" },
-  "feedback.empty": {
-    az: "Bu rezerv üçün rəy yoxdur.",
-    en: "There is no feedback for this booking.",
-    ru: "По этой записи отзыва нет.",
-  },
   "feedback.waiting": {
     az: "Müştəri hələ cavab verməyib.",
     en: "The customer has not answered yet.",
@@ -264,8 +256,6 @@ const dict = {
     en: "The customer closed the window.",
     ru: "Клиент закрыл окно.",
   },
-  "feedback.score": { az: "Xal", en: "Score", ru: "Оценка" },
-  "feedback.note": { az: "Qeyd", en: "Note", ru: "Заметка" },
   "feedback.noNote": { az: "Qeyd yoxdur.", en: "No note.", ru: "Заметки нет." },
   "feedback.sentAt": { az: "Göndərildi", en: "Sent", ru: "Отправлено" },
   "feedback.answeredAt": { az: "Cavab", en: "Answered", ru: "Ответ" },

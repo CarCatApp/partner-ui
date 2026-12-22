@@ -12,12 +12,9 @@ import { BookingChatDialog } from "../chat/BookingChatDialog";
 import { useLang } from "../LanguageProvider";
 import { BookingActions } from "./BookingActions";
 import { CustomerTypeBadge, PlateBadge, PromoBadge, StatusBadge } from "./BookingBadges";
-import { BookingFeedbackDialog } from "./BookingFeedbackDialog";
 import { CopyButton } from "./CopyButton";
 import { CustomerPhoto } from "./CustomerPhoto";
 
-/** Only bookings made in the app (CC-…) can have a review. */
-const canHaveReview = (booking) => /^cc-/i.test(booking.ref.trim());
 const money = (amount) => `${Number(amount).toFixed(2)} AZN`;
 
 function Section({ children }) {
@@ -192,51 +189,44 @@ function Vehicle({ booking, onVinHistory }) {
   );
 }
 
-/** Everything about one booking, with its actions. Render with key={booking.id}. */
+/**
+ * Everything about one booking, with its actions in a footer. Fills a flex column.
+ * Render with key={booking.id}.
+ */
 export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
   const { t } = useLang();
-  const [opened, setOpened] = useState(null);
-  const close = () => setOpened(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   return (
-    <div className="animate-fade-in space-y-5">
-      <header className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <StatusBadge booking={booking} />
-          <span className="text-sm text-muted-foreground">#{bookingNumber(booking)}</span>
-        </div>
-        <PromoBadge booking={booking} />
-        {booking.cancelReason && (
-          <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm">
-            <span className="block font-semibold text-destructive">{t("cancel.reason")}</span>
-            {booking.cancelReason}
-          </p>
-        )}
-      </header>
+    <>
+      <div className="min-h-0 flex-1 animate-fade-in space-y-5 overflow-y-auto p-6">
+        <header className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <StatusBadge booking={booking} />
+            <span className="text-sm text-muted-foreground">#{bookingNumber(booking)}</span>
+          </div>
+          <PromoBadge booking={booking} />
+          {booking.cancelReason && (
+            <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm">
+              <span className="block font-semibold text-destructive">{t("cancel.reason")}</span>
+              {booking.cancelReason}
+            </p>
+          )}
+        </header>
 
-      <Customer booking={booking} onChat={() => setOpened("chat")} />
+        <Customer booking={booking} onChat={() => setChatOpen(true)} />
+        <Vehicle booking={booking} onVinHistory={onVinHistory} />
+        <Service booking={booking} />
+      </div>
       <BookingActions booking={booking} onStatusChange={onStatusChange} />
-      <Vehicle booking={booking} onVinHistory={onVinHistory} />
-      <Service booking={booking} />
-      {canHaveReview(booking) && (
-        <Section>
-          <Button size="sm" variant="soft" onClick={() => setOpened("review")}>
-            {t("bookings.review")}
-          </Button>
-        </Section>
-      )}
 
       <BookingChatDialog
-        bookingRef={opened === "chat" ? booking.id : null}
+        bookingRef={chatOpen ? booking.id : null}
         bookingStatus={booking.status}
         customerName={customerLabel(booking.customerName, booking.phone)}
         subtitle={`${booking.date} · ${booking.time}`}
-        onOpenChange={(open) => !open && close()}
+        onOpenChange={setChatOpen}
       />
-      <BookingFeedbackDialog
-        booking={opened === "review" ? booking : null}
-        onOpenChange={(open) => !open && close()}
-      />
-    </div>
+    </>
   );
 }
