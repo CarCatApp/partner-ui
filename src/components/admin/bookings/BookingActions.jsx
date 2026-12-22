@@ -156,13 +156,16 @@ function MoveBackButton({ onStatusChange }) {
 
 const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton, processing: MoveBackButton };
 
-/** Full set of actions for the details panel. */
+/**
+ * Full set of actions, as the footer of the details panel. Beside the list it stays in view above
+ * the chat bar while the page scrolls, and its ::after hides the part of the panel below it.
+ */
 export function BookingActions({ booking, onStatusChange }) {
   const { t } = useLang();
   const OtherStep = OTHER_STEP[booking.status];
   if (!OtherStep) return null;
   return (
-    <div className="space-y-3">
+    <footer className="space-y-3 rounded-b-2xl border-t bg-card p-4 xl:sticky xl:bottom-20 xl:after:absolute xl:after:-inset-x-px xl:after:top-full xl:after:h-20 xl:after:bg-background">
       <div className="flex gap-2">
         <NextStepButton
           booking={booking}
@@ -177,6 +180,6 @@ export function BookingActions({ booking, onStatusChange }) {
           {t("cact.completeLocked").replace("{date}", bookingDayLabel(booking.date))}
         </p>
       )}
-    </div>
+    </footer>
   );
 }

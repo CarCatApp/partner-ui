@@ -72,7 +72,7 @@ function StatusTabs({ value, counts, onChange }) {
       aria-label={t("filter.status")}
       className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
     >
-      {[...BOOKING_TABS, "all"].map((tab) => (
+      {BOOKING_TABS.map((tab) => (
         <button
           key={tab}
           type="button"
