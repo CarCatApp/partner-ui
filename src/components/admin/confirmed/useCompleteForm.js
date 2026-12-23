@@ -99,6 +99,7 @@ export function useCompleteForm(booking, lang) {
   const [draft, setDraft] = useState(null);
   const [date, setDate] = useState(todayIso());
   const [mileage, setMileage] = useState("");
+  const [mileageUnit, setMileageUnit] = useState("km");
   const [pkg, setPkg] = useState(null);
   const [discountPercent, setDiscountPercent] = useState("");
   const [notes, setNotes] = useState("");
@@ -117,6 +118,7 @@ export function useCompleteForm(booking, lang) {
         setDraft(body);
         setCards((body?.cards ?? []).map((c) => toCard(c)));
         setMileage("");
+        setMileageUnit("km");
         setPkg(packageFromDraft(body));
         setNotes("");
         setStatus("ready");
@@ -326,7 +328,9 @@ export function useCompleteForm(booking, lang) {
   /** Body for POST …/complete (money in AZN). */
   const toRequest = () => ({
     date,
-    mileage: Math.round(num(mileage)),
+    ...(mileageUnit === "mi"
+      ? { mileageMile: Math.round(num(mileage)) }
+      : { mileage: Math.round(num(mileage)) }),
     discountPercent: discountPercent === "" ? null : num(discountPercent),
     notes: notes.trim() || null,
     syncPackage: pkg == null || pkg.id != null,
@@ -335,18 +339,23 @@ export function useCompleteForm(booking, lang) {
       const periodic = PERIODIC_KINDS.has(c.kind);
       const included = c.kind === "package" || c.priceIncluded;
       const hasProduct = !!c.productName.trim();
+      const nextValue =
+        periodic && !c.nextMileageOff && c.nextMileage !== ""
+          ? Math.round(num(c.nextMileage))
+          : null;
       return {
         kind: c.kind,
         offeredServiceId: c.offeredServiceId,
         individualServiceId: c.individualServiceId,
         title: c.title.trim() || null,
         date,
-        mileage: Math.round(num(mileage)),
+        ...(mileageUnit === "mi"
+          ? { mileageMile: Math.round(num(mileage)) }
+          : { mileage: Math.round(num(mileage)) }),
         nextDate: periodic && !c.nextDateOff && c.nextDate ? c.nextDate : null,
-        nextMileage:
-          periodic && !c.nextMileageOff && c.nextMileage !== ""
-            ? Math.round(num(c.nextMileage))
-            : null,
+        ...(mileageUnit === "mi"
+          ? { nextMileageMile: nextValue }
+          : { nextMileage: nextValue }),
         brandModelId: null,
         productName: hasProduct ? c.productName.trim() || null : null,
         productQty: hasProduct ? num(c.qty || 1) : null,
@@ -375,6 +384,8 @@ export function useCompleteForm(booking, lang) {
     setDate,
     mileage,
     setMileage,
+    mileageUnit,
+    setMileageUnit,
     discountPercent,
     setDiscountPercent,
     notes,

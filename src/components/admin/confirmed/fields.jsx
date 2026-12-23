@@ -31,21 +31,42 @@ export function PresetBtn({ children, onClick, disabled }) {
     </button>
   );
 }
-export function MileageInput({ value, onChange, placeholder, disabled, empty, pulse }) {
+const KM_PER_MILE = 1.609344;
+
+export function kmToMile(km) {
+  if (km === "" || km == null || Number.isNaN(Number(km))) return "";
+  return String(Math.round(Number(km) / KM_PER_MILE));
+}
+
+export function mileToKm(mile) {
+  if (mile === "" || mile == null || Number.isNaN(Number(mile))) return "";
+  return String(Math.round(Number(mile) * KM_PER_MILE));
+}
+
+export function MileageInput({ value, onChange, placeholder, disabled, empty, pulse, unit = "km" }) {
+  const preview = unit === "mi" ? mileToKm(value) : kmToMile(value);
+  const previewUnit = unit === "mi" ? "km" : "mi";
   return (
-    <div className="relative">
-      <input
-        type="number"
-        inputMode="numeric"
-        placeholder={placeholder}
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${emptyTone(empty, pulse)}`}
-      />
-      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground font-medium pointer-events-none">
-        km
-      </span>
+    <div>
+      <div className="relative">
+        <input
+          type="number"
+          inputMode="numeric"
+          placeholder={placeholder}
+          value={value}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${inputClass} pr-11 tabular-nums disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground ${emptyTone(empty, pulse)}`}
+        />
+        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[12px] text-muted-foreground font-medium pointer-events-none">
+          {unit}
+        </span>
+      </div>
+      {preview !== "" && (
+        <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
+          ≈ {preview} {previewUnit}
+        </div>
+      )}
     </div>
   );
 }

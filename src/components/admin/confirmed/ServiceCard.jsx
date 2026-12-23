@@ -170,6 +170,7 @@ export function ServiceCard({
   index,
   visitDate,
   visitMileage,
+  mileageUnit = "km",
   goods,
   goodsById,
   lang,
@@ -270,7 +271,7 @@ export function ServiceCard({
         <Field label={tx("Dəyişmə / görülmə tarixi", "Done on", "Дата выполнения")}>
           <input type="date" readOnly disabled value={doneDate || ""} className={frozenBox} />
         </Field>
-        <Field label={tx("Cari yürüş (km)", "Current mileage (km)", "Текущий пробег (км)")}>
+        <Field label={tx(`Cari yürüş (${mileageUnit})`, `Current mileage (${mileageUnit})`, `Текущий пробег (${mileageUnit})`)}>
           <input
             readOnly
             disabled
@@ -343,9 +344,9 @@ export function ServiceCard({
             <div className="flex items-center justify-between mb-1.5">
               <div className="text-[12.5px] font-medium">
                 {tx(
-                  "Növbəti dəyişmə yürüşü (km)",
-                  "Next change mileage (km)",
-                  "Пробег следующей замены (км)",
+                  `Növbəti dəyişmə yürüşü (${mileageUnit})`,
+                  `Next change mileage (${mileageUnit})`,
+                  `Пробег следующей замены (${mileageUnit})`,
                 )}
                 {mileageRequired && <span className="text-destructive"> *</span>}
               </div>
@@ -363,6 +364,7 @@ export function ServiceCard({
               value={card.nextMileage}
               onChange={(v) => onChange({ nextMileage: v })}
               placeholder="50000"
+              unit={mileageUnit}
               disabled={!mileageOpen || card.nextMileageOff}
               empty={mileageRequired && card.nextMileage === ""}
               pulse={errors.includes("nextMileage")}
@@ -374,20 +376,23 @@ export function ServiceCard({
             )}
             {mileageOpen && (
               <div className="grid grid-cols-4 gap-2 mt-2">
-                {MILEAGE_PRESETS.map((km) => (
+                {MILEAGE_PRESETS.map((km) => {
+                  const step = mileageUnit === "mi" ? Math.round(km / 1.609344) : km;
+                  return (
                   <PresetBtn
                     key={km}
                     disabled={card.nextMileageOff}
                     onClick={() => {
                       const base = card.nextMileage === "" ? num(doneKm) : num(card.nextMileage);
-                      onChange({ nextMileage: String(Math.round(base + km)) });
+                      onChange({ nextMileage: String(Math.round(base + step)) });
                     }}
                   >
-                    +{km.toLocaleString("en-US").replace(/,/g, " ")}
+                    +{step.toLocaleString("en-US").replace(/,/g, " ")}
                     <br />
-                    <span className="text-[10px] font-normal text-muted-foreground">km</span>
+                    <span className="text-[10px] font-normal text-muted-foreground">{mileageUnit}</span>
                   </PresetBtn>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

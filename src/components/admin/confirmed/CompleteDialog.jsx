@@ -114,6 +114,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
       index={form.cards.indexOf(card)}
       visitDate={form.date}
       visitMileage={form.mileage}
+      mileageUnit={form.mileageUnit}
       goods={draft?.goods ?? []}
       goodsById={form.goodsById}
       lang={lang}
@@ -169,10 +170,27 @@ export function CompleteDialog({ booking, onClose, onDone }) {
                 required
                 invalid={form.showErrors && form.mileageMissing}
               >
+                <div className="mb-2 flex gap-2">
+                  {["km", "mi"].map((unit) => (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={() => form.setMileageUnit(unit)}
+                      className={`h-8 rounded-lg border px-3 text-[12px] font-semibold ${
+                        form.mileageUnit === unit
+                          ? "border-primary bg-primary/10 text-foreground"
+                          : "border-border bg-background text-muted-foreground"
+                      }`}
+                    >
+                      {unit}
+                    </button>
+                  ))}
+                </div>
                 <MileageInput
                   value={form.mileage}
                   onChange={form.setMileage}
                   placeholder="42580"
+                  unit={form.mileageUnit}
                   empty={form.mileageMissing}
                   pulse={form.showErrors && form.mileageMissing}
                 />
