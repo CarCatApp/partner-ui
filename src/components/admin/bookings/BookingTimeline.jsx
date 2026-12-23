@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  formatDurationWords,
   formatSignedMinutes,
   formatStartDiff,
   formatTimelineAt,
@@ -64,6 +65,7 @@ function TimelineStep({ step, now, timezone }) {
     .join(" · ");
   const startDiff = processing && frozen != null ? formatStartDiff(frozen, lang) : null;
   const frozenMinutes = !processing && !live && frozen != null && step.status !== "created" ? frozen : null;
+  const startLate = Boolean(step.liveSigned && liveMinutes != null && liveMinutes >= 0);
   return (
     <Step
       label={t(LABEL_KEYS[step.status] ?? `filter.${step.status}`)}
@@ -99,7 +101,9 @@ function TimelineStep({ step, now, timezone }) {
                 : "text-emerald-700 dark:text-emerald-400"),
           )}
         >
-          {formatSignedMinutes(liveMinutes, lang, Boolean(step.liveSigned) || liveMinutes < 0)}
+          {startLate
+            ? `${t("timeline.startLate")} : ${formatDurationWords(liveMinutes, lang)}`
+            : formatSignedMinutes(liveMinutes, lang, Boolean(step.liveSigned) || liveMinutes < 0)}
         </span>
       )}
       {rejected && reason && <span className="block text-[13px] text-destructive">{reason}</span>}

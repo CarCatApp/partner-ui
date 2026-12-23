@@ -166,6 +166,11 @@ export function minutesSince(from, now = Date.now()) {
   return Math.trunc((now - start) / 60000);
 }
 
+/** 74 → "1 saat 14 dəqiqə". Used in late-start sentences. */
+export function formatDurationWords(total, lang = "az") {
+  return durationWords(total, lang);
+}
+
 function durationWords(total, lang) {
   const language = lang === "en" || lang === "ru" ? lang : "az";
   const abs = Math.abs(Math.trunc(total));

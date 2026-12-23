@@ -93,6 +93,11 @@ const dict = {
     ru: "Очередь с автопринятием",
   },
   "popover.created": { az: "Sorğu yaradıldı", en: "Request created", ru: "Заявка создана" },
+  "timeline.startLate": {
+    az: "İcraya başlama gecikir",
+    en: "Starting service is delayed",
+    ru: "Начало выполнения задерживается",
+  },
   "popover.appointment": { az: "Randevu", en: "Appointment", ru: "Запись" },
   "popover.by.service": { az: "servis", en: "service", ru: "сервис" },
   "popover.by.customer": { az: "müştəri", en: "customer", ru: "клиент" },
