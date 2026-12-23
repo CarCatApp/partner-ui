@@ -40,8 +40,9 @@ export function NextStepButton({ booking, onStatusChange, ...buttonProps }) {
 
   async function start() {
     setBusy(true);
-    await onStatusChange("processing");
+    const ok = await onStatusChange("processing");
     setBusy(false);
+    if (ok) setAsking(false);
   }
 
   async function confirm() {
@@ -52,13 +53,34 @@ export function NextStepButton({ booking, onStatusChange, ...buttonProps }) {
     <>
       <Button
         disabled={busy || isTooEarly(booking)}
-        onClick={booking.status === "confirmed" ? start : () => setAsking(true)}
+        onClick={() => setAsking(true)}
         {...buttonProps}
       >
         {t(step.labelKey)}
       </Button>
       {asking && step.status === "confirmed" && (
         <ConfirmDialog booking={booking} onClose={() => setAsking(false)} onDone={confirm} />
+      )}
+      {asking && step.status === "processing" && (
+        <AlertDialog open onOpenChange={(open) => !open && setAsking(false)}>
+          <AlertDialogContent className="max-w-md">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("cact.startAsk")}</AlertDialogTitle>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                onClick={(event) => {
+                  event.preventDefault();
+                  start();
+                }}
+              >
+                {t("common.yes")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
       {asking && step.status === "completed" && (
         <CompleteStep
@@ -145,16 +167,7 @@ function NoShowButton({ onStatusChange }) {
   );
 }
 
-function MoveBackButton({ onStatusChange }) {
-  const { t } = useLang();
-  return (
-    <Button size="lg" variant="soft" onClick={() => onStatusChange("ready")}>
-      {t("cact.ready")}
-    </Button>
-  );
-}
-
-const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton, processing: MoveBackButton };
+const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton };
 
 /**
  * Full set of actions, as the footer of the details panel. Beside the list it stays in view above
@@ -163,7 +176,7 @@ const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton, processing:
 export function BookingActions({ booking, onStatusChange }) {
   const { t } = useLang();
   const OtherStep = OTHER_STEP[booking.status];
-  if (!OtherStep) return null;
+  if (!OtherStep && !hasNextStep(booking)) return null;
   return (
     <footer className="space-y-3 rounded-b-2xl border-t bg-card p-4 xl:sticky xl:bottom-20 xl:after:absolute xl:after:-inset-x-px xl:after:top-full xl:after:h-20 xl:after:bg-background">
       <div className="flex gap-2">
@@ -173,7 +186,7 @@ export function BookingActions({ booking, onStatusChange }) {
           size="lg"
           className="flex-1"
         />
-        <OtherStep onStatusChange={onStatusChange} />
+        {OtherStep && <OtherStep onStatusChange={onStatusChange} />}
       </div>
       {isTooEarly(booking) && (
         <p className="text-sm text-muted-foreground">

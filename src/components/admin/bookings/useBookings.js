@@ -11,7 +11,6 @@ import {
   fetchStaffNotes,
   noShowStaffBooking,
   rejectStaffBooking,
-  returnReadyStaffBooking,
   startProcessingStaffBooking,
 } from "@/lib/staff-catalog";
 import { useHeadScope } from "../HeadBranchScope";
@@ -21,7 +20,6 @@ const CHANGE_STATUS = {
   confirmed: acceptStaffBooking,
   canceled: rejectStaffBooking,
   processing: startProcessingStaffBooking,
-  ready: returnReadyStaffBooking,
   completed: completeStaffBooking,
   no_show: noShowStaffBooking,
 };

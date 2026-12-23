@@ -200,6 +200,8 @@ const dict = {
     ru: "Слоты услуги удалены",
   },
   "common.back": { az: "Geri", en: "Back", ru: "Назад" },
+  "common.yes": { az: "Bəli", en: "Yes", ru: "Да" },
+  "common.no": { az: "Xeyr", en: "No", ru: "Нет" },
   "bookings.loading": { az: "Yüklənir…", en: "Loading…", ru: "Загрузка…" },
   "bookings.confirmed": {
     az: "Rezerv təsdiqləndi",
@@ -551,6 +553,11 @@ const dict = {
   "resch.cta": { az: "Yenidən planla", en: "Reschedule", ru: "Перенести" },
   // Confirmed actions
   "cact.start": { az: "Başla", en: "Start", ru: "Начать" },
+  "cact.startAsk": {
+    az: "Xidmətə başlayırsınız?",
+    en: "Start the service?",
+    ru: "Начать обслуживание?",
+  },
   "cact.ready": { az: "Geri qaytar", en: "Move back", ru: "Вернуть" },
   "cact.complete": { az: "Tamamla", en: "Complete", ru: "Завершить" },
   "cact.completeLocked": {

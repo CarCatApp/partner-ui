@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { formatSignedMinutes, formatTimelineAt, minutesSince } from "@/lib/booking-request";
+import {
+  formatSignedMinutes,
+  formatStartDiff,
+  formatTimelineAt,
+  minutesSince,
+} from "@/lib/booking-request";
 import { fetchStaffBookingHistory } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
@@ -50,13 +55,15 @@ function useNow(live) {
 function TimelineStep({ step, now, timezone }) {
   const { t, lang } = useLang();
   const live = Boolean(step.live && step.liveFrom);
-  const minutes = live ? minutesSince(step.liveFrom, now) : (step.durationMinutes ?? null);
-  const signed = step.live ? Boolean(step.liveSigned) : true;
-  const againstAppointment = step.live ? signed : step.durationType === "vs_appointment";
+  const liveMinutes = live ? minutesSince(step.liveFrom, now) : null;
+  const frozen = step.durationMinutes ?? null;
+  const processing = step.status === "processing";
   const rejected = step.status === "rejected";
   const reason = [step.changedByRole && t(`popover.by.${step.changedByRole}`), step.reason]
     .filter(Boolean)
     .join(" · ");
+  const startDiff = processing && frozen != null ? formatStartDiff(frozen, lang) : null;
+  const frozenMinutes = !processing && !live && frozen != null && step.status !== "created" ? frozen : null;
   return (
     <Step
       label={t(LABEL_KEYS[step.status] ?? `filter.${step.status}`)}
@@ -65,14 +72,34 @@ function TimelineStep({ step, now, timezone }) {
       <span className="block text-[13px] tabular-nums text-muted-foreground">
         {formatTimelineAt(step.at, timezone, lang)}
       </span>
-      {minutes != null && step.status !== "created" && (
+      {startDiff && (
+        <span
+          className={cn(
+            "block text-[13px]",
+            frozen > 0
+              ? "text-orange-700 dark:text-orange-400"
+              : "text-emerald-700 dark:text-emerald-400",
+          )}
+        >
+          {startDiff}
+        </span>
+      )}
+      {frozenMinutes != null && (
+        <span className="block text-[13px] tabular-nums text-muted-foreground">
+          {formatSignedMinutes(frozenMinutes, lang, true)}
+        </span>
+      )}
+      {liveMinutes != null && (
         <span
           className={cn(
             "block text-[13px] tabular-nums text-muted-foreground",
-            againstAppointment && (minutes > 0 ? "text-orange-600" : "text-emerald-700"),
+            step.liveSigned &&
+              (liveMinutes > 0
+                ? "text-orange-700 dark:text-orange-400"
+                : "text-emerald-700 dark:text-emerald-400"),
           )}
         >
-          {formatSignedMinutes(minutes, lang, signed || minutes < 0)}
+          {formatSignedMinutes(liveMinutes, lang, Boolean(step.liveSigned) || liveMinutes < 0)}
         </span>
       )}
       {rejected && reason && <span className="block text-[13px] text-destructive">{reason}</span>}

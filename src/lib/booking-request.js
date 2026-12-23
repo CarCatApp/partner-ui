@@ -166,6 +166,60 @@ export function minutesSince(from, now = Date.now()) {
   return Math.trunc((now - start) / 60000);
 }
 
+function durationWords(total, lang) {
+  const language = lang === "en" || lang === "ru" ? lang : "az";
+  const abs = Math.abs(Math.trunc(total));
+  const days = Math.floor(abs / 1440);
+  const hours = Math.floor((abs % 1440) / 60);
+  const mins = abs % 60;
+  const bits = [];
+  if (days) {
+    bits.push(
+      language === "az"
+        ? `${days} gün`
+        : `${days} ${leadUnit(language, "day", days)}`,
+    );
+  }
+  if (hours) {
+    bits.push(
+      language === "az"
+        ? `${hours} saat`
+        : `${hours} ${leadUnit(language, "hour", hours)}`,
+    );
+  }
+  if (mins || bits.length === 0) {
+    bits.push(
+      language === "az"
+        ? `${mins} dəqiqə`
+        : `${mins} ${language === "en" ? (mins === 1 ? "minute" : "minutes") : "мин"}`,
+    );
+  }
+  return bits.join(" ");
+}
+
+/** +12 → late sentence, 0 → on time, -18 → early sentence. */
+export function formatStartDiff(total, lang = "az") {
+  if (total == null || total === "") return "—";
+  const n = Number(total);
+  if (!Number.isFinite(n)) return "—";
+  const language = lang === "en" || lang === "ru" ? lang : "az";
+  const minutes = Math.trunc(n);
+  if (minutes === 0) {
+    if (language === "en") return "Started on time";
+    if (language === "ru") return "Начали вовремя";
+    return "tam zamanında başlanıldı";
+  }
+  const span = durationWords(minutes, language);
+  if (minutes > 0) {
+    if (language === "en") return `Started ${span} late`;
+    if (language === "ru") return `Начали на ${span} позже`;
+    return `xidmətə vaxtından ${span} gec başlanıldı`;
+  }
+  if (language === "en") return `Started ${span} early`;
+  if (language === "ru") return `Начали на ${span} раньше`;
+  return `xidmətə vaxtından ${span} erkən başlanıldı`;
+}
+
 /** Whole minutes between two instants. Under a minute is 0. Negative or invalid is empty. */
 export function formatLeadTime(from, to, lang = "az") {
   if (from == null || to == null || from === "" || to === "") return null;
