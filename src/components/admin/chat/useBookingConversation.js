@@ -189,6 +189,22 @@ export function useBookingConversation({ bookingRef, bookingStatus, onActivity, 
           next[index] = { ...next[index], proposal: ev.message.proposal };
           return next;
         });
+      } else if (ev.type === "message_deleted") {
+        const goneId = ev.serverId == null ? "" : String(ev.serverId);
+        const goneClient = ev.clientMessageId || "";
+        setMessages((prev) =>
+          prev
+            .filter(
+              (m) =>
+                !(goneId && String(m.id) === goneId) &&
+                !(goneClient && m.clientMessageId === goneClient),
+            )
+            .map((m) =>
+              goneId && m.replyTo?.id === goneId
+                ? { ...m, replyTo: { ...m.replyTo, text: "", fileName: "", kind: "" } }
+                : m,
+            ),
+        );
       } else if (ev.type === "presence" && ev.role === "customer") {
         setCustomerOnline(Boolean(ev.online));
       } else if (ev.type === "typing" && ev.fromRole === "customer") {

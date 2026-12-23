@@ -10,7 +10,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { bookingDayHasArrived, bookingDayLabel } from "@/lib/booking-day";
+import { cn } from "@/lib/utils";
 import { CompleteDialog } from "../confirmed/CompleteDialog";
 import { useLang } from "../LanguageProvider";
 import { useStaffProfile } from "../StaffProfileProvider";
@@ -31,12 +33,25 @@ export const hasNextStep = (booking) => booking.status in NEXT_STEP;
 export const isTooEarly = (booking) =>
   booking.status === "processing" && !bookingDayHasArrived(booking);
 
-export function NextStepButton({ booking, onStatusChange, ...buttonProps }) {
+/** Start stays frozen until the booking day (Asia/Baku) has arrived. */
+export const isStartTooEarly = (booking) =>
+  booking.status === "confirmed" && !bookingDayHasArrived(booking);
+
+function lockedHint(booking, t) {
+  const date = bookingDayLabel(booking.date);
+  if (isStartTooEarly(booking)) return t("cact.startLocked").replace("{date}", date);
+  if (isTooEarly(booking)) return t("cact.completeLocked").replace("{date}", date);
+  return "";
+}
+
+export function NextStepButton({ booking, onStatusChange, className, ...buttonProps }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const step = NEXT_STEP[booking.status];
   if (!step) return null;
+
+  const hint = lockedHint(booking, t);
 
   async function start() {
     setBusy(true);
@@ -49,15 +64,39 @@ export function NextStepButton({ booking, onStatusChange, ...buttonProps }) {
     if (await onStatusChange("confirmed")) toast.success(t("bookings.confirmed"));
   }
 
+  const button = (
+    <Button
+      disabled={busy || Boolean(hint)}
+      onClick={() => setAsking(true)}
+      className={hint ? cn("w-full", className) : className}
+      {...buttonProps}
+    >
+      {t(step.labelKey)}
+    </Button>
+  );
+
   return (
     <>
-      <Button
-        disabled={busy || isTooEarly(booking)}
-        onClick={() => setAsking(true)}
-        {...buttonProps}
-      >
-        {t(step.labelKey)}
-      </Button>
+      {hint ? (
+        <TooltipProvider delayDuration={120}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                tabIndex={0}
+                aria-label={hint}
+                className={cn("inline-flex max-w-full cursor-not-allowed", className)}
+              >
+                {button}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-xs text-left leading-snug">
+              {hint}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : (
+        button
+      )}
       {asking && step.status === "confirmed" && (
         <ConfirmDialog booking={booking} onClose={() => setAsking(false)} onDone={confirm} />
       )}
@@ -188,6 +227,11 @@ export function BookingActions({ booking, onStatusChange }) {
         />
         {OtherStep && <OtherStep onStatusChange={onStatusChange} />}
       </div>
+      {isStartTooEarly(booking) && (
+        <p className="text-sm text-muted-foreground">
+          {t("cact.startLocked").replace("{date}", bookingDayLabel(booking.date))}
+        </p>
+      )}
       {isTooEarly(booking) && (
         <p className="text-sm text-muted-foreground">
           {t("cact.completeLocked").replace("{date}", bookingDayLabel(booking.date))}

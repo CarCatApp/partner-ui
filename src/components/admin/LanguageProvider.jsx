@@ -558,6 +558,11 @@ const dict = {
     en: "Start the service?",
     ru: "Начать обслуживание?",
   },
+  "cact.startLocked": {
+    az: "Rezerv {date} tarixinə yazılıb. Həmin gün hələ gəlməyib, ona görə xidmətə başlamaq olmaz.",
+    en: "This booking is scheduled for {date}. That day has not arrived yet, so the service cannot be started.",
+    ru: "Запись назначена на {date}. Этот день ещё не наступил, поэтому обслуживание начать нельзя.",
+  },
   "cact.ready": { az: "Geri qaytar", en: "Move back", ru: "Вернуть" },
   "cact.complete": { az: "Tamamla", en: "Complete", ru: "Завершить" },
   "cact.completeLocked": {

@@ -518,6 +518,12 @@ export function subscribeMessages(bookingId, onEvent) {
                 role: payload.role,
                 online: Boolean(payload.online),
               });
+            } else if (type === "message_deleted") {
+              onEvent({
+                type: "message_deleted",
+                clientMessageId: payload.clientMessageId,
+                serverId: payload.serverId,
+              });
             }
           }
         }
@@ -557,7 +563,8 @@ function takeChatLive(buffer) {
       name !== "message_read" &&
       name !== "typing" &&
       name !== "presence" &&
-      name !== "time_proposal"
+      name !== "time_proposal" &&
+      name !== "message_deleted"
     ) {
       continue;
     }
