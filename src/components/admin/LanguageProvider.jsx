@@ -576,6 +576,7 @@ const dict = {
     ru: "Запись назначена на {date}. Этот день ещё не наступил, поэтому услугу завершить нельзя.",
   },
   "cact.noshow": { az: "Gəlmədi", en: "No show", ru: "Не пришёл" },
+  "cact.refuse": { az: "İmtina et", en: "Decline", ru: "Отклонить" },
   // Complete dialog
   "comp.title": { az: "Xidməti tamamla", en: "Complete Service", ru: "Завершить услугу" },
   "comp.section": {

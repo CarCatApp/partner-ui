@@ -92,12 +92,20 @@ function carePackageOption(pkg, lang, draftOption) {
   };
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Booking day as yyyy-MM-dd. Draft wins; the list row is the fallback. */
+function appointmentDayOf(booking, draft) {
+  const iso = String(draft?.appointmentDay || booking?.date || "").trim();
+  return ISO_DAY.test(iso) ? iso : "";
+}
+
 /** All state of the "Xidməti tamamla" dialog, loaded from GET …/completion-draft. */
 export function useCompleteForm(booking, lang) {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [draft, setDraft] = useState(null);
-  const [date, setDate] = useState(todayIso());
+  const [date, setDateState] = useState(() => appointmentDayOf(booking, null) || todayIso());
   const [mileage, setMileage] = useState("");
   const [mileageUnit, setMileageUnit] = useState("km");
   const [pkg, setPkg] = useState(null);
@@ -117,6 +125,8 @@ export function useCompleteForm(booking, lang) {
         if (!alive) return;
         setDraft(body);
         setCards((body?.cards ?? []).map((c) => toCard(c)));
+        const day = appointmentDayOf(booking, body);
+        if (day) setDateState(day);
         setMileage("");
         setMileageUnit("km");
         setPkg(packageFromDraft(body));
@@ -131,7 +141,7 @@ export function useCompleteForm(booking, lang) {
     return () => {
       alive = false;
     };
-  }, [booking.id]);
+  }, [booking.id, booking.date]);
 
   useEffect(() => {
     let alive = true;
@@ -315,12 +325,22 @@ export function useCompleteForm(booking, lang) {
       out.push("productFinalOverride");
     return out;
   };
+  const appointmentDay = appointmentDayOf(booking, draft);
+  const setDate = (value) => {
+    if (appointmentDay && value && value < appointmentDay) {
+      setDateState(appointmentDay);
+      return;
+    }
+    setDateState(value);
+  };
   const mileageMissing = mileage === "" || num(mileage) < 0;
   const dateMissing = date === "";
+  const dateBeforeAppointment = Boolean(appointmentDay && date && date < appointmentDay);
   const discountInvalid =
     discountPercent !== "" && (num(discountPercent) < 0 || num(discountPercent) > 100);
   const valid =
     !dateMissing &&
+    !dateBeforeAppointment &&
     !mileageMissing &&
     !discountInvalid &&
     cards.every((c) => cardErrors(c).length === 0);
@@ -382,6 +402,7 @@ export function useCompleteForm(booking, lang) {
     goodsById,
     date,
     setDate,
+    appointmentDay,
     mileage,
     setMileage,
     mileageUnit,
@@ -406,6 +427,7 @@ export function useCompleteForm(booking, lang) {
     sums,
     cardErrors,
     dateMissing,
+    dateBeforeAppointment,
     mileageMissing,
     discountInvalid,
     valid,

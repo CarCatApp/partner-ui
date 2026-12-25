@@ -469,6 +469,10 @@ export function rejectStaffBooking(bookingId, body) {
   return postBookingAction(bookingId, "reject", body);
 }
 
+export function refuseStaffBooking(bookingId, body) {
+  return postBookingAction(bookingId, "refuse", body);
+}
+
 /** body: completion form (see useCompleteForm.toRequest). Without it only the status changes. */
 export function startProcessingStaffBooking(bookingId) {
   return postBookingAction(bookingId, "processing");

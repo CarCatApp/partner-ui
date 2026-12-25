@@ -59,7 +59,8 @@ function TimelineStep({ step, now, timezone }) {
   const liveMinutes = live ? minutesSince(step.liveFrom, now) : null;
   const frozen = step.durationMinutes ?? null;
   const processing = step.status === "processing";
-  const rejected = step.status === "rejected";
+  const rejected =
+    step.status === "rejected" || step.status === "cancelled" || step.status === "no_show";
   const reason = [step.changedByRole && t(`popover.by.${step.changedByRole}`), step.reason]
     .filter(Boolean)
     .join(" · ");

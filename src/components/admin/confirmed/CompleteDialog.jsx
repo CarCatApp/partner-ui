@@ -113,6 +113,7 @@ export function CompleteDialog({ booking, onClose, onDone }) {
       card={card}
       index={form.cards.indexOf(card)}
       visitDate={form.date}
+      minDate={form.appointmentDay}
       visitMileage={form.mileage}
       mileageUnit={form.mileageUnit}
       goods={draft?.goods ?? []}
@@ -152,14 +153,24 @@ export function CompleteDialog({ booking, onClose, onDone }) {
               <Field
                 label={tx("Ziyarət tarixi", "Visit date", "Дата визита")}
                 required
-                invalid={form.showErrors && form.dateMissing}
+                invalid={form.showErrors && (form.dateMissing || form.dateBeforeAppointment)}
               >
                 <input
                   type="date"
+                  min={form.appointmentDay || undefined}
                   value={form.date}
                   onChange={(e) => form.setDate(e.target.value)}
-                  className={`${inputClass} ${emptyTone(form.dateMissing, form.showErrors && form.dateMissing)}`}
+                  className={`${inputClass} ${emptyTone(form.dateMissing, form.showErrors && (form.dateMissing || form.dateBeforeAppointment))}`}
                 />
+                {form.showErrors && form.dateBeforeAppointment && (
+                  <div className="mt-1 text-[12px] font-medium text-destructive">
+                    {tx(
+                      "Növbə günündən əvvəlki tarix seçilə bilməz.",
+                      "A date before the booking day cannot be selected.",
+                      "Нельзя выбрать дату раньше дня записи.",
+                    )}
+                  </div>
+                )}
               </Field>
               <Field
                 label={tx(

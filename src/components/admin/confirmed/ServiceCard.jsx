@@ -169,6 +169,7 @@ export function ServiceCard({
   card,
   index,
   visitDate,
+  minDate,
   visitMileage,
   mileageUnit = "km",
   goods,
@@ -269,7 +270,14 @@ export function ServiceCard({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Field label={tx("Dəyişmə / görülmə tarixi", "Done on", "Дата выполнения")}>
-          <input type="date" readOnly disabled value={doneDate || ""} className={frozenBox} />
+          <input
+            type="date"
+            readOnly
+            disabled
+            min={minDate || undefined}
+            value={doneDate || ""}
+            className={frozenBox}
+          />
         </Field>
         <Field label={tx(`Cari yürüş (${mileageUnit})`, `Current mileage (${mileageUnit})`, `Текущий пробег (${mileageUnit})`)}>
           <input

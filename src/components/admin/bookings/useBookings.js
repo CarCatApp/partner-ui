@@ -10,6 +10,7 @@ import {
   fetchStaffBookings,
   fetchStaffNotes,
   noShowStaffBooking,
+  refuseStaffBooking,
   rejectStaffBooking,
   startProcessingStaffBooking,
 } from "@/lib/staff-catalog";
@@ -22,6 +23,7 @@ const CHANGE_STATUS = {
   processing: startProcessingStaffBooking,
   completed: completeStaffBooking,
   no_show: noShowStaffBooking,
+  refused: refuseStaffBooking,
 };
 
 const showError = (err) => toast.error(err instanceof Error ? err.message : "");
@@ -82,7 +84,7 @@ export function useBookings() {
   return { bookings, changeStatus, manyBranches };
 }
 
-/** Reasons the branch can pick from. `kind` is "reject" or "no_show". */
+/** Reasons the branch can pick from. `kind` is "reject" or "no_show". Ready no-show and processing refuse share "no_show". */
 export function useStaffNotes(kind) {
   const { profile } = useStaffProfile();
   const [notes, setNotes] = useState([]);

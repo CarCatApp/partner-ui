@@ -206,7 +206,31 @@ function NoShowButton({ onStatusChange }) {
   );
 }
 
-const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton };
+/** Same reason window as ready no-show: catalogue titles, manual text, reason required. */
+function RefuseButton({ onStatusChange }) {
+  const { t } = useLang();
+  const notes = useStaffNotes("no_show");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size="lg" variant="danger" onClick={() => setOpen(true)}>
+        {t("cact.refuse")}
+      </Button>
+      {open && (
+        <ReasonDialog
+          title={t("cact.refuse")}
+          description={t("ns.desc")}
+          submitLabel={t("cact.refuse")}
+          notes={notes}
+          onClose={() => setOpen(false)}
+          onSubmit={(payload) => onStatusChange("refused", payload)}
+        />
+      )}
+    </>
+  );
+}
+
+const OTHER_STEP = { pending: RejectButton, confirmed: NoShowButton, processing: RefuseButton };
 
 /**
  * Full set of actions, as the footer of the details panel. Beside the list it stays in view above
