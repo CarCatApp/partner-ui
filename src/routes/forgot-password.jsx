@@ -118,7 +118,7 @@ function ForgotPasswordPage() {
           label={t("login.identity")}
           value={loginValue}
           onChange={(e) => setLoginValue(e.target.value)}
-          type="email"
+          type="text"
           autoComplete="username"
           placeholder={t("login.identityHint")}
         />

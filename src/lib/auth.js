@@ -243,14 +243,10 @@ export function watchAccessExpiry() {
 
 function identityFields(login) {
   const value = (login || "").trim();
-  if (!value.includes("@")) {
-    throw new Error(readLang() === "en"
-      ? "Enter your email."
-      : readLang() === "ru"
-        ? "Введите эл. почту."
-        : "E-poçt yazın.");
+  if (value.includes("@")) {
+    return { email: value };
   }
-  return { email: value };
+  return { phoneNumber: value.replace(/[\s-]/g, "") };
 }
 
 function identityBody(login, password) {
@@ -296,7 +292,7 @@ export async function forgotPassword(loginValue) {
     },
     body: JSON.stringify({
       ...fields,
-      channel: "EMAIL",
+      channel: fields.email ? "EMAIL" : "SMS",
     }),
   });
   if (!res.ok) {
