@@ -77,7 +77,7 @@ function LoginPage() {
             label={t("login.identity")}
             value={loginValue}
             onChange={(e) => setLoginValue(e.target.value)}
-            type="text"
+            type="email"
             autoComplete="username"
             placeholder={t("login.identityHint")}
           />

@@ -242,11 +242,15 @@ export function watchAccessExpiry() {
 }
 
 function identityFields(login) {
-  const value = login.trim();
-  if (value.includes("@")) {
-    return { email: value };
+  const value = (login || "").trim();
+  if (!value.includes("@")) {
+    throw new Error(readLang() === "en"
+      ? "Enter your email."
+      : readLang() === "ru"
+        ? "Введите эл. почту."
+        : "E-poçt yazın.");
   }
-  return { phoneNumber: value.replace(/[\s-]/g, "") };
+  return { email: value };
 }
 
 function identityBody(login, password) {
@@ -292,7 +296,7 @@ export async function forgotPassword(loginValue) {
     },
     body: JSON.stringify({
       ...fields,
-      channel: fields.email ? "EMAIL" : "SMS",
+      channel: "EMAIL",
     }),
   });
   if (!res.ok) {
