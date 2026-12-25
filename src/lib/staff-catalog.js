@@ -96,6 +96,14 @@ export async function fetchOfferedServices() {
   return res.json();
 }
 
+export async function fetchPackageFitOptions() {
+  const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/package-fit-options`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await apiMessage(res));
+  return res.json();
+}
+
 export async function fetchCarePackages(branchId) {
   const query = branchId == null ? "" : `?${new URLSearchParams({ branchId: String(branchId) })}`;
   const res = await staffFetch(`${apiBaseUrl}/api/v1/booking/staff/catalog/care-packages${query}`, {

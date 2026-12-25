@@ -1,14 +1,17 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Crown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { catalogText, uiText } from "@/lib/service-categories";
 import {
   createCarePackage,
   fetchCarePackages,
   fetchOfferedServices,
+  fetchPackageFitOptions,
   setCarePackageActive,
   updateCarePackage,
 } from "@/lib/staff-catalog";
@@ -16,7 +19,15 @@ import { useLang } from "@/components/admin/LanguageProvider";
 import { PriceTableSkeleton } from "./Skeletons";
 
 function emptyCreate() {
-  return { name: "", packageInfo: "", price: "", active: true, selected: new Set() };
+  return {
+    name: "",
+    packageInfo: "",
+    price: "",
+    active: true,
+    selected: new Set(),
+    brands: [],
+    engineTypeIds: [],
+  };
 }
 
 function formFromPackage(pkg) {
@@ -28,7 +39,15 @@ function formFromPackage(pkg) {
     selected: new Set(
       (pkg.services ?? []).filter((row) => row.enabled).map((row) => row.offeredServiceId),
     ),
+    brands: [...(pkg.brands ?? [])],
+    engineTypeIds: [...(pkg.engineTypeIds ?? [])],
   };
+}
+
+function sameList(left, right) {
+  if (left.length !== right.length) return false;
+  const other = new Set(right.map(String));
+  return left.every((item) => other.has(String(item)));
 }
 
 function sameIds(left, right) {
@@ -45,7 +64,90 @@ function packageDirty(pkg, form) {
   const savedSelected = new Set(
     (pkg.services ?? []).filter((row) => row.enabled).map((row) => row.offeredServiceId),
   );
-  return !sameIds(form.selected, savedSelected);
+  if (!sameIds(form.selected, savedSelected)) return true;
+  if (!sameList(form.brands ?? [], pkg.brands ?? [])) return true;
+  return !sameList(form.engineTypeIds ?? [], pkg.engineTypeIds ?? []);
+}
+
+function fitSummary(lang, selected, allLabel, countLabel) {
+  if (!selected.length) return allLabel;
+  if (selected.length === 1) return String(selected[0]);
+  return `${selected.length} ${countLabel}`;
+}
+
+function FitPicker({ lang, label, allLabel, options, selected, onChange, searchPlaceholder }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const all = selected.length === 0;
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return options;
+    return options.filter((row) => String(row.name || "").toLowerCase().includes(q));
+  }, [options, query]);
+  const summary = fitSummary(
+    lang,
+    selected.map((id) => options.find((row) => String(row.id) === String(id))?.name || id),
+    allLabel,
+    uiText(lang, "seçildi", "selected", "выбрано"),
+  );
+
+  function toggleAll() {
+    onChange([]);
+  }
+
+  function toggle(id) {
+    const key = String(id);
+    const has = selected.some((item) => String(item) === key);
+    const next = has ? selected.filter((item) => String(item) !== key) : [...selected, id];
+    onChange(next);
+  }
+
+  return (
+    <div className="w-full text-left">
+      <p className="mb-1 text-[11px] font-medium text-muted-foreground">{label}</p>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "flex h-8 w-full items-center justify-between rounded-sm border px-2 text-left text-[12px]",
+              "border-input bg-card text-foreground",
+            )}
+          >
+            <span className="truncate">{summary}</span>
+          </button>
+        </PopoverTrigger>
+        <PopoverContent align="center" className="w-56 p-2">
+          {searchPlaceholder ? (
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="mb-2 h-8 border-input bg-card text-foreground placeholder:text-muted-foreground"
+            />
+          ) : null}
+          <label className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1.5 text-[13px] text-foreground">
+            <Checkbox checked={all} onCheckedChange={toggleAll} />
+            {allLabel}
+          </label>
+          <div className="mt-1 max-h-48 overflow-y-auto">
+            {filtered.map((row) => {
+              const checked = selected.some((item) => String(item) === String(row.id));
+              return (
+                <label
+                  key={row.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-sm px-1 py-1.5 text-[13px] text-foreground"
+                >
+                  <Checkbox checked={checked} onCheckedChange={() => toggle(row.id)} />
+                  <span className="truncate">{row.name}</span>
+                </label>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
 }
 
 function PackageHead({
@@ -61,6 +163,12 @@ function PackageHead({
   onPackageInfo,
   onPrice,
   onActive,
+  brands = [],
+  engineTypeIds = [],
+  brandOptions = [],
+  engineOptions = [],
+  onBrands,
+  onEngineTypeIds,
 }) {
   const create = variant === "create";
   return (
@@ -120,6 +228,23 @@ function PackageHead({
           ₼
         </span>
       </div>
+      <FitPicker
+        lang={lang}
+        label={uiText(lang, "Marka", "Brand", "Марка")}
+        allLabel={uiText(lang, "Hamısı", "All", "Все")}
+        options={brandOptions}
+        selected={brands}
+        onChange={onBrands}
+        searchPlaceholder={uiText(lang, "Marka axtar", "Search brand", "Поиск марки")}
+      />
+      <FitPicker
+        lang={lang}
+        label={uiText(lang, "Yanacaq", "Fuel", "Топливо")}
+        allLabel={uiText(lang, "Hamısı", "All", "Все")}
+        options={engineOptions}
+        selected={engineTypeIds}
+        onChange={onEngineTypeIds}
+      />
       <div className="mt-auto flex flex-col items-center gap-1.5 pt-1">
         <Switch
           checked={active}
@@ -147,11 +272,13 @@ export function ServicePackages() {
   const [busyId, setBusyId] = useState(null);
   const [createForm, setCreateForm] = useState(emptyCreate);
   const [editById, setEditById] = useState({});
+  const [brandOptions, setBrandOptions] = useState([]);
+  const [engineOptions, setEngineOptions] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([fetchOfferedServices(), fetchCarePackages()])
-      .then(([servicesResult, packagesResult]) => {
+    Promise.allSettled([fetchOfferedServices(), fetchCarePackages(), fetchPackageFitOptions()])
+      .then(([servicesResult, packagesResult, fitResult]) => {
         if (cancelled) return;
         if (servicesResult.status === "fulfilled") {
           setGroups(servicesResult.value?.groups ?? []);
@@ -162,6 +289,16 @@ export function ServicePackages() {
           setPackages(packagesResult.value?.packages ?? []);
         } else {
           setError(packagesResult.reason?.message || "");
+        }
+        if (fitResult.status === "fulfilled") {
+          setBrandOptions(
+            (fitResult.value?.brands ?? []).map((row) => ({ id: row.name, name: row.name })),
+          );
+          setEngineOptions(
+            (fitResult.value?.engineTypes ?? []).map((row) => ({ id: row.id, name: row.name })),
+          );
+        } else if (!cancelled) {
+          setError(fitResult.reason?.message || "");
         }
       })
       .finally(() => {
@@ -242,6 +379,8 @@ export function ServicePackages() {
       packageInfo: form.packageInfo.trim(),
       price: priceNumber,
       serviceIds: [...form.selected],
+      brands: form.brands ?? [],
+      engineTypeIds: form.engineTypeIds ?? [],
     };
     try {
       if (!pkg) {
@@ -339,6 +478,14 @@ export function ServicePackages() {
                     onPrice={(price) => (pkg ? patchEdit(pkg, { price }) : patchCreate({ price }))}
                     onActive={(active) =>
                       pkg ? setSavedActive(pkg, active) : patchCreate({ active })
+                    }
+                    brands={form.brands ?? []}
+                    engineTypeIds={form.engineTypeIds ?? []}
+                    brandOptions={brandOptions}
+                    engineOptions={engineOptions}
+                    onBrands={(brands) => (pkg ? patchEdit(pkg, { brands }) : patchCreate({ brands }))}
+                    onEngineTypeIds={(engineTypeIds) =>
+                      pkg ? patchEdit(pkg, { engineTypeIds }) : patchCreate({ engineTypeIds })
                     }
                   />
                   <Button
