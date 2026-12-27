@@ -570,11 +570,6 @@ const dict = {
   },
   "cact.ready": { az: "Geri qaytar", en: "Move back", ru: "Вернуть" },
   "cact.complete": { az: "Tamamla", en: "Complete", ru: "Завершить" },
-  "cact.completeLocked": {
-    az: "Rezerv {date} tarixinə yazılıb. Həmin gün hələ gəlməyib, ona görə xidməti tamamlamaq olmaz.",
-    en: "This booking is scheduled for {date}. That day has not arrived yet, so the service cannot be completed.",
-    ru: "Запись назначена на {date}. Этот день ещё не наступил, поэтому услугу завершить нельзя.",
-  },
   "cact.noshow": { az: "Gəlmədi", en: "No show", ru: "Не пришёл" },
   "cact.refuse": { az: "İmtina et", en: "Decline", ru: "Отклонить" },
   // Complete dialog

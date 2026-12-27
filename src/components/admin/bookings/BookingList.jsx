@@ -6,26 +6,19 @@ import { formatDateLabel, weekdayName } from "@/lib/bookings/format";
 import { customerLabel } from "@/lib/customer-label";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
-import { hasNextStep, isTooEarly, NextStepButton } from "./BookingActions";
 import { PlateBadge } from "./BookingBadges";
 import { BookingTimeline } from "./BookingTimeline";
 
 /** Shared by the column titles and the rows, so the columns line up. */
 const COLUMNS =
   "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_40px] sm:gap-x-3.5";
-const COLUMNS_WITH_STEP =
-  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_128px_40px] sm:gap-x-3.5";
 
-/** New bookings are accepted in the details, after a look at them. */
-const canStepInRow = (booking) =>
-  booking.status !== "pending" && hasNextStep(booking) && !isTooEarly(booking);
-
-function ColumnTitles({ columns }) {
+function ColumnTitles() {
   const { t } = useLang();
   return (
     <div
       aria-hidden="true"
-      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", columns)}
+      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", COLUMNS)}
     >
       <span>{t("bookings.col.time")}</span>
       <span>{t("bookings.col.car")}</span>
@@ -35,16 +28,15 @@ function ColumnTitles({ columns }) {
   );
 }
 
-function BookingRow({ booking, columns, selected, showBranch, onSelect, onStatusChange }) {
+function BookingRow({ booking, selected, showBranch, onSelect }) {
   const { t } = useLang();
   const { label: service } = requestOf(booking);
-  const canStep = canStepInRow(booking);
   return (
     <Collapsible asChild>
       <li
         className={cn(
           "relative space-y-3 border-t px-5 py-4 sm:items-start sm:space-y-0",
-          columns,
+          COLUMNS,
           // A bar marks the open booking and, lighter, the hovered one. A grey row would melt into
           // the page when it is the only one.
           "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
@@ -75,16 +67,6 @@ function BookingRow({ booking, columns, selected, showBranch, onSelect, onStatus
             {booking.promoCode && <span className="font-semibold"> · %</span>}
           </span>
         </button>
-        {canStep && (
-          <div className="pl-[68px] sm:pl-0">
-            <NextStepButton
-              booking={booking}
-              onStatusChange={onStatusChange}
-              variant="secondary"
-              className="relative z-10 w-full"
-            />
-          </div>
-        )}
         <CollapsibleTrigger asChild>
           <Button
             size="icon"
@@ -106,18 +88,8 @@ function BookingRow({ booking, columns, selected, showBranch, onSelect, onStatus
   );
 }
 
-export function BookingList({
-  days,
-  collapsed,
-  onToggleDay,
-  selectedId,
-  onSelect,
-  onStatusChange,
-  ...rowProps
-}) {
+export function BookingList({ days, collapsed, onToggleDay, selectedId, onSelect, ...rowProps }) {
   const { lang } = useLang();
-  const hasStep = days.some(([, rows]) => rows.some(canStepInRow));
-  const columns = hasStep ? COLUMNS_WITH_STEP : COLUMNS;
   return (
     <div className="animate-fade-in space-y-6">
       {days.map(([day, bookings]) => (
@@ -138,16 +110,14 @@ export function BookingList({
             </CollapsibleTrigger>
           </h2>
           <CollapsibleContent>
-            <ColumnTitles columns={columns} />
+            <ColumnTitles />
             <ul>
               {bookings.map((booking) => (
                 <BookingRow
                   key={booking.id}
                   booking={booking}
-                  columns={columns}
                   selected={booking.id === selectedId}
                   onSelect={() => onSelect(booking.id)}
-                  onStatusChange={(status, payload) => onStatusChange(booking.id, status, payload)}
                   {...rowProps}
                 />
               ))}

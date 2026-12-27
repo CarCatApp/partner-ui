@@ -27,24 +27,18 @@ const NEXT_STEP = {
   processing: { status: "completed", labelKey: "cact.complete" },
 };
 
-export const hasNextStep = (booking) => booking.status in NEXT_STEP;
-
-/** A service can be completed only once the booking day has come. */
-export const isTooEarly = (booking) =>
-  booking.status === "processing" && !bookingDayHasArrived(booking);
+const hasNextStep = (booking) => booking.status in NEXT_STEP;
 
 /** Start stays frozen until the booking day (Asia/Baku) has arrived. */
-export const isStartTooEarly = (booking) =>
+const isStartTooEarly = (booking) =>
   booking.status === "confirmed" && !bookingDayHasArrived(booking);
 
 function lockedHint(booking, t) {
-  const date = bookingDayLabel(booking.date);
-  if (isStartTooEarly(booking)) return t("cact.startLocked").replace("{date}", date);
-  if (isTooEarly(booking)) return t("cact.completeLocked").replace("{date}", date);
-  return "";
+  if (!isStartTooEarly(booking)) return "";
+  return t("cact.startLocked").replace("{date}", bookingDayLabel(booking.date));
 }
 
-export function NextStepButton({ booking, onStatusChange, className, ...buttonProps }) {
+function NextStepButton({ booking, onStatusChange, className, ...buttonProps }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -183,14 +177,16 @@ function RejectButton({ onStatusChange }) {
   );
 }
 
-function NoShowButton({ onStatusChange }) {
+function NoShowButton({ booking, onStatusChange }) {
   const { t } = useLang();
   const notes = useStaffNotes("no_show");
   const [open, setOpen] = useState(false);
+  // Before the booking day the customer is not due yet, so the action is a cancel.
+  const label = bookingDayHasArrived(booking) ? t("cact.noshow") : t("cact.refuse");
   return (
     <>
       <Button size="lg" variant="danger" onClick={() => setOpen(true)}>
-        {t("cact.noshow")}
+        {label}
       </Button>
       {open && (
         <ReasonDialog
@@ -249,16 +245,11 @@ export function BookingActions({ booking, onStatusChange }) {
           size="lg"
           className="flex-1"
         />
-        {OtherStep && <OtherStep onStatusChange={onStatusChange} />}
+        {OtherStep && <OtherStep booking={booking} onStatusChange={onStatusChange} />}
       </div>
       {isStartTooEarly(booking) && (
         <p className="text-sm text-muted-foreground">
           {t("cact.startLocked").replace("{date}", bookingDayLabel(booking.date))}
-        </p>
-      )}
-      {isTooEarly(booking) && (
-        <p className="text-sm text-muted-foreground">
-          {t("cact.completeLocked").replace("{date}", bookingDayLabel(booking.date))}
         </p>
       )}
     </footer>

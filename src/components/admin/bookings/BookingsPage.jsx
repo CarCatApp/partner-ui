@@ -114,7 +114,6 @@ export function BookingsPage() {
             onToggleDay={(day) => setCollapsed((prev) => ({ ...prev, [day]: !prev[day] }))}
             selectedId={selected?.id}
             onSelect={setSelectedId}
-            onStatusChange={changeStatus}
             showBranch={manyBranches}
           />
         ) : (
