@@ -239,7 +239,7 @@ const dict = {
     ru: "Тип клиента неизвестен",
   },
   "customerType.new": { az: "Yeni müştəri", en: "New customer", ru: "Новый клиент" },
-  "customerType.old": { az: "Köhnə müştəri", en: "Returning customer", ru: "Постоянный клиент" },
+  "customerType.old": { az: "Təkrar müştəri", en: "Returning customer", ru: "Постоянный клиент" },
   "customerType.reactivated": {
     az: "Geri qazanılmış müştəri",
     en: "Won-back customer",

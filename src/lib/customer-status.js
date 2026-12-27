@@ -1,6 +1,6 @@
 /** Azerbaijani / UI label. new | reactivated | old | failed | - */
 export function customerStatusLabel(status) {
-  if (status === "old") return "köhnə müştəri";
+  if (status === "old") return "təkrar müştəri";
   if (status === "reactivated") return "geri qazanılmış müştəri";
   if (status === "failed") return "failed";
   if (status === "-" || status === "—") return "—";
