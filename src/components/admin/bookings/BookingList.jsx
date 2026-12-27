@@ -6,29 +6,35 @@ import { formatDateLabel, weekdayName } from "@/lib/bookings/format";
 import { customerLabel } from "@/lib/customer-label";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
-import { PlateBadge } from "./BookingBadges";
+import { CancelWhoBadge, PlateBadge } from "./BookingBadges";
 import { BookingTimeline } from "./BookingTimeline";
 
 /** Shared by the column titles and the rows, so the columns line up. */
 const COLUMNS =
   "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_40px] sm:gap-x-3.5";
+const COLUMNS_WHO =
+  "sm:grid sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(9.5rem,auto)_40px] sm:gap-x-3.5";
 
-function ColumnTitles() {
+function ColumnTitles({ showWho }) {
   const { t } = useLang();
   return (
     <div
       aria-hidden="true"
-      className={cn("hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground", COLUMNS)}
+      className={cn(
+        "hidden border-t px-5 py-2.5 text-[13px] text-muted-foreground",
+        showWho ? COLUMNS_WHO : COLUMNS,
+      )}
     >
       <span>{t("bookings.col.time")}</span>
       <span>{t("bookings.col.car")}</span>
       <span>{t("bookings.col.customer")}</span>
       <span>{t("bookings.col.service")}</span>
+      {showWho && <span>{t("bookings.col.who")}</span>}
     </div>
   );
 }
 
-function BookingRow({ booking, selected, showBranch, onSelect }) {
+function BookingRow({ booking, selected, showBranch, showWho, onSelect }) {
   const { t } = useLang();
   const { label: service } = requestOf(booking);
   return (
@@ -36,7 +42,7 @@ function BookingRow({ booking, selected, showBranch, onSelect }) {
       <li
         className={cn(
           "relative space-y-3 border-t px-5 py-4 sm:items-start sm:space-y-0",
-          COLUMNS,
+          showWho ? COLUMNS_WHO : COLUMNS,
           // A bar marks the open booking and, lighter, the hovered one. A grey row would melt into
           // the page when it is the only one.
           "before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-primary before:transition-[scale,opacity] before:duration-200",
@@ -66,6 +72,11 @@ function BookingRow({ booking, selected, showBranch, onSelect }) {
             {service}
             {booking.promoCode && <span className="font-semibold"> · %</span>}
           </span>
+          {showWho && (
+            <span className="col-start-2 min-w-0 sm:col-start-auto">
+              <CancelWhoBadge booking={booking} />
+            </span>
+          )}
         </button>
         <CollapsibleTrigger asChild>
           <Button
@@ -88,7 +99,15 @@ function BookingRow({ booking, selected, showBranch, onSelect }) {
   );
 }
 
-export function BookingList({ days, collapsed, onToggleDay, selectedId, onSelect, ...rowProps }) {
+export function BookingList({
+  days,
+  collapsed,
+  onToggleDay,
+  selectedId,
+  onSelect,
+  showWho,
+  ...rowProps
+}) {
   const { lang } = useLang();
   return (
     <div className="animate-fade-in space-y-6">
@@ -110,13 +129,14 @@ export function BookingList({ days, collapsed, onToggleDay, selectedId, onSelect
             </CollapsibleTrigger>
           </h2>
           <CollapsibleContent>
-            <ColumnTitles />
+            <ColumnTitles showWho={showWho} />
             <ul>
               {bookings.map((booking) => (
                 <BookingRow
                   key={booking.id}
                   booking={booking}
                   selected={booking.id === selectedId}
+                  showWho={showWho}
                   onSelect={() => onSelect(booking.id)}
                   {...rowProps}
                 />

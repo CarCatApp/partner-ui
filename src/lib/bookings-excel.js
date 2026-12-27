@@ -4,6 +4,7 @@ import { hasCustomerName } from "@/lib/customer-label";
 import { customerStatusLabel } from "@/lib/customer-status";
 import { formatPhone } from "@/lib/phone";
 import { bookingNumber } from "@/lib/booking-number";
+import { cancelReasonExcel, cancelWhoExcel } from "@/lib/bookings/cancel-who";
 
 const STATUS_AZ = {
   pending: "Təsdiq gözləyən",
@@ -67,6 +68,8 @@ function rowCells(booking, head) {
   if (head) values.push(booking.branchName || "");
   values.push(
     requestOf(booking).label || "",
+    cancelWhoExcel(booking),
+    cancelReasonExcel(booking),
     customerStatusLabel(booking.customerStatus),
     hasCustomerName(booking.customerName) ? String(booking.customerName).trim() : "",
     formatPhone(booking.phone) || "",
@@ -85,6 +88,8 @@ export function downloadBookingsExcel(bookings, { head = false } = {}) {
   if (head) headers.push("Filial");
   headers.push(
     "Xidmət",
+    "Kim ləğv edib",
+    "İmtina səbəbi",
     "Müştəri statusu",
     "Ad",
     "Telefon",

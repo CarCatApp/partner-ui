@@ -6,6 +6,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { isHeadAdmin } from "@/lib/auth";
 import { takeOpenBookingRequest } from "@/lib/booking-chat";
 import { BOOKING_TABS, groupByDay, inDateRange, matchesQuery, tabOf } from "@/lib/bookings/booking";
+import { cancelWho } from "@/lib/bookings/cancel-who";
 import { downloadBookingsExcel } from "@/lib/bookings-excel";
 import { useLang } from "../LanguageProvider";
 import { PageHeader } from "../PageHeader";
@@ -37,6 +38,7 @@ export function BookingsPage() {
   const { bookings, changeStatus, manyBranches } = useBookings();
   const sideBySide = useMediaQuery("(min-width: 80rem)");
   const [tab, setTab] = useState("pending");
+  const [who, setWho] = useState("all");
   const [query, setQuery] = useState("");
   const [range, setRange] = useState({});
   const [selectedId, setSelectedId] = useState(null);
@@ -46,6 +48,7 @@ export function BookingsPage() {
     useCallback((request) => {
       setQuery(request.ref);
       if (request.tab) setTab(request.tab);
+      setWho("all");
     }, []),
   );
 
@@ -55,7 +58,17 @@ export function BookingsPage() {
   );
   const inTab = (key) => matching.filter((b) => tabOf(b) === key);
   const counts = Object.fromEntries(BOOKING_TABS.map((key) => [key, inTab(key).length]));
-  const days = groupByDay(inTab(tab), { newestFirst: NEWEST_FIRST.has(tab) });
+  const rejected = inTab("rejected");
+  const whoCounts = {
+    all: rejected.length,
+    customer: rejected.filter((b) => cancelWho(b) === "customer").length,
+    service: rejected.filter((b) => cancelWho(b) === "service").length,
+    no_show: rejected.filter((b) => cancelWho(b) === "no_show").length,
+    unknown: rejected.filter((b) => cancelWho(b) === "unknown").length,
+  };
+  const tabRows =
+    tab === "rejected" && who !== "all" ? rejected.filter((b) => cancelWho(b) === who) : inTab(tab);
+  const days = groupByDay(tabRows, { newestFirst: NEWEST_FIRST.has(tab) });
   // Collapsed days are left out of the Excel file too.
   const visible = days.flatMap(([day, rows]) => (collapsed[day] ? [] : rows));
 
@@ -98,9 +111,16 @@ export function BookingsPage() {
         tab={tab}
         onTab={(next) => {
           setTab(next);
+          setWho("all");
           setSelectedId(null);
         }}
         counts={counts}
+        who={who}
+        onWho={(next) => {
+          setWho(next);
+          setSelectedId(null);
+        }}
+        whoCounts={whoCounts}
       />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -115,6 +135,7 @@ export function BookingsPage() {
             selectedId={selected?.id}
             onSelect={setSelectedId}
             showBranch={manyBranches}
+            showWho={tab === "rejected"}
           />
         ) : (
           <p className="glass rounded-2xl px-6 py-20 text-center text-[15px] text-muted-foreground">

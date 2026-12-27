@@ -1,12 +1,29 @@
 import { cn } from "@/lib/utils";
 import { tabOf } from "@/lib/bookings/booking";
+import { cancelWho } from "@/lib/bookings/cancel-who";
 import { useLang } from "../LanguageProvider";
 
 const PILL =
   "inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold";
 
+const CANCEL_WHO = {
+  customer: "bg-orange-100 text-orange-950",
+  service: "bg-red-100 text-red-950",
+  no_show: "bg-neutral-200 text-neutral-950",
+  unknown: "bg-neutral-100 text-neutral-950",
+};
+
+/** Who closed the booking. Same badge on the list and the detail panel. */
+export function CancelWhoBadge({ booking }) {
+  const { t } = useLang();
+  const who = cancelWho(booking);
+  if (!who) return null;
+  return <span className={cn(PILL, CANCEL_WHO[who])}>{t(`cancelWho.${who}`)}</span>;
+}
+
 export function StatusBadge({ booking }) {
   const { t } = useLang();
+  if (cancelWho(booking)) return <CancelWhoBadge booking={booking} />;
   const label = booking.status === "no_show" ? t("status.noShow") : t(`filter.${booking.status}`);
   return <span className={cn(PILL, "bk-chip", `bk-${tabOf(booking)}`)}>{label}</span>;
 }

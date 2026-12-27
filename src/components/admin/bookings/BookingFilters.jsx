@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BOOKING_TABS } from "@/lib/bookings/booking";
+import { CANCEL_WHO_FILTERS } from "@/lib/bookings/cancel-who";
 import { formatDateLabel, isoOf, shiftIso } from "@/lib/bookings/format";
 import { cn } from "@/lib/utils";
 import { useLang } from "../LanguageProvider";
@@ -91,7 +92,48 @@ function StatusTabs({ value, counts, onChange }) {
   );
 }
 
-export function BookingFilters({ query, onQuery, range, onRange, tab, onTab, counts }) {
+function CancelWhoTabs({ value, counts, onChange }) {
+  const { t } = useLang();
+  const keys = counts.unknown > 0 ? [...CANCEL_WHO_FILTERS, "unknown"] : CANCEL_WHO_FILTERS;
+  return (
+    <div
+      role="group"
+      aria-label={t("bookings.col.who")}
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+    >
+      {keys.map((key) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={key === value}
+          onClick={() => onChange(key)}
+          className={cn(
+            "flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors duration-200",
+            key === value
+              ? "border-foreground bg-foreground text-background"
+              : "border-border bg-card text-card-foreground",
+          )}
+        >
+          {t(`cancelWho.filter.${key}`)}
+          <span className="font-medium tabular-nums">{counts[key] ?? 0}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function BookingFilters({
+  query,
+  onQuery,
+  range,
+  onRange,
+  tab,
+  onTab,
+  counts,
+  who,
+  onWho,
+  whoCounts,
+}) {
   const { t } = useLang();
   return (
     <div className="space-y-4">
@@ -122,6 +164,9 @@ export function BookingFilters({ query, onQuery, range, onRange, tab, onTab, cou
         <DateFilter range={range} onChange={onRange} />
       </div>
       <StatusTabs value={tab} counts={counts} onChange={onTab} />
+      {tab === "rejected" && whoCounts && (
+        <CancelWhoTabs value={who} counts={whoCounts} onChange={onWho} />
+      )}
     </div>
   );
 }

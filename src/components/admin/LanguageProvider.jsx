@@ -75,6 +75,15 @@ const dict = {
   "filter.completed": { az: "Tamamlanmış", en: "Completed", ru: "Завершено" },
   "filter.canceled": { az: "Ləğv edilmiş", en: "Canceled", ru: "Отменено" },
   "filter.rejected": { az: "Rədd edilmiş", en: "Rejected", ru: "Отклонено" },
+  "cancelWho.customer": { az: "Müştəri ləğv edib", en: "Customer cancelled", ru: "Клиент отменил" },
+  "cancelWho.service": { az: "Servis rədd edib", en: "Service rejected", ru: "Сервис отклонил" },
+  "cancelWho.no_show": { az: "Müştəri gəlməyib", en: "Customer didn't come", ru: "Клиент не пришёл" },
+  "cancelWho.unknown": { az: "Məlum deyil", en: "Unknown", ru: "Неизвестно" },
+  "cancelWho.filter.all": { az: "Hamısı", en: "All", ru: "Все" },
+  "cancelWho.filter.customer": { az: "Müştəri", en: "Customer", ru: "Клиент" },
+  "cancelWho.filter.service": { az: "Servis", en: "Service", ru: "Сервис" },
+  "cancelWho.filter.no_show": { az: "Gəlməyib", en: "No-show", ru: "Не пришёл" },
+  "cancelWho.filter.unknown": { az: "Məlum deyil", en: "Unknown", ru: "Неизвестно" },
   "popover.accepted": { az: "Qəbul edildi", en: "Accepted", ru: "Принято" },
   "popover.acceptWait": {
     az: "Sifarişin qəbul müddəti",
@@ -222,6 +231,7 @@ const dict = {
   "bookings.col.car": { az: "Avtomobil", en: "Car", ru: "Автомобиль" },
   "bookings.col.customer": { az: "Müştəri", en: "Customer", ru: "Клиент" },
   "bookings.col.service": { az: "Xidmət", en: "Service", ru: "Услуга" },
+  "bookings.col.who": { az: "Kim ləğv edib", en: "Cancelled by", ru: "Кто отменил" },
   "bookings.details": { az: "Rezerv məlumatları", en: "Booking details", ru: "Данные записи" },
   "bookings.package": { az: "Paket", en: "Package", ru: "Пакет" },
   "bookings.problem": {
