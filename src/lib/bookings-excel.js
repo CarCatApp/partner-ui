@@ -90,7 +90,7 @@ export function downloadBookingsExcel(bookings, { head = false } = {}) {
     "Xidmət",
     "Kim ləğv edib",
     "İmtina səbəbi",
-    "Müştəri statusu",
+    "Avtomobil statusu",
     "Ad",
     "Telefon",
     "Marka",
