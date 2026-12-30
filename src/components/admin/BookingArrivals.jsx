@@ -10,6 +10,7 @@ import {
   fetchStaffNotes,
   openBookingLive,
   openHeadBookingLive,
+  openPartnerBookingLive,
   rejectStaffBooking,
 } from "@/lib/staff-catalog";
 import { minutesBetween } from "@/lib/bookings/booking";
@@ -94,10 +95,10 @@ function takeLive(buffer) {
 
 const OPEN_ARRIVAL = new Set(["pending", "auto_accepted"]);
 
-async function closedArrivalIds(head, branchId) {
+async function closedArrivalIds(head, partnerWide, branchId) {
   const board = head
     ? await fetchHeadBookings({ status: "all", page: 1 })
-    : await fetchStaffBookings(branchId);
+    : await fetchStaffBookings(partnerWide ? undefined : branchId);
   const ids = new Set();
   for (const row of board?.items || []) {
     if (row?.bookingId != null && !OPEN_ARRIVAL.has(row.status)) ids.add(Number(row.bookingId));
@@ -133,8 +134,9 @@ function cardFromView(row) {
   };
 }
 
-function inScope(card, { head, branchId, branchIds }) {
+function inScope(card, { head, partnerWide, branchId, branchIds }) {
   if (!card) return false;
+  if (partnerWide) return true;
   if (!head) return Number(card.branchId) === Number(branchId);
   const picked = Array.isArray(branchIds) ? branchIds.map(Number) : [];
   if (!picked.length) return true;
@@ -155,9 +157,14 @@ function asBooking(card) {
   };
 }
 
-export function BookingArrivals({ branchId: branchIdProp, branchIds, head = false } = {}) {
+export function BookingArrivals({
+  branchId: branchIdProp,
+  branchIds,
+  head = false,
+  partnerWide = false,
+} = {}) {
   const { profile } = useStaffProfile();
-  const branchId = branchIdProp ?? profile?.branchId;
+  const branchId = partnerWide ? null : (branchIdProp ?? profile?.branchId);
   const { t } = useLang();
   const [cards, setCards] = useState(readStored);
   const [exiting, setExiting] = useState(() => new Set());
@@ -168,8 +175,8 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
   const [busyId, setBusyId] = useState(null);
   const seen = useRef(new Set(readStored().map((row) => row.bookingId)));
   const closeTimers = useRef(new Set());
-  const scopeRef = useRef({ head, branchId, branchIds });
-  scopeRef.current = { head, branchId, branchIds };
+  const scopeRef = useRef({ head, partnerWide, branchId, branchIds });
+  scopeRef.current = { head, partnerWide, branchId, branchIds };
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
   const cardsRef = useRef(cards);
@@ -203,9 +210,9 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
   };
 
   const pruneClosed = async () => {
-    if (!head && branchId == null) return;
+    if (!head && !partnerWide && branchId == null) return;
     try {
-      const closed = await closedArrivalIds(head, branchId);
+      const closed = await closedArrivalIds(head, partnerWide, branchId);
       setCards((prev) => {
         const next = prev.filter((row) => !closed.has(Number(row.bookingId)));
         writeStored(next);
@@ -263,11 +270,11 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
 
   useEffect(() => {
     void pruneClosedRef.current();
-  }, [head, branchId]);
+  }, [head, partnerWide, branchId]);
 
   useEffect(() => {
     syncRing(cards, muted);
-  }, [cards, muted, head, branchId, branchKey]);
+  }, [cards, muted, head, partnerWide, branchId, branchKey]);
 
   useEffect(() => {
     const onArrival = (event) => takeArrivalRef.current(event.detail);
@@ -285,13 +292,15 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
   }, []);
 
   useEffect(() => {
-    if (!head) return undefined;
+    if (!head && !partnerWide) return undefined;
     let stopped = false;
     let primed = false;
     const known = new Set();
     const tick = async () => {
       try {
-        const board = await fetchHeadBookings({ status: "all", page: 1 });
+        const board = head
+          ? await fetchHeadBookings({ status: "all", page: 1 })
+          : await fetchStaffBookings();
         if (stopped) return;
         const rows = Array.isArray(board?.items) ? board.items : [];
         const openRows = rows.filter((row) => OPEN_ARRIVAL.has(row?.status));
@@ -322,10 +331,10 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
       stopped = true;
       window.clearInterval(timer);
     };
-  }, [head]);
+  }, [head, partnerWide]);
 
   useEffect(() => {
-    if (!head && !branchId) return undefined;
+    if (!head && !partnerWide && !branchId) return undefined;
     let stopped = false;
     let controller;
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -336,7 +345,9 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
         try {
           const res = head
             ? await openHeadBookingLive(controller.signal)
-            : await openBookingLive(branchId, controller.signal);
+            : partnerWide
+              ? await openPartnerBookingLive(controller.signal)
+              : await openBookingLive(branchId, controller.signal);
           if (!res.ok || !res.body) throw new Error("live");
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
@@ -365,7 +376,7 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
       stopped = true;
       controller?.abort();
     };
-  }, [head, branchId]);
+  }, [head, partnerWide, branchId]);
 
   const requestClose = (bookingId) => {
     if (exiting.has(bookingId)) return;
@@ -425,6 +436,7 @@ export function BookingArrivals({ branchId: branchIdProp, branchIds, head = fals
               muted={muted}
               onClose={() => requestClose(card.bookingId)}
               onMute={mute}
+              showBranch={head || partnerWide}
               onAccept={card.status === "pending" ? () => setConfirmCard(card) : undefined}
               onReject={card.status === "pending" ? () => setRejectCard(card) : undefined}
             />
@@ -462,6 +474,7 @@ export function ArrivalCard({
   onMute,
   muted = false,
   busy = false,
+  showBranch = false,
 }) {
   const mode = modeText(card.bookingMode, t);
   const status = statusText(card.status, t);
@@ -504,6 +517,9 @@ export function ArrivalCard({
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                 <span>{status}</span>
               </div>
+            ) : null}
+            {showBranch && card.branchName ? (
+              <div className="mt-1 text-[13px] text-muted-foreground">{card.branchName}</div>
             ) : null}
           </div>
           <div className="flex shrink-0 items-start gap-1">

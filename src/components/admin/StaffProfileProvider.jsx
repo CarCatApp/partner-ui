@@ -16,6 +16,7 @@ import {
   uploadBranchPhoto,
   uploadStaffPhoto,
 } from "@/lib/staff-catalog";
+import { readSelectedBranchId, readSession } from "@/lib/auth";
 
 function setFavicon(href, type) {
   if (typeof document === "undefined") return;
@@ -95,22 +96,25 @@ function pickBranch(org, branchId) {
 }
 
 function mergeProfile(profile, org) {
-  const branch = pickBranch(org, profile?.branchId);
-  const staffRole = profile?.staffRole || org?.staffRole || "";
+  const staffRole = profile?.staffRole || org?.staffRole || readSession().role || "";
+  const selected = staffRole === "PARTNER_ADMIN" ? readSelectedBranchId() : profile?.branchId;
+  const partnerWide = staffRole === "PARTNER_ADMIN" && selected == null;
+  const branch = partnerWide ? null : pickBranch(org, profile?.branchId ?? selected);
   return {
     ...(profile || {}),
     brandModelServices: profile?.brandModelServices || [],
     canUploadBranchPhoto:
       profile?.canUploadBranchPhoto ?? staffRole === "BRANCH_ADMIN",
-    hasPhoto: profile?.hasPhoto ?? Boolean(branch?.photo),
+    hasPhoto: partnerWide ? false : (profile?.hasPhoto ?? Boolean(branch?.photo)),
     hasStaffPhoto: Boolean(profile?.hasStaffPhoto),
-    branchId: profile?.branchId ?? branch?.id ?? null,
+    branchId: partnerWide ? null : (profile?.branchId ?? branch?.id ?? null),
     completionMode: profile?.completionMode
       || (branch?.completionMode === "detailed" ? "detailed" : "webhook"),
     partnerId: org?.partner?.id ?? profile?.partnerId ?? null,
-    name: profile?.name || branch?.name || "",
-    instagram: profile?.instagram || branch?.instagram || "",
-    contactEmail: profile?.contactEmail || branch?.contactEmail || "",
+    partnerName: org?.partner?.name || "",
+    name: partnerWide ? org?.partner?.name || "" : profile?.name || branch?.name || "",
+    instagram: partnerWide ? "" : profile?.instagram || branch?.instagram || "",
+    contactEmail: partnerWide ? "" : profile?.contactEmail || branch?.contactEmail || "",
     staffName: profile?.staffName || org?.staffName || "",
     staffSurname: profile?.staffSurname || org?.staffSurname || "",
     staffRole,
@@ -137,9 +141,11 @@ export function StaffProfileProvider({ children }) {
   const [photoTick, setPhotoTick] = useState(0);
 
   const reload = useCallback(async () => {
+    const partnerWide =
+      readSession().role === "PARTNER_ADMIN" && readSelectedBranchId() == null;
     const [orgRes, profileRes] = await Promise.allSettled([
       fetchStaffBranches(),
-      fetchBranchProfile(),
+      partnerWide ? Promise.resolve(null) : fetchBranchProfile(),
     ]);
     const org = orgRes.status === "fulfilled" ? orgRes.value : null;
     const loaded = profileRes.status === "fulfilled" ? profileRes.value : null;

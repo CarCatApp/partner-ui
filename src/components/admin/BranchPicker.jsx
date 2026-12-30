@@ -126,7 +126,9 @@ export function BranchPicker() {
 
   function pick(branch) {
     saveSelectedBranch(branch.id);
-    window.location.assign(appHref("/dashboard"));
+    const next = new URLSearchParams(window.location.search).get("next") || "";
+    const allowed = next === "/slots" || next === "/catalog" || next === "/settings" || next === "/dashboard";
+    window.location.assign(appHref(allowed ? next : "/dashboard"));
   }
 
   return (

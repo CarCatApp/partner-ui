@@ -34,17 +34,29 @@ async function apiMessage(res) {
   }
 }
 
+function partnerWidePath(path) {
+  return (
+    path.endsWith("/booking/staff/bookings") ||
+    path.endsWith("/booking/staff/live") ||
+    path.endsWith("/booking/staff/live/partner") ||
+    path.endsWith("/booking/staff/feedbacks") ||
+    path.endsWith("/booking/staff/chat/inbox")
+  );
+}
+
 function withSelectedBranch(url) {
   if (typeof url !== "string" || url.includes("/booking/staff/branches")) return url;
   if (readSession().role !== "PARTNER_ADMIN") return url;
-  const branchId = readSelectedBranchId();
-  if (branchId == null) return url;
   const hashAt = url.indexOf("#");
   const bare = hashAt === -1 ? url : url.slice(0, hashAt);
   const hash = hashAt === -1 ? "" : url.slice(hashAt);
   const queryAt = bare.indexOf("?");
   const path = queryAt === -1 ? bare : bare.slice(0, queryAt);
+  if (partnerWidePath(path)) return url;
   const params = new URLSearchParams(queryAt === -1 ? "" : bare.slice(queryAt + 1));
+  if (params.has("branchId")) return url;
+  const branchId = readSelectedBranchId();
+  if (branchId == null) return url;
   params.set("branchId", String(branchId));
   const query = params.toString();
   return query ? `${path}?${query}${hash}` : `${path}${hash}`;
@@ -359,6 +371,13 @@ export function openBookingLive(branchId, signal) {
 
 export function openHeadBookingLive(signal) {
   return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live/head`, {
+    headers: { ...authHeaders(), Accept: "text/event-stream" },
+    signal,
+  });
+}
+
+export function openPartnerBookingLive(signal) {
+  return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live/partner`, {
     headers: { ...authHeaders(), Accept: "text/event-stream" },
     signal,
   });

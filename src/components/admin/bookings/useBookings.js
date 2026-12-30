@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { isHeadAdmin } from "@/lib/auth";
+import { isHeadAdmin, isPartnerAdmin } from "@/lib/auth";
 import { mapBooking } from "@/lib/bookings/booking";
 import { subscribeBookingRefresh } from "@/lib/bookings/refresh";
 import {
@@ -28,13 +28,15 @@ const CHANGE_STATUS = {
 
 const showError = (err) => toast.error(err instanceof Error ? err.message : "");
 
-/** Bookings of the current branch, or of every branch in the head admin's filter. */
+/** Bookings of the current branch, every partner branch, or the head admin's filter. */
 export function useBookings() {
   const head = isHeadAdmin();
+  const partnerAdmin = isPartnerAdmin();
   const { profile } = useStaffProfile();
   const scope = useHeadScope();
-  const manyBranches = head && scope.branchIds.length !== 1;
-  const branchId = head ? scope.branchIds[0] : profile?.branchId;
+  const headMany = head && scope.branchIds.length !== 1;
+  const manyBranches = partnerAdmin || headMany;
+  const branchId = head ? scope.branchIds[0] : partnerAdmin ? null : profile?.branchId;
   const branchKey = head ? scope.branchIds.join() : "";
   const waiting = head && !scope.ready;
   const [bookings, setBookings] = useState(null);
@@ -46,13 +48,13 @@ export function useBookings() {
   useEffect(() => {
     if (waiting) return undefined;
     let alive = true;
-    const request = manyBranches
+    const request = headMany
       ? fetchHeadBookings({ status: "all", page: 1 })
       : fetchStaffBookings(branchId);
     request
       .then((body) => {
         if (!alive) return;
-        const picked = manyBranches && branchKey ? branchKey.split(",").map(Number) : null;
+        const picked = headMany && branchKey ? branchKey.split(",").map(Number) : null;
         setBookings(
           (body?.items ?? [])
             .filter((row) => row.day && (!picked || picked.includes(Number(row.branchId))))
@@ -67,7 +69,7 @@ export function useBookings() {
     return () => {
       alive = false;
     };
-  }, [waiting, manyBranches, branchId, branchKey, version]);
+  }, [waiting, headMany, branchId, branchKey, version]);
 
   /** Resolves true on success, so a dialog can stay open (and keep its form) on an API error. */
   const changeStatus = async (id, status, payload) => {

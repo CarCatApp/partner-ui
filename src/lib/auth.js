@@ -137,12 +137,20 @@ export function isHeadAdmin() {
   return readSession().role === "HEAD_ADMIN";
 }
 
-/** First screen after a valid staff session. Partner admin picks a branch before the panel. */
+export function isPartnerAdmin() {
+  return readSession().role === "PARTNER_ADMIN";
+}
+
+/** Slot, catalog and settings stay on one branch. Reservations do not. */
+export function partnerNeedsBranch(pathname) {
+  const path = String(pathname || "").replace(/\/$/, "");
+  return path.endsWith("/slots") || path.endsWith("/catalog") || path.endsWith("/settings");
+}
+
+/** First screen after a valid staff session. Partner admin opens reservations without a branch. */
 export function panelEntryPath() {
   const session = readSession();
   if (session.mustChange) return "/change-password";
-  if (session.role === "HEAD_ADMIN") return "/dashboard";
-  if (session.role === "PARTNER_ADMIN" && readSelectedBranchId() == null) return "/branches";
   return "/dashboard";
 }
 

@@ -8,9 +8,10 @@ import {
   clearSelectedBranch,
   isAuthed,
   isHeadAdmin,
+  isPartnerAdmin,
   needsPasswordChange,
+  partnerNeedsBranch,
   readSelectedBranchId,
-  readSession,
   redirectIfAccessExpired,
   signOut,
   watchAccessExpiry,
@@ -33,16 +34,18 @@ const headMayOpen = (pathname) => {
   return path === "" || HEAD_PAGES.some((page) => path.endsWith(page));
 };
 
-const isPartnerAdmin = () => readSession().role === "PARTNER_ADMIN";
-
 function PanelArrivals() {
   const { branchIds } = useHeadScope();
-  return isHeadAdmin() ? <BookingArrivals head branchIds={branchIds} /> : <BookingArrivals />;
+  if (isHeadAdmin()) return <BookingArrivals head branchIds={branchIds} />;
+  if (isPartnerAdmin()) return <BookingArrivals partnerWide />;
+  return <BookingArrivals />;
 }
 
 function switchBranch() {
   clearSelectedBranch();
-  window.location.href = appHref("/branches");
+  const path = window.location.pathname.replace(/\/$/, "");
+  const next = path.match(/\/(slots|catalog|settings)$/)?.[0];
+  window.location.href = appHref(next ? `/branches?next=${encodeURIComponent(next)}` : "/branches");
 }
 
 function leave() {
@@ -50,18 +53,25 @@ function leave() {
   window.location.href = appHref("/login");
 }
 
-/** Current branch. A partner admin can switch it, a head admin filters by it. */
+/** Current branch. A partner admin switches it on slot and service pages. Head admin filters by it. */
 function BranchControl() {
   const { t } = useLang();
   const { profile } = useStaffProfile();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   if (isHeadAdmin()) return <HeadBranchPicker />;
+  const title =
+    isPartnerAdmin() && !partnerNeedsBranch(pathname)
+      ? profile?.partnerName || profile?.name
+      : profile?.name;
   const branch = (
     <>
       <CompanyMark />
-      <span className="truncate text-[15px] font-semibold">{profile?.name}</span>
+      <span className="truncate text-[15px] font-semibold">{title}</span>
     </>
   );
-  if (!isPartnerAdmin()) return <div className="flex min-w-0 items-center gap-3">{branch}</div>;
+  if (!isPartnerAdmin() || !partnerNeedsBranch(pathname)) {
+    return <div className="flex min-w-0 items-center gap-3">{branch}</div>;
+  }
   return (
     <button
       type="button"
@@ -141,13 +151,14 @@ export function AdminLayout({ children }) {
       window.location.href = appHref(needsPasswordChange() ? "/change-password" : "/login");
       return;
     }
-    if (readSession().role === "PARTNER_ADMIN" && readSelectedBranchId() == null) {
-      window.location.href = appHref("/branches");
+    if (isPartnerAdmin() && readSelectedBranchId() == null && partnerNeedsBranch(pathname)) {
+      const next = pathname.replace(/\/$/, "").match(/\/(slots|catalog|settings)$/)?.[0] || "/slots";
+      window.location.href = appHref(`/branches?next=${encodeURIComponent(next)}`);
       return;
     }
     setReady(true);
     return watchAccessExpiry();
-  }, []);
+  }, [pathname]);
   useEffect(() => {
     if (!ready || !isHeadAdmin()) return;
     if (!headMayOpen(pathname)) window.location.href = appHref("/dashboard");

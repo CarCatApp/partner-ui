@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { isHeadAdmin } from "@/lib/auth";
+import { isHeadAdmin, isPartnerAdmin } from "@/lib/auth";
 import { requestOpenBooking } from "@/lib/booking-chat";
 import { fetchStaffFeedbacks } from "@/lib/staff-catalog";
 import { cn } from "@/lib/utils";
@@ -13,9 +13,10 @@ import { FeedbackSkeleton } from "../Skeletons";
 export function FeedbackPage() {
   const { t } = useLang();
   const head = isHeadAdmin();
+  const partnerAdmin = isPartnerAdmin();
   const { branchId, branchIds } = useHeadScope();
   const picked = head ? branchIds || [] : [];
-  const scope = head ? (picked.length ? picked.join(",") : "all") : "own";
+  const scope = head ? (picked.length ? picked.join(",") : "all") : partnerAdmin ? "all" : "own";
   const [page, setPage] = useState(1);
   const [seenScope, setSeenScope] = useState(scope);
   const [body, setBody] = useState(null);
@@ -77,7 +78,7 @@ export function FeedbackPage() {
             <FeedbackCard
               key={row.bookingFeedbackId || row.bookingId}
               row={row}
-              head={head}
+              head={head || partnerAdmin}
               t={t}
             />
           ))}

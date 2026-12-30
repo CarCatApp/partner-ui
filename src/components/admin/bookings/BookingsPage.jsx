@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { isHeadAdmin } from "@/lib/auth";
+import { isHeadAdmin, isPartnerAdmin } from "@/lib/auth";
 import { takeOpenBookingRequest } from "@/lib/booking-chat";
 import { BOOKING_TABS, groupByDay, inDateRange, matchesQuery, tabOf } from "@/lib/bookings/booking";
 import { cancelWho } from "@/lib/bookings/cancel-who";
@@ -80,6 +80,7 @@ export function BookingsPage() {
     <BookingDetails
       key={selected.id}
       booking={selected}
+      showBranch={manyBranches}
       onStatusChange={(status, payload) => changeStatus(selected.id, status, payload)}
       onVinHistory={setVinFocus}
     />
@@ -167,8 +168,14 @@ export function BookingsPage() {
 
       <VinHistorySheet
         focus={vinFocus}
-        branchId={isHeadAdmin() ? vinFocus?.branchId : profile?.branchId}
-        branchName={isHeadAdmin() ? vinFocus?.branchName : profile?.name || ""}
+        branchId={
+          isHeadAdmin() || isPartnerAdmin() ? vinFocus?.branchId : profile?.branchId
+        }
+        branchName={
+          isHeadAdmin() || isPartnerAdmin()
+            ? vinFocus?.branchName || ""
+            : profile?.name || ""
+        }
         onOpenChange={(open) => !open && setVinFocus(null)}
       />
     </div>

@@ -82,7 +82,7 @@ function rowCells(booking, head) {
   return [...values.map(stringCell), amount == null ? "<Cell></Cell>" : numberCell(amount)];
 }
 
-/** One booking per row. Headers and values stay in Azerbaijani. Branch column only for head admin. */
+/** One booking per row. Headers and values stay in Azerbaijani. Branch column when several branches are listed. */
 export function downloadBookingsExcel(bookings, { head = false } = {}) {
   const headers = ["Tarix", "Saat", "Kod", "Bron tipi", "Status"];
   if (head) headers.push("Filial");

@@ -193,7 +193,7 @@ function Vehicle({ booking, onVinHistory }) {
  * Everything about one booking, with its actions in a footer. Fills a flex column.
  * Render with key={booking.id}.
  */
-export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
+export function BookingDetails({ booking, showBranch = false, onStatusChange, onVinHistory }) {
   const { t } = useLang();
   const [chatOpen, setChatOpen] = useState(false);
 
@@ -206,6 +206,9 @@ export function BookingDetails({ booking, onStatusChange, onVinHistory }) {
             <span className="text-sm text-muted-foreground">#{bookingNumber(booking)}</span>
           </div>
           <PromoBadge booking={booking} />
+          {showBranch && booking.branchName ? (
+            <p className="text-sm text-muted-foreground">{booking.branchName}</p>
+          ) : null}
           {booking.cancelReason && (
             <p className="rounded-lg bg-destructive/10 px-4 py-3 text-sm">
               <span className="block font-semibold text-destructive">{t("cancel.reason")}</span>

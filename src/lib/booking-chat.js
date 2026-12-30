@@ -370,6 +370,13 @@ export function openHeadChatLive(signal) {
   });
 }
 
+export function openPartnerChatLive(signal) {
+  return staffFetch(`${apiBaseUrl}/api/v1/booking/staff/live/partner`, {
+    headers: { ...authHeaders(), Accept: "text/event-stream" },
+    signal,
+  });
+}
+
 export function previewChatLine(thread, youLabel = "Siz", labels) {
   if (!thread) return "";
   const kind = thread.lastMessageKind || "text";

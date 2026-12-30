@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, MessageSquare, Search } from "lucide-react";
 import { bookingContextLine, formatChatListDate, previewChatLine } from "@/lib/booking-chat";
 import { customerLabel } from "@/lib/customer-label";
-import { isHeadAdmin } from "@/lib/auth";
+import { isHeadAdmin, isPartnerAdmin } from "@/lib/auth";
 import { useHeadScope } from "@/components/admin/HeadBranchScope";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/components/admin/LanguageProvider";
@@ -29,6 +29,7 @@ export function BookingChatDock() {
   const { profile, staffPhotoUrl } = useStaffProfile();
   const inbox = useChatInbox();
   const head = isHeadAdmin();
+  const partnerAdmin = isPartnerAdmin();
   const scope = useHeadScope();
   const pickKey = head ? (scope.branchIds || []).join(",") : "";
   const [open, setOpenState] = useState(dockOpen);
@@ -189,6 +190,11 @@ export function BookingChatDock() {
                         <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
                           {bookingContextLine(row, t("chat.noBooking"))}
                         </span>
+                        {(head || partnerAdmin) && row.branchName ? (
+                          <span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
+                            {row.branchName}
+                          </span>
+                        ) : null}
                         <span
                           className={cn(
                             "mt-0.5 block truncate text-[12px]",

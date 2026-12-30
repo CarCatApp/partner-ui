@@ -8,11 +8,11 @@ import {
   useState,
 } from "react";
 import { armChime, playChime } from "@/lib/booking-chime";
-import { fetchChatInbox, openHeadChatLive } from "@/lib/booking-chat";
+import { fetchChatInbox, openHeadChatLive, openPartnerChatLive } from "@/lib/booking-chat";
 import { getOpenChatBookingId, getOpenDirectChatId } from "@/lib/open-chat-booking";
-import { isHeadAdmin } from "@/lib/auth";
+import { isHeadAdmin, isPartnerAdmin } from "@/lib/auth";
 import { useHeadScope } from "@/components/admin/HeadBranchScope";
-import { openBookingLive } from "@/lib/staff-catalog";
+import { fetchStaffBranches, openBookingLive } from "@/lib/staff-catalog";
 import { useStaffProfile } from "@/components/admin/StaffProfileProvider";
 import { cn } from "@/lib/utils";
 
@@ -113,16 +113,18 @@ function takeInboxLive(buffer) {
 export function ChatInboxProvider({ children }) {
   const { profile } = useStaffProfile();
   const head = isHeadAdmin();
+  const partnerWide = isPartnerAdmin();
   const scope = useHeadScope();
   const scopeIds = head ? scope.branchIds || [] : [];
   const lockedBranchId = head && scopeIds.length === 1 ? scopeIds[0] : null;
   const multiKey = head && scopeIds.length > 1 ? scopeIds.join(",") : "";
   const headAll = head && scopeIds.length === 0;
+  const allBranches = headAll || partnerWide;
   const scopedRef = useRef(false);
   scopedRef.current = Boolean(lockedBranchId) || Boolean(multiKey);
   const multiRef = useRef([]);
   const [allBranchIds, setAllBranchIds] = useState([]);
-  multiRef.current = multiKey ? multiKey.split(",").map(Number) : headAll ? allBranchIds : [];
+  multiRef.current = multiKey ? multiKey.split(",").map(Number) : allBranches ? allBranchIds : [];
   const [threads, setThreads] = useState([]);
   const [directThreads, setDirectThreads] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -133,9 +135,9 @@ export function ChatInboxProvider({ children }) {
   profileRef.current = profile;
 
   useEffect(() => {
-    if (head) return;
+    if (head || partnerWide) return;
     if (profile?.branchId != null) setBranchId(profile.branchId);
-  }, [head, profile?.branchId]);
+  }, [head, partnerWide, profile?.branchId]);
 
   useEffect(() => {
     branchRef.current = branchId;
@@ -149,7 +151,7 @@ export function ChatInboxProvider({ children }) {
   const reload = useRef(async () => {});
   reload.current = async () => {
     const multi = multiRef.current;
-    if (multi.length > 1 || (head && multi.length > 0 && branchRef.current == null)) {
+    if (multi.length > 1 || ((head || partnerWide) && multi.length > 0 && branchRef.current == null)) {
       setLoading(true);
       try {
         const pages = await Promise.all(multi.map((id) => fetchChatInbox(id)));
@@ -167,7 +169,9 @@ export function ChatInboxProvider({ children }) {
     if (id == null) {
       setThreads([]);
       setDirectThreads([]);
-      if (!head && profileRef.current && profileRef.current.branchId == null) setLoading(false);
+      if (!head && !partnerWide && profileRef.current && profileRef.current.branchId == null) {
+        setLoading(false);
+      }
       return;
     }
     setLoading(true);
@@ -176,7 +180,7 @@ export function ChatInboxProvider({ children }) {
       if (branchRef.current !== id) return;
       setThreads(byRecent(data.threads));
       setDirectThreads(byRecent(data.directThreads || []));
-      if (head && data.branches?.length) setBranches(data.branches);
+      if ((head || partnerWide) && data.branches?.length) setBranches(data.branches);
     } catch {
       /* keep last list */
     } finally {
@@ -195,12 +199,14 @@ export function ChatInboxProvider({ children }) {
   }, [head, lockedBranchId]);
 
   useEffect(() => {
-    if (!head || lockedBranchId != null || multiKey) return undefined;
+    if ((!head && !partnerWide) || lockedBranchId != null || multiKey) return undefined;
     let alive = true;
-    fetchChatInbox(null)
-      .then((data) => {
+    const load = partnerWide
+      ? fetchStaffBranches().then((org) => org?.partner?.branches || [])
+      : fetchChatInbox(null).then((data) => data.branches || []);
+    load
+      .then((list) => {
         if (!alive) return;
-        const list = data.branches || [];
         setBranches(list);
         setBranchId(null);
         setAllBranchIds(
@@ -214,7 +220,7 @@ export function ChatInboxProvider({ children }) {
     return () => {
       alive = false;
     };
-  }, [head, lockedBranchId, multiKey]);
+  }, [head, partnerWide, lockedBranchId, multiKey]);
 
   useEffect(() => {
     void reload.current();
@@ -222,10 +228,10 @@ export function ChatInboxProvider({ children }) {
 
   useEffect(() => {
     if (branchId != null) return;
-    if (head) return;
+    if (head || partnerWide) return;
     if (!profile) return;
     if (profile.branchId == null) setLoading(false);
-  }, [branchId, head, profile]);
+  }, [branchId, head, partnerWide, profile]);
 
   useEffect(() => {
     let stopped = false;
@@ -238,9 +244,11 @@ export function ChatInboxProvider({ children }) {
         try {
           const res = head
             ? await openHeadChatLive(controller.signal)
-            : branchId == null
-              ? null
-              : await openBookingLive(branchId, controller.signal);
+            : partnerWide
+              ? await openPartnerChatLive(controller.signal)
+              : branchId == null
+                ? null
+                : await openBookingLive(branchId, controller.signal);
           if (!res?.ok || !res.body) throw new Error("live");
           const reader = res.body.getReader();
           const decoder = new TextDecoder();
@@ -259,8 +267,9 @@ export function ChatInboxProvider({ children }) {
               const conversationId = ev?.conversationId == null ? null : Number(ev.conversationId);
               const fromRole = ev?.fromRole || "";
               const eventBranch = ev?.branchId == null ? null : Number(ev.branchId);
-              const onDockBranch =
-                multiRef.current.length > 0
+              const onDockBranch = partnerWide
+                ? true
+                : multiRef.current.length > 0
                   ? eventBranch == null || multiRef.current.includes(eventBranch)
                   : eventBranch == null || eventBranch === Number(branchRef.current);
               const openId = getOpenChatBookingId();
@@ -284,7 +293,7 @@ export function ChatInboxProvider({ children }) {
               ) {
                 playChime();
               }
-              if (!head || onDockBranch) {
+              if ((!head && !partnerWide) || onDockBranch) {
                 void reload.current();
               }
             }
@@ -295,14 +304,14 @@ export function ChatInboxProvider({ children }) {
         if (!stopped) await wait(2000);
       }
     };
-    if (head || branchId != null) void run();
+    if (head || partnerWide || branchId != null) void run();
     return () => {
       stopped = true;
       controller?.abort();
     };
-    // Head keeps one all-branch stream. Staff reconnects only when their branch changes.
+    // Head and partner admin keep one all-branch stream. Staff reconnects only when their branch changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [head, head ? "head" : branchId]);
+  }, [head, partnerWide, head || partnerWide ? "all" : branchId]);
 
   const acknowledge = useCallback((bookingId) => {
     setThreads((rows) =>
